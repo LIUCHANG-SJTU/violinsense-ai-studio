@@ -9,7 +9,7 @@
   }
   body {
     @apply bg-background text-on-surface font-body-md antialiased;
-    font-family: 'Geist', ui-sans-serif, system-ui, sans-serif;
+    font-family: 'Geist', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
   }
   ::selection {
     @apply bg-primary-container/30 text-primary;

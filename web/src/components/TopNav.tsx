@@ -10,10 +10,10 @@ export function TopNav() {
   const navigate = useNavigate()
 
   const linkBase =
-    'font-label-sm text-label-sm rounded px-3 py-2 transition-colors duration-300'
+    'font-label-sm text-label-sm relative rounded px-3 py-2 transition-colors duration-300'
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     isActive
-      ? `${linkBase} text-primary font-bold border-b-2 border-primary`
+      ? `${linkBase} text-primary font-bold after:absolute after:bottom-0 after:left-1/2 after:h-0.5 after:w-5 after:-translate-x-1/2 after:rounded-full after:bg-primary`
       : `${linkBase} text-on-surface-variant hover:bg-white/5 hover:text-primary`
 
   const items = [

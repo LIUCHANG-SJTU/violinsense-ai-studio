@@ -235,7 +235,7 @@ export function Studio() {
                 >
                   {tr.active && <div className="absolute bottom-0 left-0 top-0 w-1 bg-pitch-curve" />}
                   <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded bg-graphite-deep">
-                    <Icon name={tr.mode === 'practice' ? 'piano' : 'symphony'} className="text-on-surface-variant" />
+                    <Icon name={tr.mode === 'practice' ? 'piano' : 'album'} className="text-on-surface-variant" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className={`font-label-sm text-label-sm truncate ${tr.active ? 'text-pitch-curve' : 'text-on-surface'}`}>
