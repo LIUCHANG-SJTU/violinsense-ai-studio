@@ -1,0 +1,151 @@
+{
+  "sample_id": "short_phrase",
+  "title": "Short Phrase",
+  "engine": "librosa.pyin",
+  "recording_type": "phrase",
+  "target_note": "Mozart K.216, Mvt.1 excerpt",
+  "target_frequency_hz": 440,
+  "duration_sec": 8.1,
+  "summary": {
+    "mean_f0_hz": 441.3,
+    "median_f0_hz": 441.3,
+    "std_f0_hz": 0.44,
+    "mean_cents_error": 5.13,
+    "median_cents_error": 5,
+    "voiced_ratio": 0.82,
+    "stable_frames_ratio": 1
+  },
+  "pitch_curve": [
+    {
+      "time": 0,
+      "cents": 3,
+      "f0": 440.76
+    },
+    {
+      "time": 0.25,
+      "cents": 5,
+      "f0": 441.27
+    },
+    {
+      "time": 0.5,
+      "cents": 4,
+      "f0": 441.02
+    },
+    {
+      "time": 0.75,
+      "cents": 6,
+      "f0": 441.53
+    },
+    {
+      "time": 1,
+      "cents": 8,
+      "f0": 442.04
+    },
+    {
+      "time": 1.25,
+      "cents": 5,
+      "f0": 441.27
+    },
+    {
+      "time": 1.5,
+      "cents": 3,
+      "f0": 440.76
+    },
+    {
+      "time": 1.75,
+      "cents": 7,
+      "f0": 441.78
+    },
+    {
+      "time": 2,
+      "cents": 9,
+      "f0": 442.29
+    },
+    {
+      "time": 2.25,
+      "cents": 6,
+      "f0": 441.53
+    },
+    {
+      "time": 2.5,
+      "cents": 4,
+      "f0": 441.02
+    },
+    {
+      "time": 2.75,
+      "cents": 5,
+      "f0": 441.27
+    },
+    {
+      "time": 3,
+      "cents": 8,
+      "f0": 442.04
+    },
+    {
+      "time": 3.25,
+      "cents": 6,
+      "f0": 441.53
+    },
+    {
+      "time": 3.5,
+      "cents": 4,
+      "f0": 441.02
+    },
+    {
+      "time": 3.75,
+      "cents": 3,
+      "f0": 440.76
+    },
+    {
+      "time": 4,
+      "cents": 5,
+      "f0": 441.27
+    },
+    {
+      "time": 4.25,
+      "cents": 7,
+      "f0": 441.78
+    },
+    {
+      "time": 4.5,
+      "cents": 6,
+      "f0": 441.53
+    },
+    {
+      "time": 4.75,
+      "cents": 4,
+      "f0": 441.02
+    },
+    {
+      "time": 5,
+      "cents": 3,
+      "f0": 440.76
+    },
+    {
+      "time": 5.25,
+      "cents": 5,
+      "f0": 441.27
+    },
+    {
+      "time": 5.5,
+      "cents": 4,
+      "f0": 441.02
+    },
+    {
+      "time": 5.75,
+      "cents": 3,
+      "f0": 440.76
+    }
+  ],
+  "feedback": {
+    "en": "Phrasing is musical, but intonation loosens through the fast run (bars 9–12). Practice the run slowly with a tonic drone, then bring the tempo back up.",
+    "zh": "乐句有音乐性，但快速跑句 (9–12 小节) 音准松动。先用主音持续音慢练跑句，再恢复速度。"
+  },
+  "source": {
+    "source_name": "Mock public-sample placeholder / 公开样例占位数据",
+    "source_url": "#",
+    "license": "Placeholder — replace with verified CC0/public-domain sample before public release / 占位数据——公开发布前需替换为已核验的 CC0 / 公共领域样例",
+    "attribution": "Placeholder attribution / 占位署名",
+    "can_show_publicly": true
+  }
+}

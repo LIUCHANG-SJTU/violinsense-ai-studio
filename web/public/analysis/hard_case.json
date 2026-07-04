@@ -1,0 +1,141 @@
+{
+  "sample_id": "hard_case",
+  "title": "Hard Case",
+  "engine": "librosa.pyin",
+  "recording_type": "phrase",
+  "target_note": "Intonation fluctuation (error demo)",
+  "target_frequency_hz": 440,
+  "duration_sec": 5.5,
+  "summary": {
+    "mean_f0_hz": 440.5,
+    "median_f0_hz": 440.8,
+    "std_f0_hz": 4.55,
+    "mean_cents_error": 2,
+    "median_cents_error": 3,
+    "voiced_ratio": 0.68,
+    "stable_frames_ratio": 0.318
+  },
+  "pitch_curve": [
+    {
+      "time": 0,
+      "cents": -8,
+      "f0": 437.97
+    },
+    {
+      "time": 0.25,
+      "cents": 14,
+      "f0": 443.57
+    },
+    {
+      "time": 0.5,
+      "cents": -20,
+      "f0": 434.95
+    },
+    {
+      "time": 0.75,
+      "cents": 28,
+      "f0": 447.17
+    },
+    {
+      "time": 1,
+      "cents": -6,
+      "f0": 438.48
+    },
+    {
+      "time": 1.25,
+      "cents": 22,
+      "f0": 445.63
+    },
+    {
+      "time": 1.5,
+      "cents": -30,
+      "f0": 432.44
+    },
+    {
+      "time": 1.75,
+      "cents": 18,
+      "f0": 444.6
+    },
+    {
+      "time": 2,
+      "cents": -12,
+      "f0": 436.96
+    },
+    {
+      "time": 2.25,
+      "cents": 26,
+      "f0": 446.66
+    },
+    {
+      "time": 2.5,
+      "cents": -4,
+      "f0": 438.98
+    },
+    {
+      "time": 2.75,
+      "cents": 16,
+      "f0": 444.09
+    },
+    {
+      "time": 3,
+      "cents": -22,
+      "f0": 434.44
+    },
+    {
+      "time": 3.25,
+      "cents": 10,
+      "f0": 442.55
+    },
+    {
+      "time": 3.5,
+      "cents": -2,
+      "f0": 439.49
+    },
+    {
+      "time": 3.75,
+      "cents": 24,
+      "f0": 446.14
+    },
+    {
+      "time": 4,
+      "cents": -16,
+      "f0": 435.95
+    },
+    {
+      "time": 4.25,
+      "cents": 8,
+      "f0": 442.04
+    },
+    {
+      "time": 4.5,
+      "cents": -28,
+      "f0": 432.94
+    },
+    {
+      "time": 4.75,
+      "cents": 12,
+      "f0": 443.06
+    },
+    {
+      "time": 5,
+      "cents": -6,
+      "f0": 438.48
+    },
+    {
+      "time": 5.25,
+      "cents": 20,
+      "f0": 445.11
+    }
+  ],
+  "feedback": {
+    "en": "Voiced ratio is low and cents error swings widely (±30 cents). This is an intentionally noisy, unstable case — re-record in a quieter room and isolate a single voice.",
+    "zh": "发声比偏低，音分误差大幅摆动 (±30 音分)。这是故意的嘈杂不稳定样例 —— 请在更安静的环境重录，并保持单声部。"
+  },
+  "source": {
+    "source_name": "Mock public-sample placeholder / 公开样例占位数据",
+    "source_url": "#",
+    "license": "Placeholder — replace with verified CC0/public-domain sample before public release / 占位数据——公开发布前需替换为已核验的 CC0 / 公共领域样例",
+    "attribution": "Placeholder attribution / 占位署名",
+    "can_show_publicly": true
+  }
+}

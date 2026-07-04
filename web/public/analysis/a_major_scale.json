@@ -1,0 +1,151 @@
+{
+  "sample_id": "a_major_scale",
+  "title": "A Major Scale",
+  "engine": "librosa.pyin",
+  "recording_type": "scale",
+  "target_note": "A major (root A3, 220 Hz)",
+  "target_frequency_hz": 220,
+  "duration_sec": 12.5,
+  "summary": {
+    "mean_f0_hz": 220.5,
+    "median_f0_hz": 220.4,
+    "std_f0_hz": 0.28,
+    "mean_cents_error": 4.04,
+    "median_cents_error": 3.5,
+    "voiced_ratio": 0.86,
+    "stable_frames_ratio": 1
+  },
+  "pitch_curve": [
+    {
+      "time": 0,
+      "cents": 2,
+      "f0": 220.25
+    },
+    {
+      "time": 0.5,
+      "cents": 2,
+      "f0": 220.25
+    },
+    {
+      "time": 1,
+      "cents": 1,
+      "f0": 220.13
+    },
+    {
+      "time": 1.5,
+      "cents": 3,
+      "f0": 220.38
+    },
+    {
+      "time": 2,
+      "cents": 4,
+      "f0": 220.51
+    },
+    {
+      "time": 2.5,
+      "cents": 3,
+      "f0": 220.38
+    },
+    {
+      "time": 3,
+      "cents": 1,
+      "f0": 220.13
+    },
+    {
+      "time": 3.5,
+      "cents": 2,
+      "f0": 220.25
+    },
+    {
+      "time": 4,
+      "cents": 2,
+      "f0": 220.25
+    },
+    {
+      "time": 4.5,
+      "cents": 4,
+      "f0": 220.51
+    },
+    {
+      "time": 5,
+      "cents": 5,
+      "f0": 220.64
+    },
+    {
+      "time": 5.5,
+      "cents": 4,
+      "f0": 220.51
+    },
+    {
+      "time": 6,
+      "cents": 3,
+      "f0": 220.38
+    },
+    {
+      "time": 6.5,
+      "cents": 3,
+      "f0": 220.38
+    },
+    {
+      "time": 7,
+      "cents": 2,
+      "f0": 220.25
+    },
+    {
+      "time": 7.5,
+      "cents": 6,
+      "f0": 220.76
+    },
+    {
+      "time": 8,
+      "cents": 7,
+      "f0": 220.89
+    },
+    {
+      "time": 8.5,
+      "cents": 6,
+      "f0": 220.76
+    },
+    {
+      "time": 9,
+      "cents": 8,
+      "f0": 221.02
+    },
+    {
+      "time": 9.5,
+      "cents": 9,
+      "f0": 221.15
+    },
+    {
+      "time": 10,
+      "cents": 8,
+      "f0": 221.02
+    },
+    {
+      "time": 10.5,
+      "cents": 5,
+      "f0": 220.64
+    },
+    {
+      "time": 11,
+      "cents": 4,
+      "f0": 220.51
+    },
+    {
+      "time": 11.5,
+      "cents": 3,
+      "f0": 220.38
+    }
+  ],
+  "feedback": {
+    "en": "Scale steps are recognizable; the high notes (F#–G#–A) drift progressively sharp. Slow the tempo and isolate the upper tetrachord with a drone.",
+    "zh": "音阶清晰可辨；高音 (F#–G#–A) 逐步偏高。放慢速度，用持续音单独练习高音四音组。"
+  },
+  "source": {
+    "source_name": "Mock public-sample placeholder / 公开样例占位数据",
+    "source_url": "#",
+    "license": "Placeholder — replace with verified CC0/public-domain sample before public release / 占位数据——公开发布前需替换为已核验的 CC0 / 公共领域样例",
+    "attribution": "Placeholder attribution / 占位署名",
+    "can_show_publicly": true
+  }
+}

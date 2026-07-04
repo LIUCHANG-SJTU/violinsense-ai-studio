@@ -1,0 +1,116 @@
+{
+  "sample_id": "a4_sustain",
+  "title": "A4 Sustain",
+  "engine": "librosa.pyin",
+  "recording_type": "single_note",
+  "target_note": "A4 (440 Hz)",
+  "target_frequency_hz": 440,
+  "duration_sec": 4.2,
+  "summary": {
+    "mean_f0_hz": 440.1,
+    "median_f0_hz": 440,
+    "std_f0_hz": 0.4,
+    "mean_cents_error": 0.24,
+    "median_cents_error": 0,
+    "voiced_ratio": 0.98,
+    "stable_frames_ratio": 1
+  },
+  "pitch_curve": [
+    {
+      "time": 0,
+      "cents": -3,
+      "f0": 439.24
+    },
+    {
+      "time": 0.25,
+      "cents": 1,
+      "f0": 440.25
+    },
+    {
+      "time": 0.5,
+      "cents": 2,
+      "f0": 440.51
+    },
+    {
+      "time": 0.75,
+      "cents": 0,
+      "f0": 440
+    },
+    {
+      "time": 1,
+      "cents": -1,
+      "f0": 439.75
+    },
+    {
+      "time": 1.25,
+      "cents": 2,
+      "f0": 440.51
+    },
+    {
+      "time": 1.5,
+      "cents": 3,
+      "f0": 440.76
+    },
+    {
+      "time": 1.75,
+      "cents": 1,
+      "f0": 440.25
+    },
+    {
+      "time": 2,
+      "cents": -2,
+      "f0": 439.49
+    },
+    {
+      "time": 2.25,
+      "cents": 0,
+      "f0": 440
+    },
+    {
+      "time": 2.5,
+      "cents": 2,
+      "f0": 440.51
+    },
+    {
+      "time": 2.75,
+      "cents": 1,
+      "f0": 440.25
+    },
+    {
+      "time": 3,
+      "cents": -1,
+      "f0": 439.75
+    },
+    {
+      "time": 3.25,
+      "cents": 1,
+      "f0": 440.25
+    },
+    {
+      "time": 3.5,
+      "cents": 0,
+      "f0": 440
+    },
+    {
+      "time": 3.75,
+      "cents": -2,
+      "f0": 439.49
+    },
+    {
+      "time": 4,
+      "cents": 0,
+      "f0": 440
+    }
+  ],
+  "feedback": {
+    "en": "Average pitch sits within ±1 cent of A4 and voicing is near-continuous. The light vibrato is healthy — no action needed.",
+    "zh": "平均音高在 A4 的 ±1 音分以内，发声近乎连续。轻微揉弦属正常 —— 无需调整。"
+  },
+  "source": {
+    "source_name": "Mock public-sample placeholder / 公开样例占位数据",
+    "source_url": "#",
+    "license": "Placeholder — replace with verified CC0/public-domain sample before public release / 占位数据——公开发布前需替换为已核验的 CC0 / 公共领域样例",
+    "attribution": "Placeholder attribution / 占位署名",
+    "can_show_publicly": true
+  }
+}

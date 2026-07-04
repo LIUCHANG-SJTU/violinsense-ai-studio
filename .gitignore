@@ -1,0 +1,38 @@
+# ViolinSense AI Studio — deployment-prep ignores
+# V0 uses mock data; no secrets, no backend, no real audio files yet.
+
+# Dependencies
+web/node_modules/
+node_modules/
+
+# Build outputs
+web/dist/
+dist/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Playwright / test artifacts (if added later)
+test-results/
+playwright-report/
+.playwright-mcp/
+
+# Temporary files
+*.tmp
+*.temp

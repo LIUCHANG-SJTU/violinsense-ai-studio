@@ -1,0 +1,103 @@
+/** @type {import('tailwindcss').Config} */
+// Tokens ported verbatim from the Google Stitch "Scientific Music Studio" design system
+// so the React build reproduces the source visual design with zero drift.
+export default {
+  darkMode: 'class',
+  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  theme: {
+    extend: {
+      colors: {
+        // Graphite / surface scale
+        'graphite-deep': '#121212',
+        'graphite-surface': '#1A1A1B',
+        'graphite-elevated': '#282829',
+        background: '#131314',
+        surface: '#131314',
+        'surface-dim': '#131314',
+        'surface-bright': '#39393a',
+        'surface-variant': '#353436',
+        'surface-container-lowest': '#0e0e0f',
+        'surface-container-low': '#1b1b1c',
+        'surface-container': '#1f1f20',
+        'surface-container-high': '#2a2a2b',
+        'surface-container-highest': '#353436',
+        // Text
+        'on-surface': '#e5e2e3',
+        'on-surface-variant': '#bbc9cf',
+        'on-background': '#e5e2e3',
+        'silver-meta': '#A0A0A0',
+        outline: '#859398',
+        'outline-variant': '#3c494e',
+        // Electric blue (data / pitch / primary action)
+        primary: '#a8e8ff',
+        'on-primary': '#003642',
+        'primary-container': '#00d4ff',
+        'on-primary-container': '#00586b',
+        'primary-fixed': '#b4ebff',
+        'primary-fixed-dim': '#3cd7ff',
+        'on-primary-fixed': '#001f27',
+        'on-primary-fixed-variant': '#004e5f',
+        'pitch-curve': '#00D4FF',
+        'surface-tint': '#3cd7ff',
+        'inverse-primary': '#00677e',
+        // Amber / violin wood (heritage accents)
+        'amber-glow': '#B87333',
+        secondary: '#ffb77b',
+        'on-secondary': '#4d2700',
+        'secondary-container': '#7a4100',
+        'on-secondary-container': '#ffb270',
+        'secondary-fixed': '#ffdcc2',
+        'secondary-fixed-dim': '#ffb77b',
+        'on-secondary-fixed': '#2e1500',
+        'on-secondary-fixed-variant': '#6d3a00',
+        // Gold / tertiary (milestones, highlights)
+        tertiary: '#ffdd4c',
+        'on-tertiary': '#3a3000',
+        'tertiary-container': '#e4c000',
+        'on-tertiary-container': '#5f4f00',
+        'tertiary-fixed': '#ffe16d',
+        'tertiary-fixed-dim': '#e9c400',
+        'on-tertiary-fixed': '#221b00',
+        'on-tertiary-fixed-variant': '#544600',
+        // Error
+        'error-red': '#FF4B4B',
+        error: '#ffb4ab',
+        'on-error': '#690005',
+        'error-container': '#93000a',
+        'on-error-container': '#ffdad6',
+        // Inverse
+        'inverse-surface': '#e5e2e3',
+        'inverse-on-surface': '#303031',
+      },
+      borderRadius: {
+        DEFAULT: '0.125rem',
+        lg: '0.25rem',
+        xl: '0.5rem',
+        '2xl': '0.75rem',
+        full: '9999px',
+      },
+      maxWidth: {
+        page: '1440px',
+      },
+      fontFamily: {
+        'headline-xl': ['"Playfair Display"', 'Georgia', 'serif'],
+        'headline-lg': ['"Playfair Display"', 'Georgia', 'serif'],
+        'headline-md': ['"Playfair Display"', 'Georgia', 'serif'],
+        'body-lg': ['Geist', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        'body-md': ['Geist', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        'data-mono': ['Geist', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        'label-sm': ['Geist', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-xl': ['48px', { lineHeight: '1.2', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '1.3', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '1.4', fontWeight: '500' }],
+        'body-lg': ['18px', { lineHeight: '1.6', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '1.5', fontWeight: '400' }],
+        'data-mono': ['14px', { lineHeight: '1.4', letterSpacing: '0.05em', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '1', letterSpacing: '0.1em', fontWeight: '600' }],
+      },
+    },
+  },
+  plugins: [],
+}

@@ -1,0 +1,166 @@
+{
+  "sample_id": "open_string_g",
+  "title": "G-String Open",
+  "engine": "librosa.pyin",
+  "recording_type": "open_string",
+  "target_note": "G3 (196 Hz)",
+  "target_frequency_hz": 196,
+  "duration_sec": 6.8,
+  "summary": {
+    "mean_f0_hz": 196.3,
+    "median_f0_hz": 196.2,
+    "std_f0_hz": 0.09,
+    "mean_cents_error": 2.22,
+    "median_cents_error": 2,
+    "voiced_ratio": 0.95,
+    "stable_frames_ratio": 1
+  },
+  "pitch_curve": [
+    {
+      "time": 0,
+      "cents": 1,
+      "f0": 196.11
+    },
+    {
+      "time": 0.25,
+      "cents": 2,
+      "f0": 196.23
+    },
+    {
+      "time": 0.5,
+      "cents": 2,
+      "f0": 196.23
+    },
+    {
+      "time": 0.75,
+      "cents": 3,
+      "f0": 196.34
+    },
+    {
+      "time": 1,
+      "cents": 3,
+      "f0": 196.34
+    },
+    {
+      "time": 1.25,
+      "cents": 4,
+      "f0": 196.45
+    },
+    {
+      "time": 1.5,
+      "cents": 3,
+      "f0": 196.34
+    },
+    {
+      "time": 1.75,
+      "cents": 2,
+      "f0": 196.23
+    },
+    {
+      "time": 2,
+      "cents": 3,
+      "f0": 196.34
+    },
+    {
+      "time": 2.25,
+      "cents": 3,
+      "f0": 196.34
+    },
+    {
+      "time": 2.5,
+      "cents": 2,
+      "f0": 196.23
+    },
+    {
+      "time": 2.75,
+      "cents": 2,
+      "f0": 196.23
+    },
+    {
+      "time": 3,
+      "cents": 1,
+      "f0": 196.11
+    },
+    {
+      "time": 3.25,
+      "cents": 2,
+      "f0": 196.23
+    },
+    {
+      "time": 3.5,
+      "cents": 3,
+      "f0": 196.34
+    },
+    {
+      "time": 3.75,
+      "cents": 3,
+      "f0": 196.34
+    },
+    {
+      "time": 4,
+      "cents": 2,
+      "f0": 196.23
+    },
+    {
+      "time": 4.25,
+      "cents": 1,
+      "f0": 196.11
+    },
+    {
+      "time": 4.5,
+      "cents": 2,
+      "f0": 196.23
+    },
+    {
+      "time": 4.75,
+      "cents": 3,
+      "f0": 196.34
+    },
+    {
+      "time": 5,
+      "cents": 2,
+      "f0": 196.23
+    },
+    {
+      "time": 5.25,
+      "cents": 2,
+      "f0": 196.23
+    },
+    {
+      "time": 5.5,
+      "cents": 1,
+      "f0": 196.11
+    },
+    {
+      "time": 5.75,
+      "cents": 2,
+      "f0": 196.23
+    },
+    {
+      "time": 6,
+      "cents": 3,
+      "f0": 196.34
+    },
+    {
+      "time": 6.25,
+      "cents": 2,
+      "f0": 196.23
+    },
+    {
+      "time": 6.5,
+      "cents": 1,
+      "f0": 196.11
+    }
+  ],
+  "feedback": {
+    "en": "G3 holds steadily with a slight upward drift (+2–4 cents). Check the open G is not being nudged sharp by the left hand.",
+    "zh": "G3 稳定保持，有轻微偏高漂移 (+2~4 音分)。检查空 G 是否被左手带高。"
+  },
+  "source": {
+    "source_name": "Mock public-sample placeholder / 公开样例占位数据",
+    "source_url": "#",
+    "license": "Placeholder — replace with verified CC0/public-domain sample before public release / 占位数据——公开发布前需替换为已核验的 CC0 / 公共领域样例",
+    "attribution": "Placeholder attribution / 占位署名",
+    "can_show_publicly": true
+  }
+}

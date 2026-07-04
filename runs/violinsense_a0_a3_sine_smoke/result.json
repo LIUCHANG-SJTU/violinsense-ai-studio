@@ -1,0 +1,40 @@
+{
+  "test": "violinsense_a0_a3_sine_smoke",
+  "input": {
+    "waveform": "sine",
+    "target_frequency_hz": 440.0,
+    "target_note": "A4",
+    "sample_rate": 22050,
+    "duration_sec": 3.0,
+    "amplitude": 0.2,
+    "fmin_hz": 220.0,
+    "fmax_hz": 880.0
+  },
+  "outputs": {
+    "wav": "a4_440_sine.wav"
+  },
+  "primary": {
+    "engine": "librosa.pyin",
+    "frames_total": 130,
+    "frames_voiced": 130,
+    "voiced_ratio": 1.0,
+    "mean_f0_hz": 440.0,
+    "median_f0_hz": 440.0,
+    "std_f0_hz": 0.0,
+    "mean_cents_error": 0.0,
+    "median_cents_error": 0.0,
+    "stable_frames_ratio_within_10cents": 1.0
+  },
+  "fallback": {
+    "engine": "librosa.yin",
+    "frames_total": 130,
+    "frames_voiced": 130,
+    "voiced_ratio": 1.0,
+    "mean_f0_hz": 440.366,
+    "median_f0_hz": 440.364,
+    "std_f0_hz": 0.108,
+    "mean_cents_error": 1.44,
+    "median_cents_error": 1.431,
+    "stable_frames_ratio_within_10cents": 1.0
+  }
+}
