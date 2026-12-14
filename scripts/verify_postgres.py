@@ -174,6 +174,78 @@ final = q2.get(dl.id)
 record("retry_to_dead_letter", final is not None and final.status == "dead_letter",
        f"status={final.status if final else '?'} attempts={final.attempts if final else '?'}")
 
+# 3h. ★ 旧库增量迁移(P0-1.4 补充): 模拟旧 schema 的 inference_jobs(无
+#     idempotency_key/lease_token), 应用 0002 迁移语句, 再验证完整语义可用 —
+#     保证已有部署可以不重建库直接升级。
+LEGACY_DDL = """
+CREATE TABLE IF NOT EXISTS inference_jobs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    job_type TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'queued',
+    priority INT NOT NULL DEFAULT 100,
+    payload_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    result_json JSONB,
+    error_message TEXT,
+    worker_id TEXT,
+    attempts INT NOT NULL DEFAULT 0,
+    max_attempts INT NOT NULL DEFAULT 3,
+    lease_expires_at TIMESTAMPTZ,
+    heartbeat_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+"""
+mig_db = f"{DB}_mig_test"
+pg(f"DROP DATABASE IF EXISTS {mig_db} WITH (FORCE);")
+r_cre = run([str(PGBIN / "createdb"), "-h", "127.0.0.1", "-p", str(PORT), "-U", USER, mig_db],
+            env=dict(os.environ, PGPASSWORD=PASSWORD))
+_ = r_cre
+leg = pg(LEGACY_DDL, db=mig_db)
+# 加载真实迁移文件, 用 stub op 捕获其 SQL(证据即源码, 不会漂移)
+# Load the real migration module and capture its SQL via a stub op —
+# the test exercises the shipped code, not a copy.
+import importlib.util
+import types
+
+mig_path = REPO / "backend/alembic/versions/0002_lease_ownership_columns.py"
+spec = importlib.util.spec_from_file_location("mig0002_under_test", mig_path)
+mig = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mig)
+
+
+class _FakeOp:
+    def __init__(self):
+        self.sqls: list[str] = []
+
+    def execute(self, sql):
+        self.sqls.append(sql)
+
+
+_real_alembic = sys.modules.get("alembic")
+_stub = types.ModuleType("alembic")
+fake_op = _FakeOp()
+_stub.op = fake_op
+sys.modules["alembic"] = _stub
+try:
+    mig.upgrade()
+finally:
+    if _real_alembic is not None:
+        sys.modules["alembic"] = _real_alembic
+    else:
+        sys.modules.pop("alembic", None)
+
+applied = bool(fake_op.sqls) and all(
+    pg(s, db=mig_db).returncode == 0 for s in fake_op.sqls
+)
+# 迁移后在该表上跑一轮 领取→凭证→完成
+qm = PostgresJobQueue(DSN.replace(f"/{DB}", f"/{mig_db}"))
+jm = qm.enqueue("alignment", {"legacy": True})
+cm = qm.claim_next("legacy-worker", job_types=["alignment"], lease_seconds=120)
+done = qm.complete(cm.id, {"ok": True}, lease_token=cm.lease_token) if cm else None
+record("legacy_db_incremental_migration",
+       leg.returncode == 0 and applied and cm is not None and done is not None,
+       f"applied={applied} claim={cm is not None} complete={done is not None}")
+
 report["ok"] = all(t["ok"] for t in report["tests"])
 out = Path(os.environ.get("PG_REPORT", REPO / "runs/postgres_verify_report.json"))
 out.parent.mkdir(parents=True, exist_ok=True)
