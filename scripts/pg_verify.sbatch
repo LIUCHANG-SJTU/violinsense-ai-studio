@@ -57,6 +57,12 @@ ALEMBIC_RC=${PIPESTATUS[0]}
 echo "ALEMBIC_RC=$ALEMBIC_RC"
 [ "$ALEMBIC_RC" -ne 0 ] && FINAL_RC=2
 
+echo "== legacy DB incremental migration via real alembic CLI (0001→0002) =="
+"$PY" scripts/verify_migration_legacy.py
+MIG_RC=$?
+echo "MIGRATION_LEGACY_RC=$MIG_RC"
+[ "$MIG_RC" -ne 0 ] && FINAL_RC=3
+
 PG_STOPPED=1
 echo "== stop postgres =="
 "$PGBIN/pg_ctl" -D "$VSAI_PGDATA" stop 2>&1 | tail -1

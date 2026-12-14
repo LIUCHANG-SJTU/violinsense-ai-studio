@@ -21,3 +21,28 @@ pip install <pkg> -c environments.lock/<env>.txt
 - 集群驱动 545.23.08 → CUDA 运行时上限 12.3, cu126/cu128 轮子不可用
 - ACE 官方要求 transformers>=4.51,<4.58; accelerate≥1.4 需要 torch≥2.6, 故锁 1.3.0
 - transformers 4.57.1 同时满足 Qwen2.5-Omni(≥4.52)与 ACE-Step(<4.58)
+
+## CUDA 轮子来源与重建命令 / Wheel source & rebuild commands
+
+torch 族轮子**只来自 PyTorch 官方 cu121 索引**(不是 PyPI 默认 — PyPI 默认是
+cu124/cu128 fat wheel, 与驱动 545 不兼容)。重建任一环境:
+
+```bash
+# 1) 建空 venv(绝不带 --system-site-packages — 会泄漏底座环境的 cu126 nvidia 库)
+<base-python> -m venv ~/venvs/<name>
+# 2) torch 族从 cu121 索引(自动带齐 nvidia-* 依赖)
+~/venvs/<name>/bin/pip install torch==2.5.1+cu121 torchaudio==2.5.1+cu121 \
+    --index-url https://download.pytorch.org/whl/cu121
+# 3) 其余依赖带约束安装
+~/venvs/<name>/bin/pip install -r environments.lock/<name>.txt \
+    -c environments.lock/<name>.txt --no-deps   # 或逐包装
+# 4) 验证
+~/venvs/<name>/bin/pip check && ~/venvs/<name>/bin/python -c "import torch; print(torch.__version__)"
+```
+
+## 已知无害抱怨 / Known benign pip-check complaints
+
+- vsomni(继承 MLgpu 底座): python-pptx 缺 lxml、huggingface-hub 版本抱怨 —
+  均为底座历史遗留, 与 torch 推理栈无关, 不在本项目修复范围(不污染其他项目环境)。
+- vsai: `setuptools==80.10.2`(<81)为 basic-pitch 的 `pkg_resources` 所需, 锁定勿升。
+
