@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://violinsense.ai/schemas/musicir/v0.1.json",
+  "title": "MusicIR v0.1 — Universal Music Intermediate Representation",
+  "description": "Unified symbolic + performance intermediate representation separating score events from expressive acoustic pitch deviations.",
+  "type": "object",
+  "required": ["version", "id", "title", "ppq", "time_signature", "key_signature", "tempo_bpm", "parts", "provenance"],
+  "properties": {
+    "version": { "const": "0.1.0" },
+    "id": { "type": "string", "minLength": 1 },
+    "title": { "type": "string" },
+    "composer": { "type": "string" },
+    "ppq": { "type": "integer", "minimum": 24, "default": 480 },
+    "tempo_bpm": { "type": "number", "minimum": 20, "maximum": 320 },
+    "time_signature": {
+      "type": "object",
+      "required": ["numerator", "denominator"],
+      "properties": {
+        "numerator": { "type": "integer", "minimum": 1 },
+        "denominator": { "type": "integer", "enum": [1, 2, 4, 8, 16] }
+      }
+    },
+    "key_signature": {
+      "type": "object",
+      "required": ["fifths", "mode"],
+      "properties": {
+        "fifths": { "type": "integer", "minimum": -7, "maximum": 7 },
+        "mode": { "type": "string", "enum": ["major", "minor"] }
+      }
+    },
+    "parts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["part_id", "name", "instrument", "clef", "events"],
+        "properties": {
+          "part_id": { "type": "string" },
+          "name": { "type": "string" },
+          "instrument": { "type": "string", "enum": ["violin", "piano", "guitar", "cello", "voice", "ensemble"] },
+          "clef": { "type": "string", "enum": ["treble", "bass", "alto", "tab"] },
+          "midi_program": { "type": "integer", "minimum": 0, "maximum": 127 },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["event_id", "kind", "measure", "onset_beats", "duration_beats", "voice"],
+              "properties": {
+                "event_id": { "type": "string" },
+                "kind": { "type": "string", "enum": ["note", "rest", "chord"] },
+                "measure": { "type": "integer", "minimum": 1 },
+                "onset_beats": { "type": "number", "minimum": 0 },
+                "duration_beats": { "type": "number", "exclusiveMinimum": 0 },
+                "duration_rational": { "type": "string", "pattern": "^[0-9]+/[0-9]+$" },
+                "voice": { "type": "integer", "minimum": 1 },
+                "midi": { "type": ["integer", "null"], "minimum": 0, "maximum": 127 },
+                "pitch_name": { "type": ["string", "null"] },
+                "accidental": { "type": ["string", "null"], "enum": ["sharp", "flat", "natural", null] },
+                "tie": { "type": ["string", "null"], "enum": ["start", "stop", "continue", null] },
+                "slur": { "type": ["string", "null"], "enum": ["start", "stop", null] },
+                "dynamic": { "type": ["string", "null"] },
+                "velocity": { "type": "integer", "minimum": 1, "maximum": 127, "default": 80 },
+                "string_index": { "type": ["integer", "null"], "minimum": 1, "maximum": 6 },
+                "fret": { "type": ["integer", "null"], "minimum": 0, "maximum": 24 },
+                "finger": { "type": ["integer", "null"], "minimum": 0, "maximum": 5 },
+                "bowing": { "type": ["string", "null"], "enum": ["up", "down", null] }
+              }
+            }
+          }
+        }
+      }
+    },
+    "pitch_deviations": {
+      "type": "array",
+      "description": "Separate acoustic performance pitch observations (never mutating symbolic score events).",
+      "items": {
+        "type": "object",
+        "required": ["time_sec", "f0_hz", "cents_offset"],
+        "properties": {
+          "time_sec": { "type": "number" },
+          "f0_hz": { "type": ["number", "null"] },
+          "cents_offset": { "type": ["number", "null"] },
+          "event_id": { "type": ["string", "null"] },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["source_format", "source_name", "license"],
+      "properties": {
+        "source_format": { "type": "string", "enum": ["musicxml", "midi", "synthetic", "omr", "transcription", "arranged"] },
+        "source_name": { "type": "string" },
+        "license": { "type": "string" },
+        "revisions": { "type": "array", "items": { "type": "object" } }
+      }
+    }
+  }
+}

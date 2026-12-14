@@ -1,0 +1,347 @@
+{
+  "schema_version": "1.0.0",
+  "audited_at_utc": "2026-12-14T08:30:41Z",
+  "audit_method": "Live GitHub REST API v3 inspection (default_branch, HEAD commit SHA, SPDX license, size_kb)",
+  "excluded_large_models": [
+    {
+      "model_id": "Qwen/Qwen2.5-Omni-7B-AWQ",
+      "reason": "Already downloaded and verified (20/20 SHA256 OK, 12.70 GB) on SJTU HPC incoming/Qwen2.5-Omni-7B-AWQ. Do NOT re-download."
+    },
+    {
+      "model_id": "ACE-Step/Ace-Step1.5",
+      "reason": "Already downloaded and verified (29/29 SHA256 OK, 10.03 GB) on SJTU HPC incoming/Ace-Step1.5. Do NOT re-download."
+    }
+  ],
+  "repositories": [
+    {
+      "repo": "fspecii/ace-step-ui",
+      "url": "https://github.com/fspecii/ace-step-ui",
+      "default_branch": "main",
+      "head_sha": "a1fdf91829ec",
+      "license": "UNKNOWN",
+      "size_kb": 20880,
+      "priority": "P0",
+      "redistribution_tier": "link_only",
+      "role": "UI/task workflow inspiration only; do NOT copy source until license clarified"
+    },
+    {
+      "repo": "ACE-Music/ACE-Step-1.5",
+      "url": "https://github.com/ACE-Music/ACE-Step-1.5",
+      "default_branch": "main",
+      "head_sha": "2e59c9d00d62",
+      "license": "MIT",
+      "size_kb": 14273,
+      "priority": "P0",
+      "redistribution_tier": "product_ok",
+      "role": "Official music generation inference pipeline, API, VRAM manager, and training docs"
+    },
+    {
+      "repo": "QwenLM/Qwen2.5-Omni",
+      "url": "https://github.com/QwenLM/Qwen2.5-Omni",
+      "default_branch": "main",
+      "head_sha": "d8a31ca56c04",
+      "license": "Apache-2.0",
+      "size_kb": 15495,
+      "priority": "P0",
+      "redistribution_tier": "product_ok",
+      "role": "Official AWQ inference & multimodal audio/video preprocessing reference"
+    },
+    {
+      "repo": "spotify/basic-pitch",
+      "url": "https://github.com/spotify/basic-pitch",
+      "default_branch": "main",
+      "head_sha": "fa5997af0a82",
+      "license": "Apache-2.0",
+      "size_kb": 289341,
+      "priority": "P0",
+      "redistribution_tier": "product_ok",
+      "role": "Polyphonic audio-to-MIDI transcription with lightweight ONNX/TF CPU weights"
+    },
+    {
+      "repo": "maxrmorrison/torchcrepe",
+      "url": "https://github.com/maxrmorrison/torchcrepe",
+      "default_branch": "master",
+      "head_sha": "19e2ec3d494c",
+      "license": "MIT",
+      "size_kb": 3328,
+      "priority": "P0",
+      "redistribution_tier": "product_ok",
+      "role": "Neural F0 pitch & periodicity baseline (tiny/full models)"
+    },
+    {
+      "repo": "Yujia-Yan/Transkun",
+      "url": "https://github.com/Yujia-Yan/Transkun",
+      "default_branch": "main",
+      "head_sha": "c5cb8370e17b",
+      "license": "MIT",
+      "size_kb": 85635,
+      "priority": "P0",
+      "redistribution_tier": "product_ok",
+      "role": "High-accuracy piano AMT and official lightweight checkpoint retrieval"
+    },
+    {
+      "repo": "Audiveris/audiveris",
+      "url": "https://github.com/Audiveris/audiveris",
+      "default_branch": "master",
+      "head_sha": "026b901a3662",
+      "license": "AGPL-3.0",
+      "size_kb": 343232,
+      "priority": "P0",
+      "redistribution_tier": "external_service_agpl",
+      "role": "Optical Music Recognition (PDF/Image -> MusicXML); run as isolated subprocess/container"
+    },
+    {
+      "repo": "cuthbertLab/music21",
+      "url": "https://github.com/cuthbertLab/music21",
+      "default_branch": "master",
+      "head_sha": "564085f367b5",
+      "license": "BSD-3-Clause",
+      "size_kb": 543663,
+      "priority": "P0",
+      "redistribution_tier": "product_ok",
+      "role": "MusicXML parsing, music theory, harmonic analysis, transposition"
+    },
+    {
+      "repo": "craffel/pretty-midi",
+      "url": "https://github.com/craffel/pretty-midi",
+      "default_branch": "main",
+      "head_sha": "0df351ff2949",
+      "license": "MIT",
+      "size_kb": 12915,
+      "priority": "P0",
+      "redistribution_tier": "product_ok",
+      "role": "MIDI parsing, tempo curves, and piano-roll synthesis utilities"
+    },
+    {
+      "repo": "opensheetmusicdisplay/opensheetmusicdisplay",
+      "url": "https://github.com/opensheetmusicdisplay/opensheetmusicdisplay",
+      "default_branch": "develop",
+      "head_sha": "3bfed9f00236",
+      "license": "BSD-3-Clause",
+      "size_kb": 28017,
+      "priority": "P0",
+      "redistribution_tier": "product_ok",
+      "role": "Browser MusicXML 5-line staff rendering"
+    },
+    {
+      "repo": "CoderLine/alphaTab",
+      "url": "https://github.com/CoderLine/alphaTab",
+      "default_branch": "develop",
+      "head_sha": "d0716d2b3247",
+      "license": "NOASSERTION",
+      "size_kb": 824495,
+      "priority": "P0",
+      "redistribution_tier": "verify_mpl_before_bundle",
+      "role": "Guitar tablature rendering & audio playback (MPL-2.0; install via npm package)"
+    },
+    {
+      "repo": "pymatchmaker/matchmaker",
+      "url": "https://github.com/pymatchmaker/matchmaker",
+      "default_branch": "main",
+      "head_sha": "6e6f2713b5f6",
+      "license": "Apache-2.0",
+      "size_kb": 27766,
+      "priority": "P0",
+      "redistribution_tier": "product_ok",
+      "role": "Real-time audio/MIDI score following baseline (OLTW / HMM)"
+    },
+    {
+      "repo": "pymatchmaker/matchmaker-demo",
+      "url": "https://github.com/pymatchmaker/matchmaker-demo",
+      "default_branch": "main",
+      "head_sha": "0b282e1cbc0c",
+      "license": "Apache-2.0",
+      "size_kb": 139843,
+      "priority": "P0",
+      "redistribution_tier": "product_ok",
+      "role": "Real-time interactive score-following reference client"
+    },
+    {
+      "repo": "pymatchmaker/matchmaker_benchmark",
+      "url": "https://github.com/pymatchmaker/matchmaker_benchmark",
+      "default_branch": "main",
+      "head_sha": "80c21d948f48",
+      "license": "NOASSERTION",
+      "size_kb": 54014,
+      "priority": "P1",
+      "redistribution_tier": "research_only",
+      "role": "Real-time score-following evaluation harness & latency/error metrics"
+    },
+    {
+      "repo": "CPJKU/partitura",
+      "url": "https://github.com/CPJKU/partitura",
+      "default_branch": "main",
+      "head_sha": "6d0654b808b4",
+      "license": "Apache-2.0",
+      "size_kb": 7541,
+      "priority": "P0",
+      "redistribution_tier": "product_ok",
+      "role": "Symbolic score/performance alignment and expressive feature extraction"
+    },
+    {
+      "repo": "google-ai-edge/mediapipe",
+      "url": "https://github.com/google-ai-edge/mediapipe",
+      "default_branch": "master",
+      "head_sha": "d94719827cf7",
+      "license": "Apache-2.0",
+      "size_kb": 615468,
+      "priority": "P1",
+      "redistribution_tier": "product_ok",
+      "role": "Hand landmark & body pose kinematics (observable posture only; no EMG/muscle tension)"
+    },
+    {
+      "repo": "FluidSynth/fluidsynth",
+      "url": "https://github.com/FluidSynth/fluidsynth",
+      "default_branch": "master",
+      "head_sha": "c18957085f37",
+      "license": "LGPL-2.1",
+      "size_kb": 12476,
+      "priority": "P0",
+      "redistribution_tier": "external_lgpl_cli",
+      "role": "Deterministic low-latency MIDI + SoundFont accompaniment synthesis"
+    },
+    {
+      "repo": "mrbumpy409/GeneralUser-GS",
+      "url": "https://github.com/mrbumpy409/GeneralUser-GS",
+      "default_branch": "main",
+      "head_sha": "684543d5e5ef",
+      "license": "UNKNOWN",
+      "size_kb": 93752,
+      "priority": "P0",
+      "redistribution_tier": "verify_custom_license",
+      "role": "GeneralUser GS SoundFont (.sf2); preserve upstream LICENSE verbatim"
+    }
+  ],
+  "datasets": [
+    {
+      "name": "Vibrato Dataset (Violin/Voice)",
+      "url": "https://zenodo.org/records/1016050",
+      "license": "CC-BY-4.0 (verify Zenodo metadata on download)",
+      "tier": "research_only",
+      "notes": "Violin vibrato rate/extent annotations for Expressive Pitch Intelligence validation."
+    },
+    {
+      "name": "MAESTRO v3.0.0 (MIDI-only)",
+      "url": "https://magenta.tensorflow.org/datasets/maestro",
+      "license": "CC-BY-NC-SA-4.0",
+      "tier": "research_only",
+      "notes": "MIDI-only (~55 MB). Contains NO paired audio — NEVER claim audio-transcription supervised training from MIDI-only subset. Prohibits full 120 GB audio download."
+    },
+    {
+      "name": "GuitarSet (mono-mic + annotations)",
+      "url": "https://zenodo.org/records/3371780",
+      "license": "CC-BY-4.0",
+      "tier": "research_only",
+      "notes": "String/fret JAMS annotations + mono-mic audio (stratified subset if exceeding 2 GB budget) for ViolinSense-Fingering evaluation."
+    }
+  ],
+  "exam_syllabuses": [
+    {
+      "board": "ABRSM",
+      "instrument": "violin",
+      "grades": "Initial–Grade 8",
+      "effective_from": "2024-01-01",
+      "effective_to": "2027-12-31",
+      "official_url": "https://www.abrsm.org/en-gb/instruments/bowed-strings/violin",
+      "redistribution": "link_only",
+      "disclaimer": "Official repertoire scores are copyrighted. ViolinSense stores rule summaries and links only; practice scoring is simulated, not an official ABRSM mark."
+    },
+    {
+      "board": "ABRSM",
+      "instrument": "piano",
+      "grades": "Initial–Grade 8",
+      "effective_from": "2025-01-01",
+      "effective_to": "2026-12-31",
+      "next_cycle": "2027-2028",
+      "official_url": "https://www.abrsm.org/en-gb/instruments/piano",
+      "redistribution": "link_only",
+      "disclaimer": "Official repertoire scores are copyrighted. Practice rubrics are simulated training aids only."
+    },
+    {
+      "board": "ABRSM",
+      "instrument": "guitar",
+      "grades": "Grade 1–Grade 8",
+      "effective_from": "2019-01-01",
+      "effective_to": "2026-12-31",
+      "official_url": "https://www.abrsm.org/en-gb/instruments/guitar",
+      "redistribution": "link_only",
+      "disclaimer": "Official repertoire scores are copyrighted. Practice rubrics are simulated training aids only."
+    }
+  ],
+  "literature": [
+    {
+      "id": "yin_2002",
+      "title": "YIN, a fundamental frequency estimator for speech and music",
+      "authors": "Alain de Cheveigné, Hideki Kawahara",
+      "venue": "JASA 2002",
+      "doi": "10.1121/1.1458024",
+      "relation": "Mathematical basis of ViolinSense CPU/browser pure-JS and pure-NumPy YIN pitch tracker."
+    },
+    {
+      "id": "pyin_2014",
+      "title": "pYIN: A fundamental frequency estimator using probabilistic threshold distributions",
+      "authors": "Matthias Mauch, Simon Dixon",
+      "venue": "ICASSP 2014",
+      "doi": "10.1109/ICASSP.2014.6853678",
+      "relation": "Primary backend acoustic pitch baseline in engines/acoustic/pitch.py."
+    },
+    {
+      "id": "crepe_2018",
+      "title": "CREPE: A Convolutional Representation for Pitch Estimation",
+      "authors": "Jong Wook Kim, Justin Salamon, Peter Li, Juan Pablo Bello",
+      "venue": "ICASSP 2018",
+      "arxiv": "1802.06182",
+      "code": "https://github.com/maxrmorrison/torchcrepe",
+      "relation": "Neural F0 & periodicity benchmark comparator for ViolinSense-Pitch."
+    },
+    {
+      "id": "basic_pitch_2022",
+      "title": "A Lightweight Instrument-Agnostic Model for Polyphonic Note Transcription and Multipitch Estimation",
+      "authors": "Rachel M. Bittner, Juan José Bosch, David Rubinstein, Gabriel Meseguer-Brocal, Sebastian Ewert",
+      "venue": "ICASSP 2022",
+      "arxiv": "2203.09893",
+      "code": "https://github.com/spotify/basic-pitch",
+      "relation": "CPU-viable polyphonic AMT adapter for Score Studio."
+    },
+    {
+      "id": "transkun_2024",
+      "title": "Scoring Time Intervals using Non-Hierarchical Transformer for Automatic Piano Transcription",
+      "authors": "Yujia Yan, Zhiyao Duan",
+      "venue": "ISMIR 2024",
+      "arxiv": "2407.12008",
+      "code": "https://github.com/Yujia-Yan/Transkun",
+      "relation": "High-accuracy piano AMT baseline for PianoSense."
+    },
+    {
+      "id": "matchmaker_2024",
+      "title": "Matchmaker: A Python Library for Real-Time Score Following",
+      "authors": "Jiyun Park, Carlos Eduardo Cancino-Chacón, Suhit Anantula, Gerhard Widmer",
+      "venue": "ISMIR Late-Breaking Demo 2024",
+      "code": "https://github.com/pymatchmaker/matchmaker",
+      "relation": "Online DTW/HMM score-following research baseline for ViolinSense-Align."
+    },
+    {
+      "id": "oltw_dixon_2005",
+      "title": "Live Tracking of Musical Performances Using On-Line Time Warping",
+      "authors": "Simon Dixon",
+      "venue": "DAFx 2005",
+      "relation": "Causal online alignment recurrence used in engines/score_following/online_align.py."
+    },
+    {
+      "id": "guitar_fingering_dp",
+      "title": "Optimal Guitar Fingering via Dynamic Programming / Biomechanical Cost Models",
+      "authors": "D. Radicioni, L. Anselma, V. Lombardo / Hori et al.",
+      "venue": "ICMC / ISMIR",
+      "relation": "Prior art verified: DP string-fret optimization is well-established; ViolinSense-Fingering builds a clean reproducible baseline and extends it to cross-instrument playability constraints."
+    },
+    {
+      "id": "acestep_2026",
+      "title": "ACE-Step 1.5: Pushing the Boundaries of Open-Source Music Generation",
+      "authors": "Junmin Gong et al.",
+      "venue": "arXiv 2026",
+      "arxiv": "2602.00744",
+      "code": "https://github.com/ACE-Music/ACE-Step-1.5",
+      "relation": "MIT-licensed offline accompaniment & music generation foundation model deployed on SJTU HPC."
+    }
+  ]
+}

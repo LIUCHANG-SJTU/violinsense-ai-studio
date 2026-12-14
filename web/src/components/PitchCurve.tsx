@@ -1,7 +1,7 @@
-type PitchPoint = { time: number; cents: number }
+type PitchPointLike = { time: number; cents: number | null }
 
 type PitchCurveProps = {
-  points: PitchPoint[]
+  points: PitchPointLike[]
   /** Symmetric cents range mapped to the y-axis (±). */
   centsRange?: number
   /** Playhead position, 0..1. */
@@ -14,7 +14,7 @@ const H = 300
 
 /**
  * SVG pitch contour: F0 deviation in cents vs. time, against a dashed
- * equal-tempered target line. Reproduces the analysis-dashboard chart.
+ * equal-tempered target line. Breaks path cleanly across unvoiced (null) frames.
  */
 export function PitchCurve({ points, centsRange = 50, playhead, className = '' }: PitchCurveProps) {
   const hasPoints = points.length > 0
@@ -26,11 +26,19 @@ export function PitchCurve({ points, centsRange = 50, playhead, className = '' }
   const xOf = (t: number) => ((t - tMin) / span) * W
   const yOf = (c: number) => H / 2 - (clamp(c) / centsRange) * (H / 2)
 
-  const path = hasPoints
-    ? points
-        .map((p, i) => `${i === 0 ? 'M' : 'L'} ${xOf(p.time).toFixed(1)} ${yOf(p.cents).toFixed(1)}`)
-        .join(' ')
-    : ''
+  // Build segmented SVG path so unvoiced frames break cleanly instead of interpolating
+  const segments: string[] = []
+  let active = false
+  for (const p of points) {
+    if (p.cents === null || !Number.isFinite(p.cents)) {
+      active = false
+      continue
+    }
+    const cmd = active ? 'L' : 'M'
+    segments.push(`${cmd} ${xOf(p.time).toFixed(1)} ${yOf(p.cents).toFixed(1)}`)
+    active = true
+  }
+  const path = segments.join(' ')
 
   return (
     <svg
@@ -38,28 +46,36 @@ export function PitchCurve({ points, centsRange = 50, playhead, className = '' }
       viewBox={`0 0 ${W} ${H}`}
       preserveAspectRatio="none"
     >
-      {/* Grid */}
-      <line x1="0" x2={W} y1={H * 0.16} y2={H * 0.16} stroke="#303031" strokeWidth="1" />
-      <line x1="0" x2={W} y1={H / 2} y2={H / 2} stroke="#303031" strokeWidth="1" />
-      <line x1="0" x2={W} y1={H * 0.84} y2={H * 0.84} stroke="#303031" strokeWidth="1" />
+      {/* Acceptable ±15 cents intonation band */}
+      <rect
+        x="0"
+        y={yOf(15)}
+        width={W}
+        height={Math.max(1, yOf(-15) - yOf(15))}
+        fill="rgba(0, 212, 255, 0.045)"
+      />
 
-      {/* Target line (equal-tempered pitch) */}
+      {/* Horizontal reference grid */}
+      <line x1="0" x2={W} y1={H * 0.16} y2={H * 0.16} stroke="#2a2a2d" strokeWidth="1" />
+      <line x1="0" x2={W} y1={H / 2} y2={H / 2} stroke="#38383c" strokeWidth="1" />
+      <line x1="0" x2={W} y1={H * 0.84} y2={H * 0.84} stroke="#2a2a2d" strokeWidth="1" />
+
+      {/* Target line (0 cents equal-tempered center) */}
       <line
         x1="0"
         x2={W}
         y1={H / 2}
         y2={H / 2}
-        stroke="#A0A0A0"
+        stroke="#8d99a0"
         strokeWidth="1"
         strokeDasharray="4 4"
       />
 
       {/* Pitch contour */}
-      {hasPoints && (
+      {path && (
         <>
-          <path d={path} fill="none" stroke="#00D4FF" strokeWidth="1.5" />
-          {/* glow underlay */}
-          <path d={path} fill="none" stroke="#00D4FF" strokeWidth="3" opacity="0.18" />
+          <path d={path} fill="none" stroke="#00D4FF" strokeWidth="1.75" />
+          <path d={path} fill="none" stroke="#00D4FF" strokeWidth="3.5" opacity="0.16" />
         </>
       )}
 
@@ -70,8 +86,8 @@ export function PitchCurve({ points, centsRange = 50, playhead, className = '' }
           x2={playhead * W}
           y1="0"
           y2={H}
-          stroke="rgba(255,221,76,0.6)"
-          strokeWidth="1"
+          stroke="rgba(255,221,76,0.75)"
+          strokeWidth="1.25"
         />
       )}
     </svg>

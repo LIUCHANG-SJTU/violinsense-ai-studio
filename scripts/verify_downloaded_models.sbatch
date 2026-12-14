@@ -15,8 +15,8 @@ set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 mkdir -p logs
 
-V=/dssg/home/acct-lyannan/cyrus.liu/venvs/vsdl/bin/python
-INCOMING="$HOME/violinsense/incoming"
+V="${VSDL_VENV:-$HOME/venvs/vsdl}/bin/python"
+INCOMING="${MODELS_INCOMING_DIR:-$HOME/violinsense/incoming}"
 
 "$V" scripts/verify_model_download.py \
   --repo-id Qwen/Qwen2.5-Omni-7B-AWQ \

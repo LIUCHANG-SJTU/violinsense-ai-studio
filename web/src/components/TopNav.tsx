@@ -1,111 +1,102 @@
-import { useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { useI18n } from '../i18n'
+import { useTheme } from '../lib/theme'
 import { Icon } from './Icon'
 import { LanguageToggle } from './LanguageToggle'
 
-export function TopNav() {
-  const { t } = useI18n()
-  const [open, setOpen] = useState(false)
-  const navigate = useNavigate()
+interface TopNavProps {
+  onToggleSidebar: () => void
+  sidebarCollapsed: boolean
+  onToggleCollapse: () => void
+}
 
-  const linkBase =
-    'font-label-sm text-label-sm relative rounded px-3 py-2 transition-colors duration-300'
-  const linkClass = ({ isActive }: { isActive: boolean }) =>
-    isActive
-      ? `${linkBase} text-primary font-bold after:absolute after:bottom-0 after:left-1/2 after:h-0.5 after:w-5 after:-translate-x-1/2 after:rounded-full after:bg-primary`
-      : `${linkBase} text-on-surface-variant hover:bg-white/5 hover:text-primary`
+export function TopNav({ onToggleSidebar, sidebarCollapsed, onToggleCollapse }: TopNavProps) {
+  const { lang } = useI18n()
+  const { preference, cycleTheme } = useTheme()
 
-  const items = [
-    { to: '/', label: t.nav.home, end: true },
-    { to: '/gallery', label: t.nav.gallery, end: false },
-    { to: '/studio', label: t.nav.studio, end: false },
-    { to: '/story', label: t.nav.story, end: false },
+  const links = [
+    { to: '/practice', label: lang === 'zh' ? '练习室' : 'Practice' },
+    { to: '/scores', label: lang === 'zh' ? '琴谱' : 'Scores' },
+    { to: '/studio', label: lang === 'zh' ? '创作' : 'Studio' },
+    { to: '/ensemble', label: lang === 'zh' ? '合奏' : 'Ensemble' },
+    { to: '/exams', label: lang === 'zh' ? '考级' : 'Exams' },
   ]
 
-  return (
-    <header className="fixed top-0 z-50 w-full border-b border-white/5 bg-graphite-surface/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-20 max-w-page items-center justify-between px-4 md:px-8">
-        <Link
-          to="/"
-          className="font-headline-md text-headline-md font-bold tracking-tight text-primary"
-        >
-          {t.brand}
-        </Link>
+  const themeIcon =
+    preference === 'dark' ? 'dark_mode' : preference === 'light' ? 'light_mode' : 'contrast'
 
-        <nav className="hidden items-center gap-1 md:flex">
-          {items.map((it) => (
-            <NavLink key={it.to} to={it.to} end={it.end} className={linkClass}>
-              {it.label}
+  return (
+    <header className="sticky top-0 z-40 h-14 border-b border-outline-variant/50 bg-graphite-deep/95 backdrop-blur-md">
+      <div className="flex h-full items-center justify-between px-4 lg:px-5">
+        {/* Left: Brand + Sidebar Collapse */}
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onToggleSidebar}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-outline-variant/60 text-on-surface-variant hover:text-on-surface lg:hidden"
+            aria-label="Toggle workspace menu"
+          >
+            <Icon name="menu" className="text-[19px]" />
+          </button>
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            className="hidden h-8 w-8 items-center justify-center rounded-md text-silver-meta transition-colors hover:bg-surface-elevated hover:text-on-surface lg:inline-flex"
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            <Icon name={sidebarCollapsed ? 'left_panel_open' : 'left_panel_close'} className="text-[19px]" />
+          </button>
+          <Link to="/" className="flex items-center gap-2.5 whitespace-nowrap">
+            <span className="flex h-7 w-7 items-center justify-center rounded-md border border-primary/40 bg-primary/15 text-primary">
+              <Icon name="graphic_eq" className="text-[17px]" />
+            </span>
+            <span className="font-headline-md text-[17px] font-semibold tracking-tight text-on-surface">
+              ViolinSense <span className="text-primary">AI</span>
+            </span>
+          </Link>
+        </div>
+
+        {/* Center: 5 concise top-level destinations */}
+        <nav className="hidden items-center gap-1 md:flex" aria-label="Primary navigation">
+          {links.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                `whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'bg-primary/15 text-primary'
+                    : 'text-on-surface-variant hover:text-on-surface'
+                }`
+              }
+            >
+              {item.label}
             </NavLink>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
-          <LanguageToggle />
-          <span className="font-label-sm text-label-sm inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-surface-container-high px-3 py-1.5 text-on-surface-variant">
-            <Icon name="developer_mode" size={14} />
-            {t.nav.localDemo}
-          </span>
+        {/* Right: Theme + Language + Single Primary CTA */}
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => navigate('/upload')}
-            className="btn-primary-glow font-label-sm text-label-sm rounded border border-pitch-curve/50 bg-pitch-curve/10 px-4 py-2 text-pitch-curve transition-all"
+            onClick={cycleTheme}
+            aria-label="Switch theme"
+            title={`Theme: ${preference} (click to cycle dark / light / system)`}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-outline-variant/60 text-on-surface-variant transition-colors hover:text-primary"
           >
-            {t.nav.startAnalysis}
+            <Icon name={themeIcon} className="text-[18px]" />
           </button>
+          <LanguageToggle />
+          <Link
+            to="/upload"
+            className="btn-primary whitespace-nowrap px-3 py-1.5 text-xs"
+          >
+            <Icon name="mic" className="text-[15px]" />
+            <span>{lang === 'zh' ? '录制 / 分析' : 'Analyze'}</span>
+          </Link>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
-          className="flex h-10 w-10 items-center justify-center rounded text-on-surface-variant hover:text-primary md:hidden"
-        >
-          <Icon name={open ? 'close' : 'menu'} />
-        </button>
       </div>
-
-      {open && (
-        <div className="border-t border-white/5 bg-graphite-surface/95 px-4 py-4 backdrop-blur-xl md:hidden">
-          <nav className="flex flex-col gap-1">
-            {items.map((it) => (
-              <NavLink
-                key={it.to}
-                to={it.to}
-                end={it.end}
-                onClick={() => setOpen(false)}
-                className={({ isActive }) =>
-                  `font-body-md text-body-md rounded px-3 py-3 transition-colors ${
-                    isActive
-                      ? 'bg-primary-container/10 text-primary'
-                      : 'text-on-surface-variant hover:bg-white/5 hover:text-primary'
-                  }`
-                }
-              >
-                {it.label}
-              </NavLink>
-            ))}
-          </nav>
-          <div className="mt-4 flex items-center justify-between border-t border-white/5 pt-4">
-            <LanguageToggle />
-            <span className="font-label-sm text-label-sm inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-surface-container-high px-3 py-1.5 text-on-surface-variant">
-              <Icon name="developer_mode" size={14} />
-              {t.nav.localDemo}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false)
-                navigate('/upload')
-              }}
-              className="font-label-sm text-label-sm rounded border border-pitch-curve/50 bg-pitch-curve/10 px-4 py-2 text-pitch-curve"
-            >
-              {t.nav.startAnalysis}
-            </button>
-          </div>
-        </div>
-      )}
     </header>
   )
 }

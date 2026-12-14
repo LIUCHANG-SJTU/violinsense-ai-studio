@@ -8,3 +8,7 @@ soundfile>=0.12
 librosa>=0.10        # optional at runtime; engine falls back to pure-numpy YIN without it
 httpx>=0.27          # TestClient
 pytest>=8
+# Optional V0.3 PostgreSQL + pgvector queue support:
+# sqlalchemy>=2.0
+# psycopg[binary]>=3.1
+

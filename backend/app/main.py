@@ -10,14 +10,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
 from . import config
-from .api import analysis, health
+from .api import analysis, health, jobs, maestro, research, scores
 
 config.ensure_dirs()
 
 app = FastAPI(
-    title="ViolinSense AI Backend",
+    title="ViolinSense AI Studio Backend",
     version=config.VERSION,
-    description="Real acoustic analysis for music practice (V0.2).",
+    description="Real acoustic analysis, MusicIR intelligence, adaptive ensemble, and GPU job gateway (V0.3).",
 )
 
 app.add_middleware(
@@ -30,6 +30,10 @@ app.add_middleware(
 
 app.include_router(health.router, prefix=config.API_PREFIX)
 app.include_router(analysis.router, prefix=config.API_PREFIX)
+app.include_router(scores.router, prefix=config.API_PREFIX)
+app.include_router(jobs.router, prefix=config.API_PREFIX)
+app.include_router(maestro.router, prefix=config.API_PREFIX)
+app.include_router(research.router, prefix=config.API_PREFIX)
 
 
 @app.get("/", include_in_schema=False)

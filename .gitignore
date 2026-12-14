@@ -37,10 +37,28 @@ playwright-report/
 *.tmp
 *.temp
 
-# Backend (V0.2)
+# Backend (V0.2 / V0.3)
 __pycache__/
 *.pyc
 .pytest_cache/
 data/
 logs/
 venvs/
+
+# Large weights, HPC incoming dirs, and collected small-assets archives
+incoming/
+ViolinSense_Small_Assets/
+ViolinSense_Small_Assets*.zip
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.sf2
+*.zip
+*.tar.gz
+models/
+weights/
+.venv/
+public/assets/aistudio/
+

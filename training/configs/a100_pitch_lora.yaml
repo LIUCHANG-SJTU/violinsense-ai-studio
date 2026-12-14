@@ -1,0 +1,38 @@
+# ViolinSense Expressive Pitch & Vibrato Head — A100 LoRA / Lightweight Fine-Tuning Config
+# Compatible with SJTU HPC `debuga100` (smoke) and `a100` (full) partitions.
+experiment_name: violinsense_expressive_pitch_v0_1
+track: expressive_pitch
+seed: 42
+
+data:
+  datasets:
+    - name: vibrato_dataset
+      env_root: VIOLINSENSE_SMALL_ASSETS_DIR
+      rel_path: datasets/vibrato_dataset
+      license: CC-BY-4.0
+    - name: synthetic_bench
+      generator: benchmarks.generate_fixtures
+  sample_rate: 22050
+  hop_length: 256
+  frame_window_sec: 2.0
+
+model:
+  backbone: torchcrepe_tiny
+  head: expressive_center_and_vibrato_mlp
+  hidden_dim: 128
+  dropout: 0.1
+  targets:
+    - perceived_center_cents
+    - vibrato_rate_hz
+    - vibrato_extent_cents
+    - glissando_probability
+
+training:
+  device: cuda
+  precision: bf16
+  batch_size: 32
+  epochs: 20
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  smoke_max_steps: 10
+  output_dir_env: VIOLINSENSE_TRAIN_OUTPUT_DIR

@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 APP_NAME = "violinsense-backend"
-VERSION = "0.2.0"
+VERSION = "0.4.0"
 API_PREFIX = "/api/v1"
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -18,7 +18,8 @@ ANALYSES_DIR = DATA_DIR / "analyses"
 CORS_ORIGINS = [
     o.strip()
     for o in os.environ.get(
-        "VIOLINSENSE_CORS_ORIGINS", "http://localhost:5173,http://localhost:4173"
+        "VIOLINSENSE_CORS_ORIGINS",
+        "http://localhost:3000,http://localhost:5173,http://localhost:4173",
     ).split(",")
     if o.strip()
 ]

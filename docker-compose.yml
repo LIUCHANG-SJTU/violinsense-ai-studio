@@ -1,0 +1,88 @@
+# ViolinSense AI Studio — Self-Hosted Deployment Compose
+# Profiles:
+#   docker compose --profile cpu up --build      (Frontend + FastAPI CPU + Postgres/pgvector)
+#   docker compose --profile gpu up --build      (Adds GPU worker with NVIDIA runtime)
+#   docker compose --profile research up --build (Runs ViolinSense-Bench container)
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    profiles: ["cpu", "gpu", "research"]
+    environment:
+      POSTGRES_USER: violinsense
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local}
+      POSTGRES_DB: violinsense
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/app/database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U violinsense"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    profiles: ["cpu", "gpu"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://violinsense:${POSTGRES_PASSWORD:-change_me_local}@postgres:5432/violinsense
+      VIOLINSENSE_CORS_ORIGINS: http://localhost:3000,http://localhost:5173
+      VIOLINSENSE_QWEN_OMNI_PATH: ${VIOLINSENSE_QWEN_OMNI_PATH:-}
+      VIOLINSENSE_ACE_STEP_PATH: ${VIOLINSENSE_ACE_STEP_PATH:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+    profiles: ["cpu", "gpu"]
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+
+  gpu-worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    profiles: ["gpu"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["python3", "-m", "benchmarks.violinsense_bench"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    environment:
+      DATABASE_URL: postgresql://violinsense:${POSTGRES_PASSWORD:-change_me_local}@postgres:5432/violinsense
+      VIOLINSENSE_QWEN_OMNI_PATH: ${VIOLINSENSE_QWEN_OMNI_PATH:-}
+      VIOLINSENSE_ACE_STEP_PATH: ${VIOLINSENSE_ACE_STEP_PATH:-}
+
+  research-bench:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    profiles: ["research"]
+    command: ["python3", "-m", "benchmarks.violinsense_bench"]
+
+volumes:
+  pgdata:

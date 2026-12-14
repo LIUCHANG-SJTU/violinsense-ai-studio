@@ -2,98 +2,139 @@
 @tailwind components;
 @tailwind utilities;
 
+:root,
+html.dark {
+  --vs-canvas: #111214;
+  --vs-rail: #151619;
+  --vs-surface: #1a1b1f;
+  --vs-surface-elevated: #22242a;
+  --vs-surface-inset: #121316;
+  --vs-border: rgba(255, 255, 255, 0.085);
+  --vs-border-strong: rgba(255, 255, 255, 0.16);
+  --vs-text: #edeae4;
+  --vs-text-muted: #b5b8be;
+  --vs-text-subtle: #8b9099;
+  --vs-teal: #49bfb3;
+  --vs-teal-strong: #2ea89c;
+  --vs-teal-fg: #072220;
+  --vs-amber: #c98648;
+  --vs-amber-soft: rgba(184, 115, 51, 0.16);
+  --vs-danger: #e55b5b;
+}
+
+html.light {
+  --vs-canvas: #f5f2eb;
+  --vs-rail: #ede8dc;
+  --vs-surface: #fbf9f4;
+  --vs-surface-elevated: #ffffff;
+  --vs-surface-inset: #efebe1;
+  --vs-border: rgba(28, 25, 23, 0.1);
+  --vs-border-strong: rgba(28, 25, 23, 0.2);
+  --vs-text: #1c1b19;
+  --vs-text-muted: #4b4945;
+  --vs-text-subtle: #6f6c65;
+  --vs-teal: #1d8077;
+  --vs-teal-strong: #176c64;
+  --vs-teal-fg: #f7faf9;
+  --vs-amber: #9e5d21;
+  --vs-amber-soft: rgba(158, 93, 33, 0.12);
+  --vs-danger: #c63737;
+}
+
 @layer base {
   html {
-    @apply bg-graphite-deep;
+    background-color: var(--vs-canvas);
+    color: var(--vs-text);
     scroll-behavior: smooth;
   }
   body {
-    @apply bg-background text-on-surface font-body-md antialiased;
-    font-family: 'Geist', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
+    background-color: var(--vs-canvas);
+    color: var(--vs-text);
+    font-family: 'Plus Jakarta Sans', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
+    @apply antialiased;
   }
   ::selection {
-    @apply bg-primary-container/30 text-primary;
+    background-color: rgba(73, 191, 179, 0.28);
+    color: var(--vs-text);
   }
 }
 
 @layer components {
-  /* Translucent panel — the core surface of the "Scientific Music Studio" system */
+  .studio-surface {
+    background-color: var(--vs-surface);
+    border: 1px solid var(--vs-border);
+  }
+  .studio-surface-elevated {
+    background-color: var(--vs-surface-elevated);
+    border: 1px solid var(--vs-border-strong);
+  }
+  .studio-inset {
+    background-color: var(--vs-surface-inset);
+    border: 1px solid var(--vs-border);
+  }
   .glass-panel {
-    background: rgba(26, 26, 27, 0.8);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    background-color: var(--vs-surface);
+    border: 1px solid var(--vs-border);
   }
   .glass-panel-soft {
-    background: rgba(26, 26, 27, 0.6);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    background-color: var(--vs-surface-inset);
+    border: 1px solid var(--vs-border);
   }
-
-  .text-glow-primary {
-    text-shadow: 0 0 10px rgba(168, 232, 255, 0.5);
+  .text-vs-primary {
+    color: var(--vs-text);
   }
-  .btn-primary-glow:hover {
-    box-shadow: 0 0 15px rgba(0, 212, 255, 0.4);
+  .text-vs-muted {
+    color: var(--vs-text-muted);
   }
-  .btn-amber-glow:hover {
-    box-shadow: 0 0 15px rgba(184, 115, 51, 0.4);
+  .text-vs-subtle {
+    color: var(--vs-text-subtle);
   }
-
-  /* Cinematic hero background — pure CSS so the build has no fragile external image deps */
-  .bg-hero-pattern {
-    background-image:
-      radial-gradient(circle at 50% 32%, rgba(184, 115, 51, 0.18) 0%, transparent 50%),
-      radial-gradient(circle at 80% 16%, rgba(0, 212, 255, 0.14) 0%, transparent 42%),
-      radial-gradient(circle at 14% 78%, rgba(0, 212, 255, 0.10) 0%, transparent 40%),
-      radial-gradient(circle at 50% 110%, rgba(0, 212, 255, 0.08) 0%, transparent 55%),
-      linear-gradient(to bottom, rgba(18, 18, 18, 0.3) 0%, #121212 100%);
+  .text-vs-teal {
+    color: var(--vs-teal);
   }
-  .bg-grid {
-    background-image:
-      linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-    background-size: 32px 32px;
+  .text-vs-amber {
+    color: var(--vs-amber);
   }
-
-  .progress-gradient {
-    background: linear-gradient(90deg, #00d4ff 0%, #b87333 100%);
+  .tabular-metrics {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
   }
-}
-
-/* Material Symbols base rendering */
-.material-symbols-outlined {
-  font-family: 'Material Symbols Outlined';
-  font-weight: normal;
-  font-style: normal;
-  line-height: 1;
-  letter-spacing: normal;
-  text-transform: none;
-  display: inline-block;
-  white-space: nowrap;
-  word-wrap: normal;
-  direction: ltr;
-  -webkit-font-smoothing: antialiased;
-  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-}
-.fill .material-symbols-outlined,
-.material-symbols-outlined.fill {
-  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-}
-
-/* DAW-style scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: #121212;
-}
-::-webkit-scrollbar-thumb {
-  background: #2a2a2b;
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #39393a;
+  .btn-primary {
+    background-color: var(--vs-teal-strong);
+    color: var(--vs-teal-fg);
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-150 hover:opacity-90 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45;
+  }
+  .btn-primary:focus-visible {
+    box-shadow: 0 0 0 2px rgba(46, 168, 156, 0.45);
+  }
+  .btn-secondary {
+    background-color: var(--vs-surface-inset);
+    border: 1px solid var(--vs-border-strong);
+    color: var(--vs-text);
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all duration-150 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45;
+  }
+  .btn-secondary:hover {
+    border-color: var(--vs-teal);
+  }
+  .btn-secondary:focus-visible {
+    box-shadow: 0 0 0 2px rgba(46, 168, 156, 0.35);
+  }
+  .btn-amber {
+    background-color: var(--vs-amber-soft);
+    border: 1px solid rgba(184, 115, 51, 0.42);
+    color: var(--vs-amber);
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all duration-150 hover:opacity-90 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45;
+  }
+  .btn-amber:focus-visible {
+    box-shadow: 0 0 0 2px rgba(184, 115, 51, 0.45);
+  }
+  .studio-input {
+    background-color: var(--vs-surface-inset);
+    border: 1px solid var(--vs-border-strong);
+    color: var(--vs-text);
+    @apply rounded-lg px-3 py-2 text-sm transition-colors focus:outline-none;
+  }
+  .studio-input:focus {
+    border-color: var(--vs-teal-strong);
+  }
 }

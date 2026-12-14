@@ -13,7 +13,7 @@ set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 mkdir -p logs
 
-VSAI=/dssg/home/acct-lyannan/cyrus.liu/venvs/vsai/bin/python
+VSAI="${VSAI_VENV:-$HOME/venvs/vsai}/bin/python"
 export PYTHONPATH="$SLURM_SUBMIT_DIR"
 export VIOLINSENSE_DATA_DIR="$SLURM_SUBMIT_DIR/data"
 
