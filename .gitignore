@@ -63,3 +63,5 @@ ViolinSense_Small_Assets*.zip
 .venv/
 public/assets/aistudio/
 
+/runs/
+backend/tests/fixtures/__pycache__/
