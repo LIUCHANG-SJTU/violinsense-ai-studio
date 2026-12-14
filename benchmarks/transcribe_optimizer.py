@@ -52,7 +52,8 @@ def _notes(pitches, onset: float, dur: float, velocity: float = 0.9) -> list[dic
 
 def _render_events(events: list[dict], total: float, sr: int = SR,
                    n_harmonics: int = 6, seed: int = 42,
-                   noise_snr_db: float | None = None) -> np.ndarray:
+                   noise_snr_db: float | None = None,
+                   normalize: bool = True) -> np.ndarray:
     """由事件结构合成音频 — GT 与音频保证同源。"""
     rng = np.random.default_rng(seed)
     y = np.zeros(int(sr * total), dtype=np.float64)
@@ -74,54 +75,70 @@ def _render_events(events: list[dict], total: float, sr: int = SR,
         sig = float(np.sqrt((y ** 2).mean())) or 1e-9
         noise = rng.normal(0, 1, y.size)
         y = y + noise / max(float(np.sqrt((noise ** 2).mean())), 1e-9) * sig / (10 ** (noise_snr_db / 20))
-    peak = np.abs(y).max() or 1.0
-    return (y / peak * 0.3).astype(np.float32)
+    if normalize:
+        peak = np.abs(y).max() or 1.0
+        y = y / peak * 0.3
+    return y.astype(np.float32)
 
 
 def build_datasets() -> dict[str, dict[str, dict]]:
-    """三层数据集: 每个条目 = 事件列表(即真值)+ 渲染参数。"""
+    """三层数据集: 每个条目 = 事件列表(即真值)+ 渲染参数。
+
+    DEV(旧8, 参与过 V1.1 设计)/ VALIDATION(4, 阈值搜索)/
+    LOCKED_TEST(10, 全新: 真琶音/力度/快速重复/多调性 — 设计期零接触)。
+    """
     datasets: dict[str, dict[str, dict]] = {"DEV": {}, "VALIDATION": {},
                                             "LOCKED_TEST": {}}
 
     def add(group, name, events, total=1.8, n_harmonics=6, seed=42,
-            noise_snr_db=None):
+            noise_snr_db=None, normalize=True):
         datasets[group][name] = {
             "events": events, "total": total, "n_harmonics": n_harmonics,
-            "seed": seed, "noise_snr_db": noise_snr_db,
+            "seed": seed, "noise_snr_db": noise_snr_db, "normalize": normalize,
         }
 
-    # --- DEV(旧 8 fixtures, 已参与 V1.1 设计 — 仅作回归参照, 不作科研结论) ---
+    def stagger(pitches, step=0.35, dur=0.32, velocity=0.9):
+        """真正连续琶音: 起音逐个错开(评审 §二.2.4 — V1.1 琶音同时起音)。"""
+        return [_ev(p, i * step, i * step + dur, velocity)
+                for i, p in enumerate(pitches)]
+
+    # --- DEV(旧 8, 参与过 V1.1 设计 — 仅作回归参照) ---
     add("DEV", "dev_single", _notes([69], 0.0, 1.5))
     add("DEV", "dev_triad", _notes([60, 64, 67], 0.0, 1.5))
     add("DEV", "dev_tetrad", _notes([60, 64, 67, 72], 0.0, 1.5))
     add("DEV", "dev_octave_chord", _notes([60, 72], 0.0, 1.5))
     add("DEV", "dev_dyad", _notes([60, 67], 0.0, 1.5))
-    add("DEV", "dev_arpeggio", _notes([60, 64, 67], 0.0, 0.5)
-        + _notes([72], 1.2, 0.6))
+    add("DEV", "dev_arpeggio", stagger([60, 64, 67, 72]))
     add("DEV", "dev_noisy_triad", _notes([60, 64, 67], 0.0, 1.5), noise_snr_db=12)
     add("DEV", "dev_rich_timbre", _notes([60, 64, 67], 0.0, 1.5), n_harmonics=8)
 
-    # --- VALIDATION(超参数选择专用; 多种子/密集/断奏) ---
+    # --- VALIDATION(阈值搜索专用) ---
     add("VALIDATION", "val_triad_seed7", _notes([60, 64, 67], 0.0, 1.5), seed=7)
     add("VALIDATION", "val_dense_chord", _notes([60, 62, 64, 67, 69], 0.0, 1.5))
     add("VALIDATION", "val_staccato", _notes([60, 64, 67], 0.0, 0.25))
+    add("VALIDATION", "val_octave", _notes([60, 72], 0.0, 1.5))
 
-    # --- LOCKED TEST(8 组, 多调性/音区/音色/种子/力度/复音 — 设计期零接触) ---
-    add("LOCKED_TEST", "locked_Dmaj_triad", _notes([62, 66, 69], 0.0, 1.5))       # D 大调三和弦
-    add("LOCKED_TEST", "locked_Fmaj_tetrad", _notes([53, 57, 60, 65], 0.0, 1.5))  # F 大调四音
-    add("LOCKED_TEST", "locked_low_dyad", _notes([48, 55], 0.0, 1.5))             # 低音区 C3+G3
-    add("LOCKED_TEST", "locked_high_arpeggio",                                    # 高音区琶音
-        _notes([76, 80, 83], 0.0, 0.4) + _notes([88], 1.2, 0.6), total=1.8)
-    add("LOCKED_TEST", "locked_true_octave_A", _notes([57, 69], 0.0, 1.5))        # A3+A4 真八度
-    add("LOCKED_TEST", "locked_noisy_fifth", _notes([55, 62], 0.0, 1.5),
-        noise_snr_db=15)                                                          # 纯五度+噪声
-    add("LOCKED_TEST", "locked_seed13_triad", _notes([60, 64, 67], 0.0, 1.5),
-        seed=13)                                                                  # 同调性新种子
-    add("LOCKED_TEST", "locked_quiet_dyn", _notes([62, 66, 69], 0.0, 1.5,
-                                                   velocity=0.35), n_harmonics=8)
+    # --- LOCKED TEST(10 组全新: 设计期零接触) ---
+    add("LOCKED_TEST", "locked2_Dmaj_triad", _notes([62, 66, 69], 0.0, 1.5))
+    add("LOCKED_TEST", "locked2_Fmaj_tetrad", _notes([53, 57, 60, 65], 0.0, 1.5))
+    add("LOCKED_TEST", "locked2_true_octave_D", _notes([62, 74], 0.0, 1.5))   # D4+D5 真八度
+    add("LOCKED_TEST", "locked2_low_fifth", _notes([48, 55], 0.0, 1.5))       # C3+G3 低音区
+    add("LOCKED_TEST", "locked2_true_arpeggio",                               # 真连续琶音
+        stagger([76, 80, 83, 88], step=0.35, dur=0.32), total=1.8)
+    add("LOCKED_TEST", "locked2_noisy_fifth", _notes([55, 62], 0.0, 1.5),
+        noise_snr_db=15)
+    add("LOCKED_TEST", "locked2_fast_repeats",                                # 快速重复音
+        _notes([60], 0.0, 0.3, velocity=0.85)
+        + _notes([60], 0.35, 0.65, velocity=0.75)
+        + _notes([64], 0.7, 1.0, velocity=0.8), total=1.3)
+    add("LOCKED_TEST", "locked2_quiet_dyn",                                   # 力度测试(不归一化)
+        _notes([62, 66, 69], 0.0, 1.5, velocity=0.3), n_harmonics=8,
+        normalize=False)
+    add("LOCKED_TEST", "locked2_seed99_triad", _notes([60, 64, 67], 0.0, 1.5),
+        seed=99)
+    add("LOCKED_TEST", "locked2_mixed_octave_dyad",                           # 八度+三度混合
+        _notes([60, 72], 0.0, 1.5) + _notes([64], 0.0, 1.5), total=1.8)
     return datasets
-
-
 # ---------------------------------------------------------------------------
 # Basic Pitch 推理(模型全程一次; 音频走 TemporaryDirectory 自动销毁)
 # ---------------------------------------------------------------------------
@@ -183,18 +200,39 @@ def main() -> int:
                 audio = _render_events(fx["events"], fx["total"],
                                        n_harmonics=fx["n_harmonics"],
                                        seed=fx["seed"],
-                                       noise_snr_db=fx["noise_snr_db"])
+                                       noise_snr_db=fx["noise_snr_db"],
+                                       normalize=fx.get("normalize", True))
                 bp_results[name] = bp_note_candidates(audio, model)
     # TemporaryDirectory 退出即销毁 — 无 WAV 落盘
 
     print("== step 3: pipelines x three dataset layers ==", flush=True)
     rows = []
     summary: dict[str, dict] = {}
+    # B_conf_tuned 阈值经 VALIDATION 搜索选定(评审 §二.2.5 — 禁止硬编码)
+    val_rows = []
+    for thr in (0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5):
+        f1s = []
+        for name, fx in datasets["VALIDATION"].items():
+            raw = bp_results[name]
+            from engines.transcribe import NoteCandidate as _NC
+            kept = [e for e in raw if e.confidence >= thr]
+            est_events = [{"pitch_midi": e.pitch, "onset_sec": e.onset,
+                           "offset_sec": e.offset} for e in kept]
+            res = dual_protocol_scores(fx["events"], est_events)
+            f1s.append(res["onset_f1"])
+        val_rows.append((thr, sum(f1s) / len(f1s)))
+    best_thr = max(val_rows, key=lambda x: x[1])[0]
+    print(f"VALIDATION threshold search: {val_rows} -> best={best_thr}", flush=True)
+
     for group, fixtures in datasets.items():
         for name, fx in fixtures.items():
             raw = bp_results[name]
             for pipe_name, pipe_fn in PIPELINES.items():
-                kept, _decisions = pipe_fn(raw, instrument="piano")
+                params = None
+                if pipe_name == "B_conf_tuned":
+                    from engines.transcribe import OptimizerParams as _OP
+                    params = _OP(threshold=best_thr)
+                kept, _decisions = pipe_fn(raw, instrument="piano", params=params)
                 est_events = [{"pitch_midi": e.pitch, "onset_sec": e.onset,
                                "offset_sec": e.offset} for e in kept]
                 m = dual_protocol_scores(fx["events"], est_events)

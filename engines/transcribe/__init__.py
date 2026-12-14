@@ -5,4 +5,5 @@ from engines.transcribe.optimizer import (  # noqa: F401
     OptimizerParams,
     PIPELINES,
     structured_optimize,
+    with_stable_ids,
 )

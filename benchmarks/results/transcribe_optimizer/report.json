@@ -55,6 +55,28 @@
     69
    ],
    "est_pitches": [
+    69
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 1,
+   "n_est": 1,
+   "n_raw": 2,
+   "n_kept": 1
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_single",
+   "pipeline": "C_naive_harmonic",
+   "gt_pitches": [
+    69
+   ],
+   "est_pitches": [
     69,
     97
    ],
@@ -73,7 +95,7 @@
   {
    "layer": "DEV",
    "fixture": "dev_single",
-   "pipeline": "C_naive_harmonic",
+   "pipeline": "E1_dedup_only",
    "gt_pitches": [
     69
    ],
@@ -183,6 +205,32 @@
    "est_pitches": [
     60,
     64,
+    67
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 3,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 3,
+   "n_raw": 6,
+   "n_kept": 3
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_triad",
+   "pipeline": "C_naive_harmonic",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
     67,
     79,
     86
@@ -202,7 +250,7 @@
   {
    "layer": "DEV",
    "fixture": "dev_triad",
-   "pipeline": "C_naive_harmonic",
+   "pipeline": "E1_dedup_only",
    "gt_pitches": [
     60,
     64,
@@ -211,19 +259,21 @@
    "est_pitches": [
     60,
     64,
-    67
+    67,
+    79,
+    86
    ],
-   "onset_precision": 1.0,
+   "onset_precision": 0.5,
    "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
    "tp": 3,
-   "fp": 0,
+   "fp": 3,
    "fn": 0,
    "n_ref": 3,
-   "n_est": 3,
+   "n_est": 6,
    "n_raw": 6,
-   "n_kept": 3
+   "n_kept": 6
   },
   {
    "layer": "DEV",
@@ -237,19 +287,21 @@
    "est_pitches": [
     60,
     64,
-    67
+    67,
+    79,
+    86
    ],
-   "onset_precision": 1.0,
+   "onset_precision": 0.5,
    "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
    "tp": 3,
-   "fp": 0,
+   "fp": 3,
    "fn": 0,
    "n_ref": 3,
-   "n_est": 3,
+   "n_est": 6,
    "n_raw": 6,
-   "n_kept": 3
+   "n_kept": 6
   },
   {
    "layer": "DEV",
@@ -327,6 +379,60 @@
     60,
     64,
     67,
+    72
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 4,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 4,
+   "n_est": 4,
+   "n_raw": 7,
+   "n_kept": 4
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_tetrad",
+   "pipeline": "C_naive_harmonic",
+   "gt_pitches": [
+    60,
+    64,
+    67,
+    72
+   ],
+   "est_pitches": [
+    64,
+    76
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 0.25,
+   "onset_f1": 0.3333,
+   "onset_offset_f1": 0.3333,
+   "tp": 1,
+   "fp": 1,
+   "fn": 3,
+   "n_ref": 4,
+   "n_est": 2,
+   "n_raw": 7,
+   "n_kept": 2
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_tetrad",
+   "pipeline": "E1_dedup_only",
+   "gt_pitches": [
+    60,
+    64,
+    67,
+    72
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
     72,
     76,
     84,
@@ -347,120 +453,2952 @@
   {
    "layer": "DEV",
    "fixture": "dev_tetrad",
+   "pipeline": "D_structured",
+   "gt_pitches": [
+    60,
+    64,
+    67,
+    72
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    72,
+    76,
+    84,
+    91
+   ],
+   "onset_precision": 0.5714,
+   "onset_recall": 1.0,
+   "onset_f1": 0.7273,
+   "onset_offset_f1": 0.7273,
+   "tp": 4,
+   "fp": 3,
+   "fn": 0,
+   "n_ref": 4,
+   "n_est": 7,
+   "n_raw": 7,
+   "n_kept": 7
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_octave_chord",
+   "pipeline": "A_raw",
+   "gt_pitches": [
+    60,
+    72
+   ],
+   "est_pitches": [
+    60,
+    72,
+    84,
+    88
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 2,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_octave_chord",
+   "pipeline": "B_conf_threshold",
+   "gt_pitches": [
+    60,
+    72
+   ],
+   "est_pitches": [
+    60,
+    72,
+    84,
+    88
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 2,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_octave_chord",
+   "pipeline": "B_conf_tuned",
+   "gt_pitches": [
+    60,
+    72
+   ],
+   "est_pitches": [
+    60,
+    72
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 2,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 2,
+   "n_raw": 4,
+   "n_kept": 2
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_octave_chord",
+   "pipeline": "C_naive_harmonic",
+   "gt_pitches": [
+    60,
+    72
+   ],
+   "est_pitches": [
+    84,
+    88
+   ],
+   "onset_precision": 0.0,
+   "onset_recall": 0.0,
+   "onset_f1": 0.0,
+   "onset_offset_f1": 0.0,
+   "tp": 0,
+   "fp": 2,
+   "fn": 2,
+   "n_ref": 2,
+   "n_est": 2,
+   "n_raw": 4,
+   "n_kept": 2
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_octave_chord",
+   "pipeline": "E1_dedup_only",
+   "gt_pitches": [
+    60,
+    72
+   ],
+   "est_pitches": [
+    60,
+    72,
+    84,
+    88
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 2,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_octave_chord",
+   "pipeline": "D_structured",
+   "gt_pitches": [
+    60,
+    72
+   ],
+   "est_pitches": [
+    60,
+    72,
+    84,
+    88
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 2,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_dyad",
+   "pipeline": "A_raw",
+   "gt_pitches": [
+    60,
+    67
+   ],
+   "est_pitches": [
+    60,
+    67,
+    79
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 2,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_dyad",
+   "pipeline": "B_conf_threshold",
+   "gt_pitches": [
+    60,
+    67
+   ],
+   "est_pitches": [
+    60,
+    67,
+    79
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 2,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_dyad",
+   "pipeline": "B_conf_tuned",
+   "gt_pitches": [
+    60,
+    67
+   ],
+   "est_pitches": [
+    60,
+    67
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 2,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 2,
+   "n_raw": 4,
+   "n_kept": 2
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_dyad",
+   "pipeline": "C_naive_harmonic",
+   "gt_pitches": [
+    60,
+    67
+   ],
+   "est_pitches": [
+    60,
+    67,
+    79
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 2,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_dyad",
+   "pipeline": "E1_dedup_only",
+   "gt_pitches": [
+    60,
+    67
+   ],
+   "est_pitches": [
+    60,
+    67,
+    79
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 2,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_dyad",
+   "pipeline": "D_structured",
+   "gt_pitches": [
+    60,
+    67
+   ],
+   "est_pitches": [
+    60,
+    67,
+    79
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 2,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_arpeggio",
+   "pipeline": "A_raw",
+   "gt_pitches": [
+    60,
+    64,
+    67,
+    72
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    72,
+    88,
+    92,
+    100
+   ],
+   "onset_precision": 0.5714,
+   "onset_recall": 1.0,
+   "onset_f1": 0.7273,
+   "onset_offset_f1": 0.7273,
+   "tp": 4,
+   "fp": 3,
+   "fn": 0,
+   "n_ref": 4,
+   "n_est": 7,
+   "n_raw": 7,
+   "n_kept": 7
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_arpeggio",
+   "pipeline": "B_conf_threshold",
+   "gt_pitches": [
+    60,
+    64,
+    67,
+    72
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    72,
+    88,
+    100
+   ],
+   "onset_precision": 0.6667,
+   "onset_recall": 1.0,
+   "onset_f1": 0.8,
+   "onset_offset_f1": 0.8,
+   "tp": 4,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 4,
+   "n_est": 6,
+   "n_raw": 7,
+   "n_kept": 6
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_arpeggio",
+   "pipeline": "B_conf_tuned",
+   "gt_pitches": [
+    60,
+    64,
+    67,
+    72
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    72
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 4,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 4,
+   "n_est": 4,
+   "n_raw": 7,
+   "n_kept": 4
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_arpeggio",
    "pipeline": "C_naive_harmonic",
    "gt_pitches": [
     60,
     64,
     67,
     72
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    72,
+    88,
+    92,
+    100
+   ],
+   "onset_precision": 0.5714,
+   "onset_recall": 1.0,
+   "onset_f1": 0.7273,
+   "onset_offset_f1": 0.7273,
+   "tp": 4,
+   "fp": 3,
+   "fn": 0,
+   "n_ref": 4,
+   "n_est": 7,
+   "n_raw": 7,
+   "n_kept": 7
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_arpeggio",
+   "pipeline": "E1_dedup_only",
+   "gt_pitches": [
+    60,
+    64,
+    67,
+    72
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    72,
+    88,
+    92,
+    100
+   ],
+   "onset_precision": 0.5714,
+   "onset_recall": 1.0,
+   "onset_f1": 0.7273,
+   "onset_offset_f1": 0.7273,
+   "tp": 4,
+   "fp": 3,
+   "fn": 0,
+   "n_ref": 4,
+   "n_est": 7,
+   "n_raw": 7,
+   "n_kept": 7
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_arpeggio",
+   "pipeline": "D_structured",
+   "gt_pitches": [
+    60,
+    64,
+    67,
+    72
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    72,
+    88,
+    92,
+    100
+   ],
+   "onset_precision": 0.5714,
+   "onset_recall": 1.0,
+   "onset_f1": 0.7273,
+   "onset_offset_f1": 0.7273,
+   "tp": 4,
+   "fp": 3,
+   "fn": 0,
+   "n_ref": 4,
+   "n_est": 7,
+   "n_raw": 7,
+   "n_kept": 7
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_noisy_triad",
+   "pipeline": "A_raw",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    48,
+    60,
+    64,
+    67
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_noisy_triad",
+   "pipeline": "B_conf_threshold",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    48,
+    60,
+    64,
+    67
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_noisy_triad",
+   "pipeline": "B_conf_tuned",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 3,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 3,
+   "n_raw": 5,
+   "n_kept": 3
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_noisy_triad",
+   "pipeline": "C_naive_harmonic",
+   "gt_pitches": [
+    60,
+    64,
+    67
    ],
    "est_pitches": [
     64
    ],
    "onset_precision": 1.0,
-   "onset_recall": 0.25,
-   "onset_f1": 0.4,
-   "onset_offset_f1": 0.4,
+   "onset_recall": 0.3333,
+   "onset_f1": 0.5,
+   "onset_offset_f1": 0.5,
    "tp": 1,
    "fp": 0,
-   "fn": 3,
-   "n_ref": 4,
+   "fn": 2,
+   "n_ref": 3,
    "n_est": 1,
-   "n_raw": 7,
+   "n_raw": 5,
    "n_kept": 1
   },
   {
    "layer": "DEV",
-   "fixture": "dev_tetrad",
+   "fixture": "dev_noisy_triad",
+   "pipeline": "E1_dedup_only",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    48,
+    60,
+    64,
+    67
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_noisy_triad",
    "pipeline": "D_structured",
    "gt_pitches": [
     60,
     64,
-    67,
-    72
+    67
+   ],
+   "est_pitches": [
+    48,
+    60,
+    64,
+    67
+   ],
+   "onset_precision": 0.75,
+   "onset_recall": 1.0,
+   "onset_f1": 0.8571,
+   "onset_offset_f1": 0.8571,
+   "tp": 3,
+   "fp": 1,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 4,
+   "n_raw": 5,
+   "n_kept": 4
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_rich_timbre",
+   "pipeline": "A_raw",
+   "gt_pitches": [
+    60,
+    64,
+    67
    ],
    "est_pitches": [
     60,
     64,
     67,
+    84,
+    91
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 3,
+   "fp": 3,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 6,
+   "n_raw": 6,
+   "n_kept": 6
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_rich_timbre",
+   "pipeline": "B_conf_threshold",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    84,
+    91
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 3,
+   "fp": 3,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 6,
+   "n_raw": 6,
+   "n_kept": 6
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_rich_timbre",
+   "pipeline": "B_conf_tuned",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 3,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 3,
+   "n_raw": 6,
+   "n_kept": 3
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_rich_timbre",
+   "pipeline": "C_naive_harmonic",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    84,
+    91
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 3,
+   "fp": 3,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 6,
+   "n_raw": 6,
+   "n_kept": 6
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_rich_timbre",
+   "pipeline": "E1_dedup_only",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    84,
+    91
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 3,
+   "fp": 3,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 6,
+   "n_raw": 6,
+   "n_kept": 6
+  },
+  {
+   "layer": "DEV",
+   "fixture": "dev_rich_timbre",
+   "pipeline": "D_structured",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    84,
+    91
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 3,
+   "fp": 3,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 6,
+   "n_raw": 6,
+   "n_kept": 6
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_triad_seed7",
+   "pipeline": "A_raw",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    79
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_triad_seed7",
+   "pipeline": "B_conf_threshold",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    79
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_triad_seed7",
+   "pipeline": "B_conf_tuned",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 3,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 3,
+   "n_raw": 5,
+   "n_kept": 3
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_triad_seed7",
+   "pipeline": "C_naive_harmonic",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    79
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_triad_seed7",
+   "pipeline": "E1_dedup_only",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    79
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_triad_seed7",
+   "pipeline": "D_structured",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    79
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_dense_chord",
+   "pipeline": "A_raw",
+   "gt_pitches": [
+    60,
+    62,
+    64,
+    67,
+    69
+   ],
+   "est_pitches": [
+    60,
+    62,
+    64,
+    67,
+    69,
+    100
+   ],
+   "onset_precision": 0.8333,
+   "onset_recall": 1.0,
+   "onset_f1": 0.9091,
+   "onset_offset_f1": 0.9091,
+   "tp": 5,
+   "fp": 1,
+   "fn": 0,
+   "n_ref": 5,
+   "n_est": 6,
+   "n_raw": 6,
+   "n_kept": 6
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_dense_chord",
+   "pipeline": "B_conf_threshold",
+   "gt_pitches": [
+    60,
+    62,
+    64,
+    67,
+    69
+   ],
+   "est_pitches": [
+    60,
+    62,
+    64,
+    67,
+    69,
+    100
+   ],
+   "onset_precision": 0.8333,
+   "onset_recall": 1.0,
+   "onset_f1": 0.9091,
+   "onset_offset_f1": 0.9091,
+   "tp": 5,
+   "fp": 1,
+   "fn": 0,
+   "n_ref": 5,
+   "n_est": 6,
+   "n_raw": 6,
+   "n_kept": 6
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_dense_chord",
+   "pipeline": "B_conf_tuned",
+   "gt_pitches": [
+    60,
+    62,
+    64,
+    67,
+    69
+   ],
+   "est_pitches": [
+    60,
+    62,
+    64,
+    67,
+    69
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 5,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 5,
+   "n_est": 5,
+   "n_raw": 6,
+   "n_kept": 5
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_dense_chord",
+   "pipeline": "C_naive_harmonic",
+   "gt_pitches": [
+    60,
+    62,
+    64,
+    67,
+    69
+   ],
+   "est_pitches": [
+    60,
+    62,
+    64,
+    67,
+    69,
+    100
+   ],
+   "onset_precision": 0.8333,
+   "onset_recall": 1.0,
+   "onset_f1": 0.9091,
+   "onset_offset_f1": 0.9091,
+   "tp": 5,
+   "fp": 1,
+   "fn": 0,
+   "n_ref": 5,
+   "n_est": 6,
+   "n_raw": 6,
+   "n_kept": 6
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_dense_chord",
+   "pipeline": "E1_dedup_only",
+   "gt_pitches": [
+    60,
+    62,
+    64,
+    67,
+    69
+   ],
+   "est_pitches": [
+    60,
+    62,
+    64,
+    67,
+    69,
+    100
+   ],
+   "onset_precision": 0.8333,
+   "onset_recall": 1.0,
+   "onset_f1": 0.9091,
+   "onset_offset_f1": 0.9091,
+   "tp": 5,
+   "fp": 1,
+   "fn": 0,
+   "n_ref": 5,
+   "n_est": 6,
+   "n_raw": 6,
+   "n_kept": 6
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_dense_chord",
+   "pipeline": "D_structured",
+   "gt_pitches": [
+    60,
+    62,
+    64,
+    67,
+    69
+   ],
+   "est_pitches": [
+    60,
+    62,
+    64,
+    67,
+    69,
+    100
+   ],
+   "onset_precision": 0.8333,
+   "onset_recall": 1.0,
+   "onset_f1": 0.9091,
+   "onset_offset_f1": 0.9091,
+   "tp": 5,
+   "fp": 1,
+   "fn": 0,
+   "n_ref": 5,
+   "n_est": 6,
+   "n_raw": 6,
+   "n_kept": 6
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_staccato",
+   "pipeline": "A_raw",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    79
+   ],
+   "onset_precision": 0.75,
+   "onset_recall": 1.0,
+   "onset_f1": 0.8571,
+   "onset_offset_f1": 0.8571,
+   "tp": 3,
+   "fp": 1,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_staccato",
+   "pipeline": "B_conf_threshold",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    79
+   ],
+   "onset_precision": 0.75,
+   "onset_recall": 1.0,
+   "onset_f1": 0.8571,
+   "onset_offset_f1": 0.8571,
+   "tp": 3,
+   "fp": 1,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_staccato",
+   "pipeline": "B_conf_tuned",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 3,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 3,
+   "n_raw": 4,
+   "n_kept": 3
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_staccato",
+   "pipeline": "C_naive_harmonic",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    79
+   ],
+   "onset_precision": 0.75,
+   "onset_recall": 1.0,
+   "onset_f1": 0.8571,
+   "onset_offset_f1": 0.8571,
+   "tp": 3,
+   "fp": 1,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_staccato",
+   "pipeline": "E1_dedup_only",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    79
+   ],
+   "onset_precision": 0.75,
+   "onset_recall": 1.0,
+   "onset_f1": 0.8571,
+   "onset_offset_f1": 0.8571,
+   "tp": 3,
+   "fp": 1,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_staccato",
+   "pipeline": "D_structured",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    79
+   ],
+   "onset_precision": 0.75,
+   "onset_recall": 1.0,
+   "onset_f1": 0.8571,
+   "onset_offset_f1": 0.8571,
+   "tp": 3,
+   "fp": 1,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_octave",
+   "pipeline": "A_raw",
+   "gt_pitches": [
+    60,
+    72
+   ],
+   "est_pitches": [
+    60,
     72,
+    84,
+    88
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 2,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_octave",
+   "pipeline": "B_conf_threshold",
+   "gt_pitches": [
+    60,
+    72
+   ],
+   "est_pitches": [
+    60,
+    72,
+    84,
+    88
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 2,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_octave",
+   "pipeline": "B_conf_tuned",
+   "gt_pitches": [
+    60,
+    72
+   ],
+   "est_pitches": [
+    60,
+    72
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 2,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 2,
+   "n_raw": 4,
+   "n_kept": 2
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_octave",
+   "pipeline": "C_naive_harmonic",
+   "gt_pitches": [
+    60,
+    72
+   ],
+   "est_pitches": [
+    84,
+    88
+   ],
+   "onset_precision": 0.0,
+   "onset_recall": 0.0,
+   "onset_f1": 0.0,
+   "onset_offset_f1": 0.0,
+   "tp": 0,
+   "fp": 2,
+   "fn": 2,
+   "n_ref": 2,
+   "n_est": 2,
+   "n_raw": 4,
+   "n_kept": 2
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_octave",
+   "pipeline": "E1_dedup_only",
+   "gt_pitches": [
+    60,
+    72
+   ],
+   "est_pitches": [
+    60,
+    72,
+    84,
+    88
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 2,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "VALIDATION",
+   "fixture": "val_octave",
+   "pipeline": "D_structured",
+   "gt_pitches": [
+    60,
+    72
+   ],
+   "est_pitches": [
+    60,
+    72,
+    84,
+    88
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 2,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_Dmaj_triad",
+   "pipeline": "A_raw",
+   "gt_pitches": [
+    62,
+    66,
+    69
+   ],
+   "est_pitches": [
+    62,
+    66,
+    69,
+    81
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_Dmaj_triad",
+   "pipeline": "B_conf_threshold",
+   "gt_pitches": [
+    62,
+    66,
+    69
+   ],
+   "est_pitches": [
+    62,
+    66,
+    69,
+    81
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_Dmaj_triad",
+   "pipeline": "B_conf_tuned",
+   "gt_pitches": [
+    62,
+    66,
+    69
+   ],
+   "est_pitches": [
+    62,
+    66,
+    69
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 3,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 3,
+   "n_raw": 5,
+   "n_kept": 3
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_Dmaj_triad",
+   "pipeline": "C_naive_harmonic",
+   "gt_pitches": [
+    62,
+    66,
+    69
+   ],
+   "est_pitches": [
+    62,
+    66,
+    69,
+    81
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_Dmaj_triad",
+   "pipeline": "E1_dedup_only",
+   "gt_pitches": [
+    62,
+    66,
+    69
+   ],
+   "est_pitches": [
+    62,
+    66,
+    69,
+    81
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_Dmaj_triad",
+   "pipeline": "D_structured",
+   "gt_pitches": [
+    62,
+    66,
+    69
+   ],
+   "est_pitches": [
+    62,
+    66,
+    69,
+    81
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_Fmaj_tetrad",
+   "pipeline": "A_raw",
+   "gt_pitches": [
+    53,
+    57,
+    60,
+    65
+   ],
+   "est_pitches": [
+    53,
+    57,
+    60,
+    65,
+    77,
+    84,
+    96
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 4,
+   "fp": 4,
+   "fn": 0,
+   "n_ref": 4,
+   "n_est": 8,
+   "n_raw": 8,
+   "n_kept": 8
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_Fmaj_tetrad",
+   "pipeline": "B_conf_threshold",
+   "gt_pitches": [
+    53,
+    57,
+    60,
+    65
+   ],
+   "est_pitches": [
+    53,
+    57,
+    60,
+    65,
+    77,
+    84,
+    96
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 4,
+   "fp": 4,
+   "fn": 0,
+   "n_ref": 4,
+   "n_est": 8,
+   "n_raw": 8,
+   "n_kept": 8
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_Fmaj_tetrad",
+   "pipeline": "B_conf_tuned",
+   "gt_pitches": [
+    53,
+    57,
+    60,
+    65
+   ],
+   "est_pitches": [
+    53,
+    57,
+    60,
+    65
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 4,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 4,
+   "n_est": 4,
+   "n_raw": 8,
+   "n_kept": 4
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_Fmaj_tetrad",
+   "pipeline": "C_naive_harmonic",
+   "gt_pitches": [
+    53,
+    57,
+    60,
+    65
+   ],
+   "est_pitches": [
+    57,
+    60,
     84
    ],
-   "onset_precision": 0.8,
-   "onset_recall": 1.0,
-   "onset_f1": 0.8889,
-   "onset_offset_f1": 0.8889,
-   "tp": 4,
+   "onset_precision": 0.6667,
+   "onset_recall": 0.5,
+   "onset_f1": 0.5714,
+   "onset_offset_f1": 0.5714,
+   "tp": 2,
    "fp": 1,
+   "fn": 2,
+   "n_ref": 4,
+   "n_est": 3,
+   "n_raw": 8,
+   "n_kept": 3
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_Fmaj_tetrad",
+   "pipeline": "E1_dedup_only",
+   "gt_pitches": [
+    53,
+    57,
+    60,
+    65
+   ],
+   "est_pitches": [
+    53,
+    57,
+    60,
+    65,
+    77,
+    84,
+    96
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 4,
+   "fp": 4,
    "fn": 0,
    "n_ref": 4,
+   "n_est": 8,
+   "n_raw": 8,
+   "n_kept": 8
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_Fmaj_tetrad",
+   "pipeline": "D_structured",
+   "gt_pitches": [
+    53,
+    57,
+    60,
+    65
+   ],
+   "est_pitches": [
+    53,
+    57,
+    60,
+    65,
+    77,
+    84,
+    96
+   ],
+   "onset_precision": 0.5714,
+   "onset_recall": 1.0,
+   "onset_f1": 0.7273,
+   "onset_offset_f1": 0.7273,
+   "tp": 4,
+   "fp": 3,
+   "fn": 0,
+   "n_ref": 4,
+   "n_est": 7,
+   "n_raw": 8,
+   "n_kept": 7
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_true_octave_D",
+   "pipeline": "A_raw",
+   "gt_pitches": [
+    62,
+    74
+   ],
+   "est_pitches": [
+    62,
+    74,
+    86,
+    90,
+    93
+   ],
+   "onset_precision": 0.4,
+   "onset_recall": 1.0,
+   "onset_f1": 0.5714,
+   "onset_offset_f1": 0.5714,
+   "tp": 2,
+   "fp": 3,
+   "fn": 0,
+   "n_ref": 2,
    "n_est": 5,
-   "n_raw": 7,
+   "n_raw": 5,
    "n_kept": 5
   },
   {
-   "layer": "DEV",
-   "fixture": "dev_octave_chord",
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_true_octave_D",
+   "pipeline": "B_conf_threshold",
+   "gt_pitches": [
+    62,
+    74
+   ],
+   "est_pitches": [
+    62,
+    74,
+    86,
+    90,
+    93
+   ],
+   "onset_precision": 0.4,
+   "onset_recall": 1.0,
+   "onset_f1": 0.5714,
+   "onset_offset_f1": 0.5714,
+   "tp": 2,
+   "fp": 3,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_true_octave_D",
+   "pipeline": "B_conf_tuned",
+   "gt_pitches": [
+    62,
+    74
+   ],
+   "est_pitches": [
+    62,
+    74
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 2,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 2,
+   "n_raw": 5,
+   "n_kept": 2
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_true_octave_D",
+   "pipeline": "C_naive_harmonic",
+   "gt_pitches": [
+    62,
+    74
+   ],
+   "est_pitches": [
+    90,
+    93
+   ],
+   "onset_precision": 0.0,
+   "onset_recall": 0.0,
+   "onset_f1": 0.0,
+   "onset_offset_f1": 0.0,
+   "tp": 0,
+   "fp": 2,
+   "fn": 2,
+   "n_ref": 2,
+   "n_est": 2,
+   "n_raw": 5,
+   "n_kept": 2
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_true_octave_D",
+   "pipeline": "E1_dedup_only",
+   "gt_pitches": [
+    62,
+    74
+   ],
+   "est_pitches": [
+    62,
+    74,
+    86,
+    90,
+    93
+   ],
+   "onset_precision": 0.4,
+   "onset_recall": 1.0,
+   "onset_f1": 0.5714,
+   "onset_offset_f1": 0.5714,
+   "tp": 2,
+   "fp": 3,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_true_octave_D",
+   "pipeline": "D_structured",
+   "gt_pitches": [
+    62,
+    74
+   ],
+   "est_pitches": [
+    62,
+    74,
+    86,
+    90,
+    93
+   ],
+   "onset_precision": 0.4,
+   "onset_recall": 1.0,
+   "onset_f1": 0.5714,
+   "onset_offset_f1": 0.5714,
+   "tp": 2,
+   "fp": 3,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_low_fifth",
+   "pipeline": "A_raw",
+   "gt_pitches": [
+    48,
+    55
+   ],
+   "est_pitches": [
+    48,
+    55,
+    67
+   ],
+   "onset_precision": 0.6667,
+   "onset_recall": 1.0,
+   "onset_f1": 0.8,
+   "onset_offset_f1": 0.8,
+   "tp": 2,
+   "fp": 1,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 3,
+   "n_raw": 3,
+   "n_kept": 3
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_low_fifth",
+   "pipeline": "B_conf_threshold",
+   "gt_pitches": [
+    48,
+    55
+   ],
+   "est_pitches": [
+    48,
+    55,
+    67
+   ],
+   "onset_precision": 0.6667,
+   "onset_recall": 1.0,
+   "onset_f1": 0.8,
+   "onset_offset_f1": 0.8,
+   "tp": 2,
+   "fp": 1,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 3,
+   "n_raw": 3,
+   "n_kept": 3
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_low_fifth",
+   "pipeline": "B_conf_tuned",
+   "gt_pitches": [
+    48,
+    55
+   ],
+   "est_pitches": [
+    48,
+    55
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 2,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 2,
+   "n_raw": 3,
+   "n_kept": 2
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_low_fifth",
+   "pipeline": "C_naive_harmonic",
+   "gt_pitches": [
+    48,
+    55
+   ],
+   "est_pitches": [
+    48,
+    55,
+    67
+   ],
+   "onset_precision": 0.6667,
+   "onset_recall": 1.0,
+   "onset_f1": 0.8,
+   "onset_offset_f1": 0.8,
+   "tp": 2,
+   "fp": 1,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 3,
+   "n_raw": 3,
+   "n_kept": 3
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_low_fifth",
+   "pipeline": "E1_dedup_only",
+   "gt_pitches": [
+    48,
+    55
+   ],
+   "est_pitches": [
+    48,
+    55,
+    67
+   ],
+   "onset_precision": 0.6667,
+   "onset_recall": 1.0,
+   "onset_f1": 0.8,
+   "onset_offset_f1": 0.8,
+   "tp": 2,
+   "fp": 1,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 3,
+   "n_raw": 3,
+   "n_kept": 3
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_low_fifth",
+   "pipeline": "D_structured",
+   "gt_pitches": [
+    48,
+    55
+   ],
+   "est_pitches": [
+    48,
+    55,
+    67
+   ],
+   "onset_precision": 0.6667,
+   "onset_recall": 1.0,
+   "onset_f1": 0.8,
+   "onset_offset_f1": 0.8,
+   "tp": 2,
+   "fp": 1,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 3,
+   "n_raw": 3,
+   "n_kept": 3
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_true_arpeggio",
+   "pipeline": "A_raw",
+   "gt_pitches": [
+    76,
+    80,
+    83,
+    88
+   ],
+   "est_pitches": [
+    76,
+    80,
+    83,
+    88
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 4,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 4,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_true_arpeggio",
+   "pipeline": "B_conf_threshold",
+   "gt_pitches": [
+    76,
+    80,
+    83,
+    88
+   ],
+   "est_pitches": [
+    76,
+    80,
+    83,
+    88
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 4,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 4,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_true_arpeggio",
+   "pipeline": "B_conf_tuned",
+   "gt_pitches": [
+    76,
+    80,
+    83,
+    88
+   ],
+   "est_pitches": [
+    76,
+    80,
+    83,
+    88
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 4,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 4,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_true_arpeggio",
+   "pipeline": "C_naive_harmonic",
+   "gt_pitches": [
+    76,
+    80,
+    83,
+    88
+   ],
+   "est_pitches": [
+    76,
+    80,
+    83,
+    88
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 4,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 4,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_true_arpeggio",
+   "pipeline": "E1_dedup_only",
+   "gt_pitches": [
+    76,
+    80,
+    83,
+    88
+   ],
+   "est_pitches": [
+    76,
+    80,
+    83,
+    88
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 4,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 4,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_true_arpeggio",
+   "pipeline": "D_structured",
+   "gt_pitches": [
+    76,
+    80,
+    83,
+    88
+   ],
+   "est_pitches": [
+    76,
+    80,
+    83,
+    88
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 4,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 4,
+   "n_est": 4,
+   "n_raw": 4,
+   "n_kept": 4
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_noisy_fifth",
+   "pipeline": "A_raw",
+   "gt_pitches": [
+    55,
+    62
+   ],
+   "est_pitches": [
+    55,
+    62
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 2,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 2,
+   "n_raw": 2,
+   "n_kept": 2
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_noisy_fifth",
+   "pipeline": "B_conf_threshold",
+   "gt_pitches": [
+    55,
+    62
+   ],
+   "est_pitches": [
+    55,
+    62
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 2,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 2,
+   "n_raw": 2,
+   "n_kept": 2
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_noisy_fifth",
+   "pipeline": "B_conf_tuned",
+   "gt_pitches": [
+    55,
+    62
+   ],
+   "est_pitches": [
+    55,
+    62
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 2,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 2,
+   "n_raw": 2,
+   "n_kept": 2
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_noisy_fifth",
+   "pipeline": "C_naive_harmonic",
+   "gt_pitches": [
+    55,
+    62
+   ],
+   "est_pitches": [
+    55,
+    62
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 2,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 2,
+   "n_raw": 2,
+   "n_kept": 2
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_noisy_fifth",
+   "pipeline": "E1_dedup_only",
+   "gt_pitches": [
+    55,
+    62
+   ],
+   "est_pitches": [
+    55,
+    62
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 2,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 2,
+   "n_raw": 2,
+   "n_kept": 2
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_noisy_fifth",
+   "pipeline": "D_structured",
+   "gt_pitches": [
+    55,
+    62
+   ],
+   "est_pitches": [
+    55,
+    62
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 2,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 2,
+   "n_est": 2,
+   "n_raw": 2,
+   "n_kept": 2
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_fast_repeats",
    "pipeline": "A_raw",
    "gt_pitches": [
     60,
-    72
+    64
    ],
    "est_pitches": [
     60,
-    72,
-    84,
-    88
+    64,
+    76,
+    92
    ],
-   "onset_precision": 0.5,
+   "onset_precision": 0.6,
    "onset_recall": 1.0,
-   "onset_f1": 0.6667,
-   "onset_offset_f1": 0.6667,
-   "tp": 2,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.5,
+   "tp": 3,
    "fp": 2,
    "fn": 0,
-   "n_ref": 2,
-   "n_est": 4,
-   "n_raw": 4,
-   "n_kept": 4
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
   },
   {
-   "layer": "DEV",
-   "fixture": "dev_octave_chord",
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_fast_repeats",
    "pipeline": "B_conf_threshold",
    "gt_pitches": [
     60,
-    72
+    64
    ],
    "est_pitches": [
     60,
-    72,
-    84,
-    88
+    64,
+    76,
+    92
    ],
-   "onset_precision": 0.5,
+   "onset_precision": 0.6,
    "onset_recall": 1.0,
-   "onset_f1": 0.6667,
-   "onset_offset_f1": 0.6667,
-   "tp": 2,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.5,
+   "tp": 3,
    "fp": 2,
    "fn": 0,
-   "n_ref": 2,
-   "n_est": 4,
-   "n_raw": 4,
-   "n_kept": 4
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
   },
   {
-   "layer": "DEV",
-   "fixture": "dev_octave_chord",
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_fast_repeats",
    "pipeline": "B_conf_tuned",
    "gt_pitches": [
     60,
+    64
+   ],
+   "est_pitches": [
+    60,
+    64
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 0.6667,
+   "tp": 3,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 3,
+   "n_raw": 5,
+   "n_kept": 3
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_fast_repeats",
+   "pipeline": "C_naive_harmonic",
+   "gt_pitches": [
+    60,
+    64
+   ],
+   "est_pitches": [
+    60,
+    64,
+    76,
+    92
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.5,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_fast_repeats",
+   "pipeline": "E1_dedup_only",
+   "gt_pitches": [
+    60,
+    64
+   ],
+   "est_pitches": [
+    60,
+    64,
+    76,
+    92
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.5,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_fast_repeats",
+   "pipeline": "D_structured",
+   "gt_pitches": [
+    60,
+    64
+   ],
+   "est_pitches": [
+    60,
+    64,
+    76,
+    92
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.5,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_quiet_dyn",
+   "pipeline": "A_raw",
+   "gt_pitches": [
+    62,
+    66,
+    69
+   ],
+   "est_pitches": [
+    62,
+    66,
+    69,
+    86,
+    93
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_quiet_dyn",
+   "pipeline": "B_conf_threshold",
+   "gt_pitches": [
+    62,
+    66,
+    69
+   ],
+   "est_pitches": [
+    62,
+    66,
+    69,
+    86,
+    93
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_quiet_dyn",
+   "pipeline": "B_conf_tuned",
+   "gt_pitches": [
+    62,
+    66,
+    69
+   ],
+   "est_pitches": [
+    62,
+    66,
+    69
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 3,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 3,
+   "n_raw": 5,
+   "n_kept": 3
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_quiet_dyn",
+   "pipeline": "C_naive_harmonic",
+   "gt_pitches": [
+    62,
+    66,
+    69
+   ],
+   "est_pitches": [
+    62,
+    66,
+    69,
+    86,
+    93
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_quiet_dyn",
+   "pipeline": "E1_dedup_only",
+   "gt_pitches": [
+    62,
+    66,
+    69
+   ],
+   "est_pitches": [
+    62,
+    66,
+    69,
+    86,
+    93
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_quiet_dyn",
+   "pipeline": "D_structured",
+   "gt_pitches": [
+    62,
+    66,
+    69
+   ],
+   "est_pitches": [
+    62,
+    66,
+    69,
+    86,
+    93
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_seed99_triad",
+   "pipeline": "A_raw",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    79
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_seed99_triad",
+   "pipeline": "B_conf_threshold",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    79
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_seed99_triad",
+   "pipeline": "B_conf_tuned",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 3,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 3,
+   "n_raw": 5,
+   "n_kept": 3
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_seed99_triad",
+   "pipeline": "C_naive_harmonic",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    79
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_seed99_triad",
+   "pipeline": "E1_dedup_only",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    79
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_seed99_triad",
+   "pipeline": "D_structured",
+   "gt_pitches": [
+    60,
+    64,
+    67
+   ],
+   "est_pitches": [
+    60,
+    64,
+    67,
+    79
+   ],
+   "onset_precision": 0.6,
+   "onset_recall": 1.0,
+   "onset_f1": 0.75,
+   "onset_offset_f1": 0.75,
+   "tp": 3,
+   "fp": 2,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 5,
+   "n_raw": 5,
+   "n_kept": 5
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_mixed_octave_dyad",
+   "pipeline": "A_raw",
+   "gt_pitches": [
+    60,
+    64,
     72
    ],
    "est_pitches": [
     60,
+    64,
     72,
+    76,
     84,
     88
    ],
@@ -468,20 +3406,76 @@
    "onset_recall": 1.0,
    "onset_f1": 0.6667,
    "onset_offset_f1": 0.6667,
-   "tp": 2,
-   "fp": 2,
+   "tp": 3,
+   "fp": 3,
    "fn": 0,
-   "n_ref": 2,
-   "n_est": 4,
-   "n_raw": 4,
-   "n_kept": 4
+   "n_ref": 3,
+   "n_est": 6,
+   "n_raw": 6,
+   "n_kept": 6
   },
   {
-   "layer": "DEV",
-   "fixture": "dev_octave_chord",
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_mixed_octave_dyad",
+   "pipeline": "B_conf_threshold",
+   "gt_pitches": [
+    60,
+    64,
+    72
+   ],
+   "est_pitches": [
+    60,
+    64,
+    72,
+    76,
+    84,
+    88
+   ],
+   "onset_precision": 0.5,
+   "onset_recall": 1.0,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 3,
+   "fp": 3,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 6,
+   "n_raw": 6,
+   "n_kept": 6
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_mixed_octave_dyad",
+   "pipeline": "B_conf_tuned",
+   "gt_pitches": [
+    60,
+    64,
+    72
+   ],
+   "est_pitches": [
+    60,
+    64,
+    72
+   ],
+   "onset_precision": 1.0,
+   "onset_recall": 1.0,
+   "onset_f1": 1.0,
+   "onset_offset_f1": 1.0,
+   "tp": 3,
+   "fp": 0,
+   "fn": 0,
+   "n_ref": 3,
+   "n_est": 3,
+   "n_raw": 6,
+   "n_kept": 3
+  },
+  {
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_mixed_octave_dyad",
    "pipeline": "C_naive_harmonic",
    "gt_pitches": [
     60,
+    64,
     72
    ],
    "est_pitches": [
@@ -493,459 +3487,57 @@
    "onset_offset_f1": 0.0,
    "tp": 0,
    "fp": 1,
-   "fn": 2,
-   "n_ref": 2,
+   "fn": 3,
+   "n_ref": 3,
    "n_est": 1,
-   "n_raw": 4,
+   "n_raw": 6,
    "n_kept": 1
   },
   {
-   "layer": "DEV",
-   "fixture": "dev_octave_chord",
-   "pipeline": "D_structured",
-   "gt_pitches": [
-    60,
-    72
-   ],
-   "est_pitches": [
-    60,
-    72,
-    88
-   ],
-   "onset_precision": 0.6667,
-   "onset_recall": 1.0,
-   "onset_f1": 0.8,
-   "onset_offset_f1": 0.8,
-   "tp": 2,
-   "fp": 1,
-   "fn": 0,
-   "n_ref": 2,
-   "n_est": 3,
-   "n_raw": 4,
-   "n_kept": 3
-  },
-  {
-   "layer": "DEV",
-   "fixture": "dev_dyad",
-   "pipeline": "A_raw",
-   "gt_pitches": [
-    60,
-    67
-   ],
-   "est_pitches": [
-    60,
-    67,
-    79
-   ],
-   "onset_precision": 0.5,
-   "onset_recall": 1.0,
-   "onset_f1": 0.6667,
-   "onset_offset_f1": 0.6667,
-   "tp": 2,
-   "fp": 2,
-   "fn": 0,
-   "n_ref": 2,
-   "n_est": 4,
-   "n_raw": 4,
-   "n_kept": 4
-  },
-  {
-   "layer": "DEV",
-   "fixture": "dev_dyad",
-   "pipeline": "B_conf_threshold",
-   "gt_pitches": [
-    60,
-    67
-   ],
-   "est_pitches": [
-    60,
-    67,
-    79
-   ],
-   "onset_precision": 0.5,
-   "onset_recall": 1.0,
-   "onset_f1": 0.6667,
-   "onset_offset_f1": 0.6667,
-   "tp": 2,
-   "fp": 2,
-   "fn": 0,
-   "n_ref": 2,
-   "n_est": 4,
-   "n_raw": 4,
-   "n_kept": 4
-  },
-  {
-   "layer": "DEV",
-   "fixture": "dev_dyad",
-   "pipeline": "B_conf_tuned",
-   "gt_pitches": [
-    60,
-    67
-   ],
-   "est_pitches": [
-    60,
-    67,
-    79
-   ],
-   "onset_precision": 0.5,
-   "onset_recall": 1.0,
-   "onset_f1": 0.6667,
-   "onset_offset_f1": 0.6667,
-   "tp": 2,
-   "fp": 2,
-   "fn": 0,
-   "n_ref": 2,
-   "n_est": 4,
-   "n_raw": 4,
-   "n_kept": 4
-  },
-  {
-   "layer": "DEV",
-   "fixture": "dev_dyad",
-   "pipeline": "C_naive_harmonic",
-   "gt_pitches": [
-    60,
-    67
-   ],
-   "est_pitches": [
-    60,
-    67
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 2,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 2,
-   "n_est": 2,
-   "n_raw": 4,
-   "n_kept": 2
-  },
-  {
-   "layer": "DEV",
-   "fixture": "dev_dyad",
-   "pipeline": "D_structured",
-   "gt_pitches": [
-    60,
-    67
-   ],
-   "est_pitches": [
-    60,
-    67
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 2,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 2,
-   "n_est": 2,
-   "n_raw": 4,
-   "n_kept": 2
-  },
-  {
-   "layer": "DEV",
-   "fixture": "dev_arpeggio",
-   "pipeline": "A_raw",
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_mixed_octave_dyad",
+   "pipeline": "E1_dedup_only",
    "gt_pitches": [
     60,
     64,
-    67,
     72
    ],
    "est_pitches": [
     60,
     64,
-    67,
     72,
-    79,
-    86,
-    100
+    76,
+    84,
+    88
    ],
-   "onset_precision": 0.5714,
+   "onset_precision": 0.5,
    "onset_recall": 1.0,
-   "onset_f1": 0.7273,
-   "onset_offset_f1": 0.7273,
-   "tp": 4,
+   "onset_f1": 0.6667,
+   "onset_offset_f1": 0.6667,
+   "tp": 3,
    "fp": 3,
    "fn": 0,
-   "n_ref": 4,
-   "n_est": 7,
-   "n_raw": 7,
-   "n_kept": 7
+   "n_ref": 3,
+   "n_est": 6,
+   "n_raw": 6,
+   "n_kept": 6
   },
   {
-   "layer": "DEV",
-   "fixture": "dev_arpeggio",
-   "pipeline": "B_conf_threshold",
+   "layer": "LOCKED_TEST",
+   "fixture": "locked2_mixed_octave_dyad",
+   "pipeline": "D_structured",
    "gt_pitches": [
     60,
     64,
-    67,
     72
    ],
    "est_pitches": [
     60,
     64,
-    67,
     72,
-    79,
-    100
-   ],
-   "onset_precision": 0.6667,
-   "onset_recall": 1.0,
-   "onset_f1": 0.8,
-   "onset_offset_f1": 0.8,
-   "tp": 4,
-   "fp": 2,
-   "fn": 0,
-   "n_ref": 4,
-   "n_est": 6,
-   "n_raw": 7,
-   "n_kept": 6
-  },
-  {
-   "layer": "DEV",
-   "fixture": "dev_arpeggio",
-   "pipeline": "B_conf_tuned",
-   "gt_pitches": [
-    60,
-    64,
-    67,
-    72
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67,
-    72,
-    79,
-    86,
-    100
-   ],
-   "onset_precision": 0.5714,
-   "onset_recall": 1.0,
-   "onset_f1": 0.7273,
-   "onset_offset_f1": 0.7273,
-   "tp": 4,
-   "fp": 3,
-   "fn": 0,
-   "n_ref": 4,
-   "n_est": 7,
-   "n_raw": 7,
-   "n_kept": 7
-  },
-  {
-   "layer": "DEV",
-   "fixture": "dev_arpeggio",
-   "pipeline": "C_naive_harmonic",
-   "gt_pitches": [
-    60,
-    64,
-    67,
-    72
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67,
-    72,
-    100
-   ],
-   "onset_precision": 0.8,
-   "onset_recall": 1.0,
-   "onset_f1": 0.8889,
-   "onset_offset_f1": 0.8889,
-   "tp": 4,
-   "fp": 1,
-   "fn": 0,
-   "n_ref": 4,
-   "n_est": 5,
-   "n_raw": 7,
-   "n_kept": 5
-  },
-  {
-   "layer": "DEV",
-   "fixture": "dev_arpeggio",
-   "pipeline": "D_structured",
-   "gt_pitches": [
-    60,
-    64,
-    67,
-    72
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67,
-    72,
-    100
-   ],
-   "onset_precision": 0.8,
-   "onset_recall": 1.0,
-   "onset_f1": 0.8889,
-   "onset_offset_f1": 0.8889,
-   "tp": 4,
-   "fp": 1,
-   "fn": 0,
-   "n_ref": 4,
-   "n_est": 5,
-   "n_raw": 7,
-   "n_kept": 5
-  },
-  {
-   "layer": "DEV",
-   "fixture": "dev_noisy_triad",
-   "pipeline": "A_raw",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    48,
-    60,
-    64,
-    67
-   ],
-   "onset_precision": 0.6,
-   "onset_recall": 1.0,
-   "onset_f1": 0.75,
-   "onset_offset_f1": 0.75,
-   "tp": 3,
-   "fp": 2,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 5,
-   "n_raw": 5,
-   "n_kept": 5
-  },
-  {
-   "layer": "DEV",
-   "fixture": "dev_noisy_triad",
-   "pipeline": "B_conf_threshold",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    48,
-    60,
-    64,
-    67
-   ],
-   "onset_precision": 0.6,
-   "onset_recall": 1.0,
-   "onset_f1": 0.75,
-   "onset_offset_f1": 0.75,
-   "tp": 3,
-   "fp": 2,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 5,
-   "n_raw": 5,
-   "n_kept": 5
-  },
-  {
-   "layer": "DEV",
-   "fixture": "dev_noisy_triad",
-   "pipeline": "B_conf_tuned",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    48,
-    60,
-    64,
-    67
-   ],
-   "onset_precision": 0.6,
-   "onset_recall": 1.0,
-   "onset_f1": 0.75,
-   "onset_offset_f1": 0.75,
-   "tp": 3,
-   "fp": 2,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 5,
-   "n_raw": 5,
-   "n_kept": 5
-  },
-  {
-   "layer": "DEV",
-   "fixture": "dev_noisy_triad",
-   "pipeline": "C_naive_harmonic",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 3,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 3,
-   "n_raw": 5,
-   "n_kept": 3
-  },
-  {
-   "layer": "DEV",
-   "fixture": "dev_noisy_triad",
-   "pipeline": "D_structured",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    48,
-    60,
-    64,
-    67
-   ],
-   "onset_precision": 0.75,
-   "onset_recall": 1.0,
-   "onset_f1": 0.8571,
-   "onset_offset_f1": 0.8571,
-   "tp": 3,
-   "fp": 1,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 4,
-   "n_raw": 5,
-   "n_kept": 4
-  },
-  {
-   "layer": "DEV",
-   "fixture": "dev_rich_timbre",
-   "pipeline": "A_raw",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67,
+    76,
     84,
-    91
+    88
    ],
    "onset_precision": 0.5,
    "onset_recall": 1.0,
@@ -958,1596 +3550,6 @@
    "n_est": 6,
    "n_raw": 6,
    "n_kept": 6
-  },
-  {
-   "layer": "DEV",
-   "fixture": "dev_rich_timbre",
-   "pipeline": "B_conf_threshold",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67,
-    84,
-    91
-   ],
-   "onset_precision": 0.5,
-   "onset_recall": 1.0,
-   "onset_f1": 0.6667,
-   "onset_offset_f1": 0.6667,
-   "tp": 3,
-   "fp": 3,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 6,
-   "n_raw": 6,
-   "n_kept": 6
-  },
-  {
-   "layer": "DEV",
-   "fixture": "dev_rich_timbre",
-   "pipeline": "B_conf_tuned",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67,
-    84,
-    91
-   ],
-   "onset_precision": 0.5,
-   "onset_recall": 1.0,
-   "onset_f1": 0.6667,
-   "onset_offset_f1": 0.6667,
-   "tp": 3,
-   "fp": 3,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 6,
-   "n_raw": 6,
-   "n_kept": 6
-  },
-  {
-   "layer": "DEV",
-   "fixture": "dev_rich_timbre",
-   "pipeline": "C_naive_harmonic",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 3,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 3,
-   "n_raw": 6,
-   "n_kept": 3
-  },
-  {
-   "layer": "DEV",
-   "fixture": "dev_rich_timbre",
-   "pipeline": "D_structured",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 3,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 3,
-   "n_raw": 6,
-   "n_kept": 3
-  },
-  {
-   "layer": "VALIDATION",
-   "fixture": "val_triad_seed7",
-   "pipeline": "A_raw",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67,
-    79
-   ],
-   "onset_precision": 0.6,
-   "onset_recall": 1.0,
-   "onset_f1": 0.75,
-   "onset_offset_f1": 0.75,
-   "tp": 3,
-   "fp": 2,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 5,
-   "n_raw": 5,
-   "n_kept": 5
-  },
-  {
-   "layer": "VALIDATION",
-   "fixture": "val_triad_seed7",
-   "pipeline": "B_conf_threshold",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67,
-    79
-   ],
-   "onset_precision": 0.6,
-   "onset_recall": 1.0,
-   "onset_f1": 0.75,
-   "onset_offset_f1": 0.75,
-   "tp": 3,
-   "fp": 2,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 5,
-   "n_raw": 5,
-   "n_kept": 5
-  },
-  {
-   "layer": "VALIDATION",
-   "fixture": "val_triad_seed7",
-   "pipeline": "B_conf_tuned",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67,
-    79
-   ],
-   "onset_precision": 0.6,
-   "onset_recall": 1.0,
-   "onset_f1": 0.75,
-   "onset_offset_f1": 0.75,
-   "tp": 3,
-   "fp": 2,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 5,
-   "n_raw": 5,
-   "n_kept": 5
-  },
-  {
-   "layer": "VALIDATION",
-   "fixture": "val_triad_seed7",
-   "pipeline": "C_naive_harmonic",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 3,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 3,
-   "n_raw": 5,
-   "n_kept": 3
-  },
-  {
-   "layer": "VALIDATION",
-   "fixture": "val_triad_seed7",
-   "pipeline": "D_structured",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 3,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 3,
-   "n_raw": 5,
-   "n_kept": 3
-  },
-  {
-   "layer": "VALIDATION",
-   "fixture": "val_dense_chord",
-   "pipeline": "A_raw",
-   "gt_pitches": [
-    60,
-    62,
-    64,
-    67,
-    69
-   ],
-   "est_pitches": [
-    60,
-    62,
-    64,
-    67,
-    69,
-    100
-   ],
-   "onset_precision": 0.8333,
-   "onset_recall": 1.0,
-   "onset_f1": 0.9091,
-   "onset_offset_f1": 0.9091,
-   "tp": 5,
-   "fp": 1,
-   "fn": 0,
-   "n_ref": 5,
-   "n_est": 6,
-   "n_raw": 6,
-   "n_kept": 6
-  },
-  {
-   "layer": "VALIDATION",
-   "fixture": "val_dense_chord",
-   "pipeline": "B_conf_threshold",
-   "gt_pitches": [
-    60,
-    62,
-    64,
-    67,
-    69
-   ],
-   "est_pitches": [
-    60,
-    62,
-    64,
-    67,
-    69,
-    100
-   ],
-   "onset_precision": 0.8333,
-   "onset_recall": 1.0,
-   "onset_f1": 0.9091,
-   "onset_offset_f1": 0.9091,
-   "tp": 5,
-   "fp": 1,
-   "fn": 0,
-   "n_ref": 5,
-   "n_est": 6,
-   "n_raw": 6,
-   "n_kept": 6
-  },
-  {
-   "layer": "VALIDATION",
-   "fixture": "val_dense_chord",
-   "pipeline": "B_conf_tuned",
-   "gt_pitches": [
-    60,
-    62,
-    64,
-    67,
-    69
-   ],
-   "est_pitches": [
-    60,
-    62,
-    64,
-    67,
-    69,
-    100
-   ],
-   "onset_precision": 0.8333,
-   "onset_recall": 1.0,
-   "onset_f1": 0.9091,
-   "onset_offset_f1": 0.9091,
-   "tp": 5,
-   "fp": 1,
-   "fn": 0,
-   "n_ref": 5,
-   "n_est": 6,
-   "n_raw": 6,
-   "n_kept": 6
-  },
-  {
-   "layer": "VALIDATION",
-   "fixture": "val_dense_chord",
-   "pipeline": "C_naive_harmonic",
-   "gt_pitches": [
-    60,
-    62,
-    64,
-    67,
-    69
-   ],
-   "est_pitches": [
-    60,
-    62,
-    64,
-    67,
-    69
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 5,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 5,
-   "n_est": 5,
-   "n_raw": 6,
-   "n_kept": 5
-  },
-  {
-   "layer": "VALIDATION",
-   "fixture": "val_dense_chord",
-   "pipeline": "D_structured",
-   "gt_pitches": [
-    60,
-    62,
-    64,
-    67,
-    69
-   ],
-   "est_pitches": [
-    60,
-    62,
-    64,
-    67,
-    69
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 5,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 5,
-   "n_est": 5,
-   "n_raw": 6,
-   "n_kept": 5
-  },
-  {
-   "layer": "VALIDATION",
-   "fixture": "val_staccato",
-   "pipeline": "A_raw",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67,
-    79
-   ],
-   "onset_precision": 0.75,
-   "onset_recall": 1.0,
-   "onset_f1": 0.8571,
-   "onset_offset_f1": 0.8571,
-   "tp": 3,
-   "fp": 1,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 4,
-   "n_raw": 4,
-   "n_kept": 4
-  },
-  {
-   "layer": "VALIDATION",
-   "fixture": "val_staccato",
-   "pipeline": "B_conf_threshold",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67,
-    79
-   ],
-   "onset_precision": 0.75,
-   "onset_recall": 1.0,
-   "onset_f1": 0.8571,
-   "onset_offset_f1": 0.8571,
-   "tp": 3,
-   "fp": 1,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 4,
-   "n_raw": 4,
-   "n_kept": 4
-  },
-  {
-   "layer": "VALIDATION",
-   "fixture": "val_staccato",
-   "pipeline": "B_conf_tuned",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67,
-    79
-   ],
-   "onset_precision": 0.75,
-   "onset_recall": 1.0,
-   "onset_f1": 0.8571,
-   "onset_offset_f1": 0.8571,
-   "tp": 3,
-   "fp": 1,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 4,
-   "n_raw": 4,
-   "n_kept": 4
-  },
-  {
-   "layer": "VALIDATION",
-   "fixture": "val_staccato",
-   "pipeline": "C_naive_harmonic",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 3,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 3,
-   "n_raw": 4,
-   "n_kept": 3
-  },
-  {
-   "layer": "VALIDATION",
-   "fixture": "val_staccato",
-   "pipeline": "D_structured",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 3,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 3,
-   "n_raw": 4,
-   "n_kept": 3
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_Dmaj_triad",
-   "pipeline": "A_raw",
-   "gt_pitches": [
-    62,
-    66,
-    69
-   ],
-   "est_pitches": [
-    62,
-    66,
-    69,
-    81
-   ],
-   "onset_precision": 0.6,
-   "onset_recall": 1.0,
-   "onset_f1": 0.75,
-   "onset_offset_f1": 0.75,
-   "tp": 3,
-   "fp": 2,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 5,
-   "n_raw": 5,
-   "n_kept": 5
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_Dmaj_triad",
-   "pipeline": "B_conf_threshold",
-   "gt_pitches": [
-    62,
-    66,
-    69
-   ],
-   "est_pitches": [
-    62,
-    66,
-    69,
-    81
-   ],
-   "onset_precision": 0.6,
-   "onset_recall": 1.0,
-   "onset_f1": 0.75,
-   "onset_offset_f1": 0.75,
-   "tp": 3,
-   "fp": 2,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 5,
-   "n_raw": 5,
-   "n_kept": 5
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_Dmaj_triad",
-   "pipeline": "B_conf_tuned",
-   "gt_pitches": [
-    62,
-    66,
-    69
-   ],
-   "est_pitches": [
-    62,
-    66,
-    69,
-    81
-   ],
-   "onset_precision": 0.6,
-   "onset_recall": 1.0,
-   "onset_f1": 0.75,
-   "onset_offset_f1": 0.75,
-   "tp": 3,
-   "fp": 2,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 5,
-   "n_raw": 5,
-   "n_kept": 5
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_Dmaj_triad",
-   "pipeline": "C_naive_harmonic",
-   "gt_pitches": [
-    62,
-    66,
-    69
-   ],
-   "est_pitches": [
-    62,
-    66,
-    69
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 3,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 3,
-   "n_raw": 5,
-   "n_kept": 3
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_Dmaj_triad",
-   "pipeline": "D_structured",
-   "gt_pitches": [
-    62,
-    66,
-    69
-   ],
-   "est_pitches": [
-    62,
-    66,
-    69
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 3,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 3,
-   "n_raw": 5,
-   "n_kept": 3
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_Fmaj_tetrad",
-   "pipeline": "A_raw",
-   "gt_pitches": [
-    53,
-    57,
-    60,
-    65
-   ],
-   "est_pitches": [
-    53,
-    57,
-    60,
-    65,
-    77,
-    84,
-    96
-   ],
-   "onset_precision": 0.5,
-   "onset_recall": 1.0,
-   "onset_f1": 0.6667,
-   "onset_offset_f1": 0.6667,
-   "tp": 4,
-   "fp": 4,
-   "fn": 0,
-   "n_ref": 4,
-   "n_est": 8,
-   "n_raw": 8,
-   "n_kept": 8
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_Fmaj_tetrad",
-   "pipeline": "B_conf_threshold",
-   "gt_pitches": [
-    53,
-    57,
-    60,
-    65
-   ],
-   "est_pitches": [
-    53,
-    57,
-    60,
-    65,
-    77,
-    84,
-    96
-   ],
-   "onset_precision": 0.5,
-   "onset_recall": 1.0,
-   "onset_f1": 0.6667,
-   "onset_offset_f1": 0.6667,
-   "tp": 4,
-   "fp": 4,
-   "fn": 0,
-   "n_ref": 4,
-   "n_est": 8,
-   "n_raw": 8,
-   "n_kept": 8
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_Fmaj_tetrad",
-   "pipeline": "B_conf_tuned",
-   "gt_pitches": [
-    53,
-    57,
-    60,
-    65
-   ],
-   "est_pitches": [
-    53,
-    57,
-    60,
-    65,
-    77,
-    84,
-    96
-   ],
-   "onset_precision": 0.5,
-   "onset_recall": 1.0,
-   "onset_f1": 0.6667,
-   "onset_offset_f1": 0.6667,
-   "tp": 4,
-   "fp": 4,
-   "fn": 0,
-   "n_ref": 4,
-   "n_est": 8,
-   "n_raw": 8,
-   "n_kept": 8
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_Fmaj_tetrad",
-   "pipeline": "C_naive_harmonic",
-   "gt_pitches": [
-    53,
-    57,
-    60,
-    65
-   ],
-   "est_pitches": [
-    57,
-    60
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 0.5,
-   "onset_f1": 0.6667,
-   "onset_offset_f1": 0.6667,
-   "tp": 2,
-   "fp": 0,
-   "fn": 2,
-   "n_ref": 4,
-   "n_est": 2,
-   "n_raw": 8,
-   "n_kept": 2
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_Fmaj_tetrad",
-   "pipeline": "D_structured",
-   "gt_pitches": [
-    53,
-    57,
-    60,
-    65
-   ],
-   "est_pitches": [
-    53,
-    57,
-    60,
-    65,
-    77
-   ],
-   "onset_precision": 0.8,
-   "onset_recall": 1.0,
-   "onset_f1": 0.8889,
-   "onset_offset_f1": 0.8889,
-   "tp": 4,
-   "fp": 1,
-   "fn": 0,
-   "n_ref": 4,
-   "n_est": 5,
-   "n_raw": 8,
-   "n_kept": 5
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_low_dyad",
-   "pipeline": "A_raw",
-   "gt_pitches": [
-    48,
-    55
-   ],
-   "est_pitches": [
-    48,
-    55,
-    67
-   ],
-   "onset_precision": 0.6667,
-   "onset_recall": 1.0,
-   "onset_f1": 0.8,
-   "onset_offset_f1": 0.8,
-   "tp": 2,
-   "fp": 1,
-   "fn": 0,
-   "n_ref": 2,
-   "n_est": 3,
-   "n_raw": 3,
-   "n_kept": 3
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_low_dyad",
-   "pipeline": "B_conf_threshold",
-   "gt_pitches": [
-    48,
-    55
-   ],
-   "est_pitches": [
-    48,
-    55,
-    67
-   ],
-   "onset_precision": 0.6667,
-   "onset_recall": 1.0,
-   "onset_f1": 0.8,
-   "onset_offset_f1": 0.8,
-   "tp": 2,
-   "fp": 1,
-   "fn": 0,
-   "n_ref": 2,
-   "n_est": 3,
-   "n_raw": 3,
-   "n_kept": 3
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_low_dyad",
-   "pipeline": "B_conf_tuned",
-   "gt_pitches": [
-    48,
-    55
-   ],
-   "est_pitches": [
-    48,
-    55,
-    67
-   ],
-   "onset_precision": 0.6667,
-   "onset_recall": 1.0,
-   "onset_f1": 0.8,
-   "onset_offset_f1": 0.8,
-   "tp": 2,
-   "fp": 1,
-   "fn": 0,
-   "n_ref": 2,
-   "n_est": 3,
-   "n_raw": 3,
-   "n_kept": 3
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_low_dyad",
-   "pipeline": "C_naive_harmonic",
-   "gt_pitches": [
-    48,
-    55
-   ],
-   "est_pitches": [
-    48,
-    55
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 2,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 2,
-   "n_est": 2,
-   "n_raw": 3,
-   "n_kept": 2
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_low_dyad",
-   "pipeline": "D_structured",
-   "gt_pitches": [
-    48,
-    55
-   ],
-   "est_pitches": [
-    48,
-    55
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 2,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 2,
-   "n_est": 2,
-   "n_raw": 3,
-   "n_kept": 2
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_high_arpeggio",
-   "pipeline": "A_raw",
-   "gt_pitches": [
-    76,
-    80,
-    83,
-    88
-   ],
-   "est_pitches": [
-    76,
-    80,
-    83,
-    88,
-    102
-   ],
-   "onset_precision": 0.8,
-   "onset_recall": 1.0,
-   "onset_f1": 0.8889,
-   "onset_offset_f1": 0.8889,
-   "tp": 4,
-   "fp": 1,
-   "fn": 0,
-   "n_ref": 4,
-   "n_est": 5,
-   "n_raw": 5,
-   "n_kept": 5
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_high_arpeggio",
-   "pipeline": "B_conf_threshold",
-   "gt_pitches": [
-    76,
-    80,
-    83,
-    88
-   ],
-   "est_pitches": [
-    76,
-    80,
-    83,
-    88,
-    102
-   ],
-   "onset_precision": 0.8,
-   "onset_recall": 1.0,
-   "onset_f1": 0.8889,
-   "onset_offset_f1": 0.8889,
-   "tp": 4,
-   "fp": 1,
-   "fn": 0,
-   "n_ref": 4,
-   "n_est": 5,
-   "n_raw": 5,
-   "n_kept": 5
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_high_arpeggio",
-   "pipeline": "B_conf_tuned",
-   "gt_pitches": [
-    76,
-    80,
-    83,
-    88
-   ],
-   "est_pitches": [
-    76,
-    80,
-    83,
-    88,
-    102
-   ],
-   "onset_precision": 0.8,
-   "onset_recall": 1.0,
-   "onset_f1": 0.8889,
-   "onset_offset_f1": 0.8889,
-   "tp": 4,
-   "fp": 1,
-   "fn": 0,
-   "n_ref": 4,
-   "n_est": 5,
-   "n_raw": 5,
-   "n_kept": 5
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_high_arpeggio",
-   "pipeline": "C_naive_harmonic",
-   "gt_pitches": [
-    76,
-    80,
-    83,
-    88
-   ],
-   "est_pitches": [
-    76,
-    80,
-    83,
-    88
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 4,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 4,
-   "n_est": 4,
-   "n_raw": 5,
-   "n_kept": 4
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_high_arpeggio",
-   "pipeline": "D_structured",
-   "gt_pitches": [
-    76,
-    80,
-    83,
-    88
-   ],
-   "est_pitches": [
-    76,
-    80,
-    83,
-    88
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 4,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 4,
-   "n_est": 4,
-   "n_raw": 5,
-   "n_kept": 4
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_true_octave_A",
-   "pipeline": "A_raw",
-   "gt_pitches": [
-    57,
-    69
-   ],
-   "est_pitches": [
-    57,
-    69,
-    81,
-    88
-   ],
-   "onset_precision": 0.5,
-   "onset_recall": 1.0,
-   "onset_f1": 0.6667,
-   "onset_offset_f1": 0.6667,
-   "tp": 2,
-   "fp": 2,
-   "fn": 0,
-   "n_ref": 2,
-   "n_est": 4,
-   "n_raw": 4,
-   "n_kept": 4
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_true_octave_A",
-   "pipeline": "B_conf_threshold",
-   "gt_pitches": [
-    57,
-    69
-   ],
-   "est_pitches": [
-    57,
-    69,
-    81,
-    88
-   ],
-   "onset_precision": 0.5,
-   "onset_recall": 1.0,
-   "onset_f1": 0.6667,
-   "onset_offset_f1": 0.6667,
-   "tp": 2,
-   "fp": 2,
-   "fn": 0,
-   "n_ref": 2,
-   "n_est": 4,
-   "n_raw": 4,
-   "n_kept": 4
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_true_octave_A",
-   "pipeline": "B_conf_tuned",
-   "gt_pitches": [
-    57,
-    69
-   ],
-   "est_pitches": [
-    57,
-    69,
-    81,
-    88
-   ],
-   "onset_precision": 0.5,
-   "onset_recall": 1.0,
-   "onset_f1": 0.6667,
-   "onset_offset_f1": 0.6667,
-   "tp": 2,
-   "fp": 2,
-   "fn": 0,
-   "n_ref": 2,
-   "n_est": 4,
-   "n_raw": 4,
-   "n_kept": 4
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_true_octave_A",
-   "pipeline": "C_naive_harmonic",
-   "gt_pitches": [
-    57,
-    69
-   ],
-   "est_pitches": [],
-   "onset_precision": 0.0,
-   "onset_recall": 0.0,
-   "onset_f1": 0.0,
-   "onset_offset_f1": 0.0,
-   "tp": 0,
-   "fp": 0,
-   "fn": 2,
-   "n_ref": 2,
-   "n_est": 0,
-   "n_raw": 4,
-   "n_kept": 0
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_true_octave_A",
-   "pipeline": "D_structured",
-   "gt_pitches": [
-    57,
-    69
-   ],
-   "est_pitches": [
-    57,
-    69
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 2,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 2,
-   "n_est": 2,
-   "n_raw": 4,
-   "n_kept": 2
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_noisy_fifth",
-   "pipeline": "A_raw",
-   "gt_pitches": [
-    55,
-    62
-   ],
-   "est_pitches": [
-    55,
-    62
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 2,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 2,
-   "n_est": 2,
-   "n_raw": 2,
-   "n_kept": 2
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_noisy_fifth",
-   "pipeline": "B_conf_threshold",
-   "gt_pitches": [
-    55,
-    62
-   ],
-   "est_pitches": [
-    55,
-    62
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 2,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 2,
-   "n_est": 2,
-   "n_raw": 2,
-   "n_kept": 2
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_noisy_fifth",
-   "pipeline": "B_conf_tuned",
-   "gt_pitches": [
-    55,
-    62
-   ],
-   "est_pitches": [
-    55,
-    62
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 2,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 2,
-   "n_est": 2,
-   "n_raw": 2,
-   "n_kept": 2
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_noisy_fifth",
-   "pipeline": "C_naive_harmonic",
-   "gt_pitches": [
-    55,
-    62
-   ],
-   "est_pitches": [
-    55,
-    62
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 2,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 2,
-   "n_est": 2,
-   "n_raw": 2,
-   "n_kept": 2
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_noisy_fifth",
-   "pipeline": "D_structured",
-   "gt_pitches": [
-    55,
-    62
-   ],
-   "est_pitches": [
-    55,
-    62
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 2,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 2,
-   "n_est": 2,
-   "n_raw": 2,
-   "n_kept": 2
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_seed13_triad",
-   "pipeline": "A_raw",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67,
-    79,
-    86
-   ],
-   "onset_precision": 0.5,
-   "onset_recall": 1.0,
-   "onset_f1": 0.6667,
-   "onset_offset_f1": 0.6667,
-   "tp": 3,
-   "fp": 3,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 6,
-   "n_raw": 6,
-   "n_kept": 6
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_seed13_triad",
-   "pipeline": "B_conf_threshold",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67,
-    79,
-    86
-   ],
-   "onset_precision": 0.5,
-   "onset_recall": 1.0,
-   "onset_f1": 0.6667,
-   "onset_offset_f1": 0.6667,
-   "tp": 3,
-   "fp": 3,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 6,
-   "n_raw": 6,
-   "n_kept": 6
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_seed13_triad",
-   "pipeline": "B_conf_tuned",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67,
-    79,
-    86
-   ],
-   "onset_precision": 0.5,
-   "onset_recall": 1.0,
-   "onset_f1": 0.6667,
-   "onset_offset_f1": 0.6667,
-   "tp": 3,
-   "fp": 3,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 6,
-   "n_raw": 6,
-   "n_kept": 6
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_seed13_triad",
-   "pipeline": "C_naive_harmonic",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 3,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 3,
-   "n_raw": 6,
-   "n_kept": 3
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_seed13_triad",
-   "pipeline": "D_structured",
-   "gt_pitches": [
-    60,
-    64,
-    67
-   ],
-   "est_pitches": [
-    60,
-    64,
-    67
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 3,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 3,
-   "n_raw": 6,
-   "n_kept": 3
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_quiet_dyn",
-   "pipeline": "A_raw",
-   "gt_pitches": [
-    62,
-    66,
-    69
-   ],
-   "est_pitches": [
-    62,
-    66,
-    69,
-    86,
-    93
-   ],
-   "onset_precision": 0.5,
-   "onset_recall": 1.0,
-   "onset_f1": 0.6667,
-   "onset_offset_f1": 0.6667,
-   "tp": 3,
-   "fp": 3,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 6,
-   "n_raw": 6,
-   "n_kept": 6
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_quiet_dyn",
-   "pipeline": "B_conf_threshold",
-   "gt_pitches": [
-    62,
-    66,
-    69
-   ],
-   "est_pitches": [
-    62,
-    66,
-    69,
-    86,
-    93
-   ],
-   "onset_precision": 0.5,
-   "onset_recall": 1.0,
-   "onset_f1": 0.6667,
-   "onset_offset_f1": 0.6667,
-   "tp": 3,
-   "fp": 3,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 6,
-   "n_raw": 6,
-   "n_kept": 6
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_quiet_dyn",
-   "pipeline": "B_conf_tuned",
-   "gt_pitches": [
-    62,
-    66,
-    69
-   ],
-   "est_pitches": [
-    62,
-    66,
-    69,
-    86,
-    93
-   ],
-   "onset_precision": 0.5,
-   "onset_recall": 1.0,
-   "onset_f1": 0.6667,
-   "onset_offset_f1": 0.6667,
-   "tp": 3,
-   "fp": 3,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 6,
-   "n_raw": 6,
-   "n_kept": 6
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_quiet_dyn",
-   "pipeline": "C_naive_harmonic",
-   "gt_pitches": [
-    62,
-    66,
-    69
-   ],
-   "est_pitches": [
-    62,
-    66,
-    69
-   ],
-   "onset_precision": 1.0,
-   "onset_recall": 1.0,
-   "onset_f1": 1.0,
-   "onset_offset_f1": 1.0,
-   "tp": 3,
-   "fp": 0,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 3,
-   "n_raw": 6,
-   "n_kept": 3
-  },
-  {
-   "layer": "LOCKED_TEST",
-   "fixture": "locked_quiet_dyn",
-   "pipeline": "D_structured",
-   "gt_pitches": [
-    62,
-    66,
-    69
-   ],
-   "est_pitches": [
-    62,
-    66,
-    69,
-    93
-   ],
-   "onset_precision": 0.75,
-   "onset_recall": 1.0,
-   "onset_f1": 0.8571,
-   "onset_offset_f1": 0.8571,
-   "tp": 3,
-   "fp": 1,
-   "fn": 0,
-   "n_ref": 3,
-   "n_est": 4,
-   "n_raw": 6,
-   "n_kept": 4
   }
  ],
  "summary": {
@@ -2568,6 +3570,22 @@
    "total_fn": 0
   },
   "DEV_B_conf_tuned": {
+   "mean_onset_f1": 1.0,
+   "mean_onset_offset_f1": 1.0,
+   "mean_p": 1.0,
+   "mean_r": 1.0,
+   "total_fp": 0,
+   "total_fn": 0
+  },
+  "DEV_C_naive_harmonic": {
+   "mean_onset_f1": 0.528,
+   "mean_onset_offset_f1": 0.528,
+   "mean_p": 0.509,
+   "mean_r": 0.698,
+   "total_fp": 15,
+   "total_fn": 7
+  },
+  "DEV_E1_dedup_only": {
    "mean_onset_f1": 0.692,
    "mean_onset_offset_f1": 0.692,
    "mean_p": 0.53,
@@ -2575,100 +3593,108 @@
    "total_fp": 19,
    "total_fn": 0
   },
-  "DEV_C_naive_harmonic": {
-   "mean_onset_f1": 0.744,
-   "mean_onset_offset_f1": 0.744,
-   "mean_p": 0.787,
-   "mean_r": 0.781,
-   "total_fp": 3,
-   "total_fn": 5
-  },
   "DEV_D_structured": {
-   "mean_onset_f1": 0.888,
-   "mean_onset_offset_f1": 0.888,
-   "mean_p": 0.815,
+   "mean_onset_f1": 0.706,
+   "mean_onset_offset_f1": 0.706,
+   "mean_p": 0.549,
    "mean_r": 1.0,
-   "total_fp": 5,
+   "total_fp": 18,
    "total_fn": 0
   },
   "VALIDATION_A_raw": {
-   "mean_onset_f1": 0.839,
-   "mean_onset_offset_f1": 0.839,
-   "mean_p": 0.728,
+   "mean_onset_f1": 0.796,
+   "mean_onset_offset_f1": 0.796,
+   "mean_p": 0.671,
    "mean_r": 1.0,
-   "total_fp": 4,
+   "total_fp": 6,
    "total_fn": 0
   },
   "VALIDATION_B_conf_threshold": {
-   "mean_onset_f1": 0.839,
-   "mean_onset_offset_f1": 0.839,
-   "mean_p": 0.728,
+   "mean_onset_f1": 0.796,
+   "mean_onset_offset_f1": 0.796,
+   "mean_p": 0.671,
    "mean_r": 1.0,
-   "total_fp": 4,
+   "total_fp": 6,
    "total_fn": 0
   },
   "VALIDATION_B_conf_tuned": {
-   "mean_onset_f1": 0.839,
-   "mean_onset_offset_f1": 0.839,
-   "mean_p": 0.728,
+   "mean_onset_f1": 1.0,
+   "mean_onset_offset_f1": 1.0,
+   "mean_p": 1.0,
    "mean_r": 1.0,
-   "total_fp": 4,
+   "total_fp": 0,
    "total_fn": 0
   },
   "VALIDATION_C_naive_harmonic": {
-   "mean_onset_f1": 1.0,
-   "mean_onset_offset_f1": 1.0,
-   "mean_p": 1.0,
+   "mean_onset_f1": 0.629,
+   "mean_onset_offset_f1": 0.629,
+   "mean_p": 0.546,
+   "mean_r": 0.75,
+   "total_fp": 6,
+   "total_fn": 2
+  },
+  "VALIDATION_E1_dedup_only": {
+   "mean_onset_f1": 0.796,
+   "mean_onset_offset_f1": 0.796,
+   "mean_p": 0.671,
    "mean_r": 1.0,
-   "total_fp": 0,
+   "total_fp": 6,
    "total_fn": 0
   },
   "VALIDATION_D_structured": {
+   "mean_onset_f1": 0.796,
+   "mean_onset_offset_f1": 0.796,
+   "mean_p": 0.671,
+   "mean_r": 1.0,
+   "total_fp": 6,
+   "total_fn": 0
+  },
+  "LOCKED_TEST_A_raw": {
+   "mean_onset_f1": 0.77,
+   "mean_onset_offset_f1": 0.745,
+   "mean_p": 0.647,
+   "mean_r": 1.0,
+   "total_fp": 19,
+   "total_fn": 0
+  },
+  "LOCKED_TEST_B_conf_threshold": {
+   "mean_onset_f1": 0.77,
+   "mean_onset_offset_f1": 0.745,
+   "mean_p": 0.647,
+   "mean_r": 1.0,
+   "total_fp": 19,
+   "total_fn": 0
+  },
+  "LOCKED_TEST_B_conf_tuned": {
    "mean_onset_f1": 1.0,
-   "mean_onset_offset_f1": 1.0,
+   "mean_onset_offset_f1": 0.967,
    "mean_p": 1.0,
    "mean_r": 1.0,
    "total_fp": 0,
    "total_fn": 0
   },
-  "LOCKED_TEST_A_raw": {
-   "mean_onset_f1": 0.763,
-   "mean_onset_offset_f1": 0.763,
-   "mean_p": 0.633,
-   "mean_r": 1.0,
-   "total_fp": 16,
-   "total_fn": 0
-  },
-  "LOCKED_TEST_B_conf_threshold": {
-   "mean_onset_f1": 0.763,
-   "mean_onset_offset_f1": 0.763,
-   "mean_p": 0.633,
-   "mean_r": 1.0,
-   "total_fp": 16,
-   "total_fn": 0
-  },
-  "LOCKED_TEST_B_conf_tuned": {
-   "mean_onset_f1": 0.763,
-   "mean_onset_offset_f1": 0.763,
-   "mean_p": 0.633,
-   "mean_r": 1.0,
-   "total_fp": 16,
-   "total_fn": 0
-  },
   "LOCKED_TEST_C_naive_harmonic": {
-   "mean_onset_f1": 0.833,
-   "mean_onset_offset_f1": 0.833,
-   "mean_p": 0.875,
-   "mean_r": 0.812,
-   "total_fp": 0,
-   "total_fn": 4
+   "mean_onset_f1": 0.637,
+   "mean_onset_offset_f1": 0.612,
+   "mean_p": 0.573,
+   "mean_r": 0.75,
+   "total_fp": 13,
+   "total_fn": 7
+  },
+  "LOCKED_TEST_E1_dedup_only": {
+   "mean_onset_f1": 0.77,
+   "mean_onset_offset_f1": 0.745,
+   "mean_p": 0.647,
+   "mean_r": 1.0,
+   "total_fp": 19,
+   "total_fn": 0
   },
   "LOCKED_TEST_D_structured": {
-   "mean_onset_f1": 0.968,
-   "mean_onset_offset_f1": 0.968,
-   "mean_p": 0.944,
+   "mean_onset_f1": 0.777,
+   "mean_onset_offset_f1": 0.752,
+   "mean_p": 0.654,
    "mean_r": 1.0,
-   "total_fp": 2,
+   "total_fp": 18,
    "total_fn": 0
   }
  },
