@@ -1,0 +1,14 @@
+{
+  "name": "violinsense-ai",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "web"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=violinsense-ai-web",
+    "build": "npm run build --workspace=violinsense-ai-web",
+    "lint": "npm run lint --workspace=violinsense-ai-web",
+    "preview": "npm run preview --workspace=violinsense-ai-web"
+  }
+}
