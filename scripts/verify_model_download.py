@@ -53,10 +53,21 @@ def main() -> int:
 
     manifest = fetch_manifest(args.repo_id)
     expected = {f["Path"]: f for f in manifest}
+    # 只排除下载工具自己的元数据产物; 清单内的合法隐藏文件(如 .gitattributes)
+    # 必须参与校验 — 之前的通用点文件过滤会制造假 missing。
+    # Exclude only the downloader's own metadata artifacts; legit hidden files
+    # listed in the manifest (e.g. .gitattributes) must still be verified.
+    _ARTIFACT_PARTS = {".cache", ".ms-hub", "__pycache__"}
+
+    def _is_artifact(rel: Path) -> bool:
+        return bool(_ARTIFACT_PARTS & set(rel.parts)) or rel.name.endswith(
+            (".tmp", ".part", ".lock")
+        )
+
     local_files = {
         str(p.relative_to(args.local_dir)): p
         for p in args.local_dir.rglob("*")
-        if p.is_file() and not p.name.startswith(".")  # 忽略隐藏恢复文件
+        if p.is_file() and not _is_artifact(p.relative_to(args.local_dir))
     }
 
     missing = sorted(set(expected) - set(local_files))
