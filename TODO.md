@@ -26,7 +26,7 @@ acceptance criteria, verified status. Update in place; no duplicate lists.
 
 | 任务 | 状态 | 验收标准 |
 | --- | --- | --- |
-| 6.1 Basic Pitch 接入 | DONE(产品闭环) | 常驻 Worker(模型复用/心跳/凭证)+ API 三端点 + 集成联调; 精度指标 P=0.5/R=1.0/F1=0.667(谐波伪影如实记录= P2-A 基线); 产物 runs/basic_pitch_adapter/ |
+| 6.1 Basic Pitch 接入 | DONE(端到端实证) | 集成联调 succeeded: HTTP 上传→队列→常驻 Worker→ONNX 推理→MIDI 经 API 下载(runs/tx_integration_*.mid); 精度 P=0.5/R=1.0/F1=0.667(= P2-A 基线); 产物 runs/basic_pitch_adapter/ |
 | 6.2 torchcrepe 基线 | DONE | 与 YIN/pYIN 三方对比 12/12(research A 表);tiny/full 权重随源码自带 |
 | 环境版本锁定 | DONE | environments.lock/ 四环境快照 + README 约束说明 |
 | 增量迁移 0002 | DONE(实机验证) | 真实 alembic CLI 0001→0002, 历史行原样保留, MIGRATION_LEGACY_RC=0; 另有 stub 级单测 |
