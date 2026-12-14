@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CapabilityTag } from '../components/CapabilityTag'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../i18n'
@@ -18,6 +18,15 @@ import {
   type InstrumentKind,
   type ScoreEventTS,
 } from '../lib/musicir'
+import {
+  cancelTranscriptionJob,
+  fetchTranscriptionJob,
+  fetchTranscriptionMidi,
+  getConfiguredApiBase,
+  transcribeAudioFile,
+} from '../data/api'
+import type { TranscriptionJobStatus } from '../data/types'
+import { adaptBackendMusicIR, MusicIRAdaptError } from '../lib/transcribeAdapter'
 import { useStudio } from '../lib/studioStore'
 
 function staffY(midi: number): number {
@@ -36,6 +45,7 @@ export function ScoreStudio() {
     canRedoScore,
     savedScores,
     saveCurrentScoreToLibrary,
+    backendHealth,
   } = useStudio()
 
   const [targetInstrument, setTargetInstrument] = useState<InstrumentKind>('violin')
@@ -47,6 +57,14 @@ export function ScoreStudio() {
   const [loopEndMeasure, setLoopEndMeasure] = useState<number>(4)
   const [saveToast, setSaveToast] = useState('')
   const [importError, setImportError] = useState('')
+  const [txFile, setTxFile] = useState<File | null>(null)
+  const [txInstrument, setTxInstrument] = useState('piano')
+  const [txJobId, setTxJobId] = useState('')
+  const [txStatus, setTxStatus] = useState<TranscriptionJobStatus | null>(null)
+  const [txBusy, setTxBusy] = useState(false)
+  const [txError, setTxError] = useState('')
+  const [txNotice, setTxNotice] = useState('')
+  const txPollRef = useRef<number | null>(null)
   const timersRef = useRef<number[]>([])
 
   const part = activeScore.parts[0]
@@ -210,6 +228,105 @@ export function ScoreStudio() {
     }
   }
 
+  // --- 音频转谱(V0.5-A): 真实任务提交/轮询/取消/载入 -------------------
+  const stopTxPoll = () => {
+    if (txPollRef.current !== null) {
+      window.clearInterval(txPollRef.current)
+      txPollRef.current = null
+    }
+  }
+
+  async function loadTranscriptionResult(jobId: string) {
+    // 优先: 后端返回并经校验的 MusicIR JSON(逐字段适配, 不用 as 强转);
+    // 适配失败回退 MIDI 解析路径(musicir.ts 现有解析器)。
+    const job = await fetchTranscriptionJob(jobId)
+    if (!job) {
+      setTxError(lang === 'zh' ? '无法获取任务结果' : 'failed to fetch job result')
+      return
+    }
+    const title = `Transcription ${jobId.slice(0, 8)}`
+    if (job.musicir) {
+      try {
+        const { doc, tentativeFields } = adaptBackendMusicIR(job.musicir, jobId)
+        setActiveScore(doc)
+        setTxNotice(
+          lang === 'zh'
+            ? `载入 ${doc.parts[0]?.events.length ?? 0} 个音符${tentativeFields.length ? '（节拍/调号为暂定值，可修改）' : ''}`
+            : `loaded ${doc.parts[0]?.events.length ?? 0} notes${tentativeFields.length ? ' (tempo/key are tentative — editable)' : ''}`,
+        )
+        return
+      } catch (e) {
+        setTxNotice(
+          lang === 'zh' ? 'MusicIR 适配失败，已回退 MIDI 解析' : 'MusicIR adapt failed; fell back to MIDI parse',
+        )
+        console.warn('musicir adapt failed', e)
+      }
+    }
+    const bytes = await fetchTranscriptionMidi(jobId)
+    if (!bytes) {
+      setTxError(lang === 'zh' ? 'MIDI 产物缺失' : 'midi artifact missing')
+      return
+    }
+    const parsed = midiBytesToMusicIR(bytes, title)
+    setActiveScore(parsed)
+    setTxNotice(lang === 'zh' ? '已载入(MIDI 解析路径)' : 'loaded (MIDI parse path)')
+  }
+
+  async function handleTranscribeSubmit() {
+    setTxError('')
+    setTxNotice('')
+    if (!txFile) return
+    if (!backendHealth) {
+      setTxError(
+        lang === 'zh'
+          ? '未连接自托管后端 — 请在 Model Hub 页配置服务器地址后重试'
+          : 'No self-hosted backend connected — configure the server address on the Model Hub page first',
+      )
+      return
+    }
+    setTxBusy(true)
+    const key = `${txFile.name}|${txFile.size}|${txFile.lastModified}`
+    const res = await transcribeAudioFile(
+      { file: txFile, instrument: txInstrument, idempotencyKey: key },
+    )
+    setTxBusy(false)
+    if (!res) {
+      setTxError(lang === 'zh' ? '提交失败 — 请确认后端可达' : 'submit failed — check backend reachability')
+      return
+    }
+    setTxJobId(res.job_id)
+    setTxStatus(res.status as TranscriptionJobStatus)
+  }
+
+  async function handleTranscribeCancel() {
+    if (!txJobId) return
+    const okFlag = await cancelTranscriptionJob(txJobId)
+    if (okFlag) {
+      stopTxPoll()
+      setTxStatus('cancelled')
+      setTxNotice(lang === 'zh' ? '任务已取消' : 'job cancelled')
+    }
+  }
+
+  // 轮询: queued/running 时每 2.5s 查询一次
+  useEffect(() => {
+    if (!txJobId || (txStatus !== 'queued' && txStatus !== 'running')) return
+    const id = window.setInterval(async () => {
+      const job = await fetchTranscriptionJob(txJobId)
+      if (!job) return
+      setTxStatus(job.status)
+      if (job.status === 'succeeded') {
+        stopTxPoll()
+        void loadTranscriptionResult(txJobId)
+      } else if (job.status === 'failed' || job.status === 'dead_letter') {
+        stopTxPoll()
+        setTxError(job.error_message || 'worker failed')
+      }
+    }, 2500)
+    txPollRef.current = id
+    return () => window.clearInterval(id)
+  }, [txJobId, txStatus])
+
   async function handleSaveToLibrary() {
     await saveCurrentScoreToLibrary()
     setSaveToast(lang === 'zh' ? '已保存至本地琴谱库 (IndexedDB)' : 'Saved to Local Score Library (IndexedDB)')
@@ -234,6 +351,73 @@ export function ScoreStudio() {
               ? '支持音符/休止符交互编辑、Undo/Redo、小节循环、MusicXML & MIDI 双向导入导出、跨乐器改编与可撤销修复'
               : 'Interactive note/rest editing, Undo/Redo, measure loop, MusicXML & MIDI I/O, playability arrangement & undoable repair'}
           </p>
+        </div>
+
+        {/* Audio to Score / 音频转谱(V0.5-A) */}
+        <div className="studio-inset mt-4 rounded-lg border border-outline-variant/30 p-4">
+          <div className="mb-3 flex items-center gap-2">
+            <Icon name="music_note" className="text-[16px]" />
+            <h3 className="text-xs font-semibold uppercase tracking-wide">
+              {lang === 'zh' ? '音频转谱 · Basic Pitch' : 'Audio to Score · Basic Pitch'}
+            </h3>
+            <CapabilityTag status="backend_required" />
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <label className="btn-secondary cursor-pointer text-xs">
+              <Icon name="upload_file" className="text-[16px]" />
+              <span>{lang === 'zh' ? '选择音频 (WAV/FLAC/OGG)' : 'Choose audio (WAV/FLAC/OGG)'}</span>
+              <input
+                type="file"
+                accept=".wav,.flac,.ogg"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0] ?? null
+                  setTxFile(f)
+                  setTxJobId('')
+                  setTxStatus(null)
+                  setTxError('')
+                  setTxNotice('')
+                  e.currentTarget.value = ''
+                }}
+              />
+            </label>
+            <select
+              className="studio-input text-xs"
+              value={txInstrument}
+              onChange={(e) => setTxInstrument(e.target.value)}
+            >
+              <option value="auto">{lang === 'zh' ? '自动识别' : 'Auto'}</option>
+              <option value="piano">{lang === 'zh' ? '钢琴' : 'Piano'}</option>
+              <option value="violin">{lang === 'zh' ? '小提琴' : 'Violin'}</option>
+              <option value="guitar">{lang === 'zh' ? '吉他' : 'Guitar'}</option>
+            </select>
+            <button
+              type="button"
+              className="btn-primary text-xs disabled:opacity-40"
+              disabled={!txFile || txBusy || txStatus === 'queued' || txStatus === 'running'}
+              onClick={() => void handleTranscribeSubmit()}
+            >
+              <Icon name="magic_button" className="text-[16px]" />
+              {lang === 'zh' ? '开始转谱' : 'Transcribe'}
+            </button>
+            {(txStatus === 'queued' || txStatus === 'running') && (
+              <button
+                type="button"
+                className="btn-secondary text-xs"
+                onClick={() => void handleTranscribeCancel()}
+              >
+                {lang === 'zh' ? '取消任务' : 'Cancel'}
+              </button>
+            )}
+          </div>
+          {txStatus && (
+            <p className="mt-2 text-xs text-on-surface-variant">
+              {lang === 'zh' ? '任务状态' : 'status'}: {txStatus}
+              {txJobId ? ` · ${txJobId.slice(0, 8)}…` : ''}
+            </p>
+          )}
+          {txError && <p className="mt-1 text-xs text-error">{txError}</p>}
+          {txNotice && <p className="mt-1 text-xs text-secondary">{txNotice}</p>}
         </div>
 
         <div className="flex flex-wrap gap-2">

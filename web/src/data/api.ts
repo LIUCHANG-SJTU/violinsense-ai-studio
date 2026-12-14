@@ -1,5 +1,9 @@
 import type { Analysis, JobRecord, RecordingType, SampleManifest } from './types'
-import type { BackendHealth, BackendModelsResponse } from './types'
+import type {
+    BackendHealth,
+    BackendModelsResponse,
+    TranscriptionJobView,
+} from './types'
 
 const BASE = import.meta.env.BASE_URL
 
@@ -217,6 +221,89 @@ export async function requestBackendMaestro(
     })
     if (!res.ok) return null
     return (await res.json()) as MaestroResponse
+  } catch {
+    return null
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 智能转谱客户端(V0.5-A): 音频上传 → PG 队列 → Basic Pitch Worker
+// 诚实约定: 后端未配置/网络失败一律返回 null, 由调用方给出明确提示;
+// 绝不伪造任务进度、Worker 在线状态或转录结果。
+// ---------------------------------------------------------------------------
+
+export interface TranscribeAudioParams {
+  file: File
+  instrument: string
+  idempotencyKey?: string
+}
+
+export interface TranscribeSubmitResponse {
+  job_id: string
+  status: string
+  honest_notice?: string
+}
+
+export async function transcribeAudioFile(
+  params: TranscribeAudioParams,
+  apiBase: string = getConfiguredApiBase(),
+): Promise<TranscribeSubmitResponse | null> {
+  if (!apiBase) return null
+  const form = new FormData()
+  form.append('file', params.file)
+  form.append('instrument', params.instrument)
+  if (params.idempotencyKey) form.append('idempotency_key', params.idempotencyKey)
+  try {
+    const res = await fetch(`${apiBase}/api/v1/transcribe`, {
+      method: 'POST',
+      body: form,
+    })
+    if (!res.ok) return null
+    return (await res.json()) as TranscribeSubmitResponse
+  } catch {
+    return null
+  }
+}
+
+export async function fetchTranscriptionJob(
+  jobId: string,
+  apiBase: string = getConfiguredApiBase(),
+): Promise<TranscriptionJobView | null> {
+  if (!apiBase) return null
+  try {
+    const res = await fetch(`${apiBase}/api/v1/transcription/${jobId}`)
+    if (!res.ok) return null
+    const body = (await res.json()) as { job?: TranscriptionJobView }
+    return body.job ?? null
+  } catch {
+    return null
+  }
+}
+
+export async function cancelTranscriptionJob(
+  jobId: string,
+  apiBase: string = getConfiguredApiBase(),
+): Promise<boolean> {
+  if (!apiBase) return false
+  try {
+    const res = await fetch(`${apiBase}/api/v1/jobs/${jobId}/cancel`, {
+      method: 'POST',
+    })
+    return res.ok
+  } catch {
+    return false
+  }
+}
+
+export async function fetchTranscriptionMidi(
+  jobId: string,
+  apiBase: string = getConfiguredApiBase(),
+): Promise<Uint8Array | null> {
+  if (!apiBase) return null
+  try {
+    const res = await fetch(`${apiBase}/api/v1/transcription/${jobId}/midi`)
+    if (!res.ok) return null
+    return new Uint8Array(await res.arrayBuffer())
   } catch {
     return null
   }

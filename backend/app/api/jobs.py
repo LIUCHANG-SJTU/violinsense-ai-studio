@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from ..database.job_queue import get_job_queue
+from .transcribe import _public_job_view
 from engines.adapters.registry import probe_all_adapters
 from model_gateway.gateway import get_model_gateway
 
@@ -29,10 +30,6 @@ class GenerationRequest(BaseModel):
     idempotency_key: Optional[str] = Field(None, max_length=128)
 
 
-class TranscriptionRequest(BaseModel):
-    instrument: Literal["violin", "piano", "guitar", "auto"] = "auto"
-    engine: Literal["basic_pitch", "torchcrepe", "transkun", "auto"] = "auto"
-    audio_ref: str = Field(..., min_length=1, max_length=512)
 
 
 @router.post("/generation")
@@ -73,42 +70,12 @@ def enqueue_generation(req: GenerationRequest) -> dict[str, Any]:
     }
 
 
-@router.post("/transcription")
-def enqueue_transcription(req: TranscriptionRequest) -> dict[str, Any]:
-    adapters = {a.engine_id: a for a in probe_all_adapters()}
-    chosen = req.engine
-    if chosen == "auto":
-        chosen = "transkun" if req.instrument == "piano" else "basic_pitch"
-    cap = adapters.get(chosen)
-    available = bool(cap and cap.available)
-    queue = get_job_queue()
-    job = queue.enqueue(
-        "transcription",
-        {
-            "instrument": req.instrument,
-            "engine": chosen,
-            "audio_ref": req.audio_ref,
-            "engine_available": available,
-        },
-    )
-    return {
-        "job_id": job.id,
-        "status": job.status,
-        "engine_available": available,
-        "honest_notice": (
-            f"Queued for {chosen} transcription worker."
-            if available
-            else f"Queued, but optional dependency '{chosen}' is not installed on this host."
-        ),
-        "job": job.to_dict(),
-    }
-
-
 @router.get("/jobs")
 def list_jobs(limit: int = 30) -> dict[str, Any]:
     queue = get_job_queue()
     if hasattr(queue, "list_jobs"):
-        jobs = [j.to_dict() for j in queue.list_jobs(limit=min(100, max(1, limit)))]
+        jobs = [_public_job_view(j.to_dict())
+                for j in queue.list_jobs(limit=min(100, max(1, limit)))]
     else:
         jobs = []
     return {"jobs": jobs}
@@ -120,7 +87,7 @@ def get_job(job_id: str) -> dict[str, Any]:
     job = queue.get(job_id)
     if not job:
         raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found.")
-    return {"job": job.to_dict()}
+    return {"job": _public_job_view(job.to_dict())}
 
 
 @router.post("/jobs/{job_id}/cancel")
@@ -131,4 +98,4 @@ def cancel_job(job_id: str) -> dict[str, Any]:
     job = queue.cancel(job_id)  # type: ignore[attr-defined]
     if not job:
         raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found.")
-    return {"job": job.to_dict()}
+    return {"job": _public_job_view(job.to_dict())}

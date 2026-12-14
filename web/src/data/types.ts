@@ -142,3 +142,30 @@ export interface JobRecord {
   created_at: string
   updated_at: string
 }
+
+// ---- 转谱任务(V0.5-A): 后端公开白名单字段(lease/路径/payload 不出网) ----
+export type TranscriptionJobStatus =
+  | 'queued'
+  | 'running'
+  | 'succeeded'
+  | 'failed'
+  | 'cancelled'
+  | 'dead_letter'
+
+export interface TranscriptionJobView {
+  id: string
+  job_type: string
+  status: TranscriptionJobStatus
+  error_message?: string | null
+  created_at?: string
+  updated_at?: string
+  result?: {
+    n_notes?: number | null
+    engine?: string | null
+    model?: string | null
+    has_midi?: boolean
+    midi_url?: string
+  }
+  /** 经后端 MusicIRDocument 校验的转录文档(适配前端类型前为 unknown) */
+  musicir?: unknown
+}

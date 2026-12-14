@@ -64,13 +64,15 @@ def transcribe(
             detail="file content does not look like WAV/FLAC/OGG (magic-byte check)",
         )
 
-    saved = storage.save_upload(data, ext)  # 音频原件保留(复现/重跑)
+    saved = storage.save_upload(data, ext)  # 内容寻址: 同音频→同路径(幂等稳定)
+    audio_sha = storage.content_sha256(data)
     queue = get_job_queue()
     try:
         job = queue.enqueue(
             "transcription",
             {
                 "audio_path": str(saved),
+                "audio_sha256": audio_sha,   # 稳定内容标识 — payload 跨重试不变
                 "instrument": instrument,
                 "engine": "basic_pitch",
                 "model": _BASIC_PITCH_MODEL,
@@ -99,17 +101,56 @@ def _load_job_or_404(job_id: str) -> dict:
     return job.to_dict()
 
 
+_PUBLIC_JOB_FIELDS = (
+    # 公开白名单(P0-§三 评审): lease_token / payload 内部路径 / worker 凭证
+    # 与内部字段一律不对外暴露 — UI 只需要状态、结果概要与时间戳。
+    # Public whitelist: internal fields (lease token, server paths, payload)
+    # never leave the server.
+    "id", "job_type", "status", "error_message", "created_at", "updated_at",
+)
+
+
+def _public_job_view(body: dict) -> dict:
+    out = {k: body.get(k) for k in _PUBLIC_JOB_FIELDS}
+    result = body.get("result") or {}
+    safe_result = {
+        "n_notes": result.get("n_notes"),
+        "engine": result.get("engine"),
+        "model": result.get("model"),
+        "has_midi": bool(result.get("midi_path")),
+        # 相对 URL — 绝对服务器路径不出网(下载走专用端点)
+        "midi_url": f"/api/v1/transcription/{body.get('id')}/midi",
+    }
+    out["result"] = safe_result
+    return out
+
+
+def _load_musicir_document(job_body: dict) -> dict:
+    """读取并经 MusicIRDocument 校验/规范化的转录文档(结构不匹配显式报错)。"""
+    result = job_body.get("result") or {}
+    doc_path = Path(str(result.get("musicir_path", "")))
+    if not doc_path.is_file():
+        raise HTTPException(status_code=410, detail="musicir artifact missing on disk")
+    from musicir.models import MusicIRDocument
+
+    raw = json.loads(doc_path.read_text(encoding="utf-8"))
+    try:
+        doc = MusicIRDocument.from_dict(raw)
+    except Exception as exc:  # 结构不匹配 → 明确报错, 不静默透传
+        raise HTTPException(
+            status_code=500, detail=f"stored MusicIR failed schema validation: {exc}"
+        ) from exc
+    return doc.to_dict()
+
+
 @router.get("/transcription/{job_id}")
 def transcription_result(job_id: str) -> dict:
-    """任务状态; 成功时附带 notes 概览与 MusicIR JSON 内容。"""
+    """任务状态(公开白名单视图); 成功时附带经校验的 MusicIR 文档。"""
     body = _load_job_or_404(job_id)
+    public = _public_job_view(body)
     if body.get("status") == "succeeded":
-        result = body.get("result") or {}
-        doc_path = Path(str(result.get("musicir_path", "")))
-        if doc_path.is_file():
-            result["musicir"] = json.loads(doc_path.read_text(encoding="utf-8"))
-        body["result"] = result
-    return {"job": body}
+        public["musicir"] = _load_musicir_document(body)
+    return public
 
 
 @router.get("/transcription/{job_id}/midi")

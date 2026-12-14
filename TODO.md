@@ -36,7 +36,7 @@ acceptance criteria, verified status. Update in place; no duplicate lists.
 | 6.4 Matchmaker/Partitura 基线 | DONE(官方示例) | matchmaker 0.5.2 官方源码安装+run_examples --midi --method hmm 复现: 107帧/五档精度1.0/RTF=0.084/平滑度-9.27, 产物4份(results/); 变速/错音/停顿定制场景待做; 阻塞记录: FluidSynth 无集群二进制 |
 | 6.6 FluidSynth + GeneralUser GS | PLANNED | SoundFont 确定性 MIDI 播放(许可证已审计 LGPL) |
 | 6.5 Audiveris 图片→MusicXML | PLANNED | 独立进程适配器(AGPL, 不进程内链接) |
-| 浏览器端到端联调(SSH 转发) | PLANNED | 上传→分析→反馈;生成→作品库;要求真实浏览器操作记录 |
+| V0.5-A 转谱前端闭环 | WIP(本轮主任务) | Audio to Score 面板已接线(api.ts 客户端+适配器+面板 JSX), tsc/build 绿; Playwright chromium 安装中; 待: 集成回归+浏览器实测 |
 | ViolinSense-Expression 基线 | WIP | 合成信号三方对比 DONE(12/12);待真实演奏数据集+盲测协议 |
 | ViolinSense-Align(Matchmaker 基线) | PLANNED | 复现 matchmaker-main;因果性/跳进/暂停场景化评测 |
 | ViolinSense-Arrange 可演奏性 | PLANNED | Viterbi 指法基线 vs 贪心;GuitarSet 验证 |

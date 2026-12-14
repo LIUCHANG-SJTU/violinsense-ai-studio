@@ -20,12 +20,24 @@ def _ensure() -> None:
     config.ensure_dirs()
 
 
+def content_sha256(data: bytes) -> str:
+    """音频内容指纹 — 幂等键与内容寻址存储的稳定标识(与上传次数无关)。"""
+    import hashlib
+
+    return hashlib.sha256(data).hexdigest()
+
+
 def save_upload(data: bytes, ext: str) -> Path:
+    """内容寻址存储(P0-§三 修复): 同一音频内容 → 同一文件名(sha256 前缀),
+    使任务 payload 跨重试稳定, 幂等键冲突检查不再被随机路径破坏;
+    也天然消除重复音频文件的 inode 堆积。"""
     _ensure()
     month = datetime.now(timezone.utc).strftime("%Y%m")
-    dest = config.AUDIO_DIR / month / f"{uuid.uuid4().hex}.{ext.lstrip('.')}"
+    sha = content_sha256(data)
+    dest = config.AUDIO_DIR / month / f"{sha[:24]}.{ext.lstrip('.')}"
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_bytes(data)
+    if not dest.exists():          # 同内容已存在 → 复用(零重复 inode)
+        dest.write_bytes(data)
     return dest
 
 
