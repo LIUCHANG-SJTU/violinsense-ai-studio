@@ -206,22 +206,36 @@ def run_job(job, token: str) -> None:
           f"artifacts={attempt_dir}", flush=True)
 
 
-processed = 0
-while True:
-    job = queue.claim_next(worker_id, job_types=["transcription"], lease_seconds=LEASE_SEC)
-    if job is None:
-        time.sleep(POLL_IDLE_SEC)
-        continue
-    token = job.lease_token or ""
-    print(f"[worker] claimed {job.id} attempt_token={token[:8]}", flush=True)
-    try:
-        run_job(job, token)
-        processed += 1
-        print(f"[worker] total processed={processed}", flush=True)
-    except Exception as exc:  # noqa: BLE001 — worker 必须存活, 失败转入重试/死信
-        print(f"[worker] job {job.id} FAILED {type(exc).__name__}: {exc}", flush=True)
+def main() -> int:
+    """常驻领取循环。仅 `python transcribe_worker.py` 直跑时进入;
+    作为模块导入(单元测试)绝不启动循环 — 上一版在 import 侧 effect 中
+    跑死循环, 把 pytest 主线程卷进空轮询(faulthandler 已实证)。
+    Resident claim loop. Entered only under `python transcribe_worker.py`;
+    importing the module (unit tests) must NOT start the loop — the previous
+    import-side infinite loop trapped the pytest main thread (see faulthandler).
+    """
+    processed = 0
+    while True:
+        job = queue.claim_next(worker_id, job_types=["transcription"],
+                               lease_seconds=LEASE_SEC)
+        if job is None:
+            time.sleep(POLL_IDLE_SEC)
+            continue
+        token = job.lease_token or ""
+        print(f"[worker] claimed {job.id} attempt_token={token[:8]}", flush=True)
         try:
-            queue.fail(job.id, f"{type(exc).__name__}: {exc}", retryable=True,
-                       lease_token=token)
-        except Exception:
-            pass
+            run_job(job, token)
+            processed += 1
+            print(f"[worker] total processed={processed}", flush=True)
+        except Exception as exc:  # noqa: BLE001 — worker 必须存活, 失败转入重试/死信
+            print(f"[worker] job {job.id} FAILED {type(exc).__name__}: {exc}", flush=True)
+            try:
+                queue.fail(job.id, f"{type(exc).__name__}: {exc}", retryable=True,
+                           lease_token=token)
+            except Exception:
+                pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
