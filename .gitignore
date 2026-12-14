@@ -37,16 +37,17 @@ playwright-report/
 *.tmp
 *.temp
 
-# Backend (V0.2 / V0.3)
+# Backend (V0.2 / V0.3) — 根锚定: 裸 data/ 等模式会误伤 web/src/data 源码目录
+# Root-anchored: bare names like data/ also match web/src/data source files.
 __pycache__/
 *.pyc
 .pytest_cache/
-data/
+/data/
 logs/
 venvs/
 
 # Large weights, HPC incoming dirs, and collected small-assets archives
-incoming/
+/incoming/
 ViolinSense_Small_Assets/
 ViolinSense_Small_Assets*.zip
 *.safetensors
@@ -57,8 +58,8 @@ ViolinSense_Small_Assets*.zip
 *.sf2
 *.zip
 *.tar.gz
-models/
-weights/
+/models/
+/weights/
 .venv/
 public/assets/aistudio/
 
