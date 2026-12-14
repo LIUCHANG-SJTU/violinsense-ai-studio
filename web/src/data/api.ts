@@ -189,7 +189,9 @@ export interface MaestroRequestParams {
 }
 
 export interface MaestroResponse {
-  reply: string
+  // 后端网关对 reply 提供中英双语(Maestro.tsx 按 lang 取 .zh/.en)
+  // The gateway returns a bilingual reply; Maestro.tsx picks .zh/.en by lang.
+  reply: { en: string; zh: string }
   provider: string
   provider_used?: string
   grounded?: boolean

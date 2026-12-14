@@ -1,0 +1,47 @@
+# TODO — ViolinSense AI Studio
+
+统一任务跟踪(按 .claude/rule.md §4 维护): 优先级、已知问题、验收标准、
+已验证状态。完成一项更新一项, 不另开重复清单。
+Unified task tracking per engineering rule §4: priorities, known issues,
+acceptance criteria, verified status. Update in place; no duplicate lists.
+
+## 状态图例 / Legend
+
+`DONE`(已验证并有证据) · `WIP` · `BLOCKED`(附原因) · `PLANNED`
+
+## P0 — 交付闭环
+
+| 任务 | 状态 | 证据 / 验收标准 |
+| --- | --- | --- |
+| Git 同步与独立验收(干净 worktree) | DONE | `violinsense-v04-clean` @ d119269;24/24 单测独立复现 + py_compile |
+| external/ 18 包入库(SHA256+完整性+许可证) | DONE | `upstream.lock.json` / `assets.lock.json`;ACE-Step 许可证修正为 MIT |
+| PostgreSQL 真库验证 | DONE | 9/9 队列语义 + alembic rc=0;报告 `runs/postgres_verify_report.json` |
+| CPU 全链路集成 | DONE | 14/14;报告 `runs/integration_cpu_report.json` |
+| 前端 tsc lint + 生产构建复验 | WIP | 交付缺口修复中(数据层重建;见 docs 缺口清单);作业 web6 待跑 |
+| Qwen2.5-Omni GPU 冒烟(§5) | WIP | 作业 51350756 a100 排队;验收=加载+7 项能力真实输出 |
+| ACE-Step GPU 冒烟(§4) | WIP | 同上作业;验收=器乐/歌词/风格/seed 复现 + RTF/VRAM 记录 |
+| 交付缺口修复(Gemini V0.4) | WIP | 已修 9 项:PG 队列 idempotency/lifecycle/list_jobs、alembic env.py、pgvector 按需、license 文档、数据层删除、gitignore 误伤、a4_hz 未收字段(待) |
+
+## P1 — 联调与科研
+
+| 任务 | 状态 | 验收标准 |
+| --- | --- | --- |
+| 浏览器端到端联调(SSH 转发) | PLANNED | 上传→分析→反馈;生成→作品库;要求真实浏览器操作记录 |
+| ViolinSense-Expression 基线 | PLANNED | 对比 librosa pyin/torchcrepe;数据集+指标+消融先定义后跑 |
+| ViolinSense-Align(Matchmaker 基线) | PLANNED | 复现 matchmaker-main;因果性/跳进/暂停场景化评测 |
+| ViolinSense-Arrange 可演奏性 | PLANNED | Viterbi 指法基线 vs 贪心;GuitarSet 验证 |
+| ViolinSense-Ensemble 自适应伴奏 | PLANNED | 以 safety_pause/不确定性为验收点 |
+
+## P2 — 自研训练
+
+| 任务 | 状态 | 验收标准 |
+| --- | --- | --- |
+| Benchmark 优先(ViolinSense-Bench) | PLANNED | 真实演奏错误标注;禁止合成数据冒充泛化 |
+| 轻量模型(蒸馏/LoRA) | BLOCKED | 等 P0 GPU 冒烟 + benchmark 数据;不从零预训练大模型 |
+
+## 已知问题 / Known Issues
+
+- 计算节点系统 python=3.6:所有 python 必须走 venv(scripts 已遵循)
+- 驱动 545 只支持 CUDA≤12.3:禁用 cu126/cu128 轮子
+- docs/API_CONTRACT.md 与实现有两处路由出入(/maestro/chat vs /maestro/feedback、/scores vs /score)——以代码为准,文档待统一
+- 旧工作区 `violinsense-ai-studio-main` 保留为备份,不再开发

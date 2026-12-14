@@ -3,6 +3,11 @@
 覆盖指令要求的最小证据集: 加载、中英文对话、音频理解、乐理问答、
 结构化教学反馈、多轮、语音输出。所有声学数值由外部工具提供
 (evidence 传入), 不允许模型编造频率/音分。输出 JSON 报告 + 对话记录。
+
+Covers the mandated evidence set: loading, zh/en chat, audio understanding,
+music-theory Q&A, structured teaching feedback, multi-turn, speech output.
+All acoustic numbers must come from external tools (passed in as evidence) —
+the model must never fabricate frequencies or cents. Writes a JSON report.
 """
 from __future__ import annotations
 

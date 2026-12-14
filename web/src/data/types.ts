@@ -1,5 +1,20 @@
+// ViolinSense 数据契约 — 与 backend/app/schemas.py (V0.4) 严格对齐,
+// 并保留 V0.1 静态样本画廊所需的类型。前端浏览器本地模式与自托管后端
+// 共用同一套 Analysis 形状, 保证两条执行路径可互换。
+// Data contracts — strictly aligned with backend/app/schemas.py (V0.4),
+// plus the V0.1 sample-gallery types. Browser-local and self-hosted paths
+// share one Analysis shape so both execution surfaces stay interchangeable.
+
 export type RecordingType = 'single_note' | 'open_string' | 'scale' | 'phrase'
 export type Difficulty = 'beginner' | 'intermediate' | 'advanced' | 'error'
+
+// 能力标签(页面上的诚实交付状态标记) — Capability badges (honest delivery state).
+export type CapabilityBadge =
+  | 'implemented'
+  | 'tested'
+  | 'backend_required'
+  | 'gpu_planned'
+  | 'demo_sample'
 
 export interface Sample {
   sample_id: string
@@ -26,19 +41,19 @@ export interface SampleManifest {
 }
 
 export interface AnalysisSummary {
-  mean_f0_hz: number
-  median_f0_hz: number
-  std_f0_hz: number
-  mean_cents_error: number
-  median_cents_error: number
+  mean_f0_hz: number | null
+  median_f0_hz: number | null
+  std_f0_hz: number | null
+  mean_cents_error: number | null
+  median_cents_error: number | null
   voiced_ratio: number
   stable_frames_ratio: number
 }
 
 export interface PitchPoint {
   time: number
-  f0: number
-  cents: number
+  f0: number | null // null = unvoiced 帧 / unvoiced frame
+  cents: number | null
 }
 
 export interface AnalysisSource {
@@ -47,6 +62,32 @@ export interface AnalysisSource {
   license: string
   attribution: string
   can_show_publicly: boolean
+}
+
+// 教学结论分级(后端 Feedback.band 同名) — verdict band, mirrors backend Feedback.band.
+export type AnalysisBand = 'excellent' | 'good' | 'developing' | 'needs_work' | 'no_pitch'
+
+export interface Feedback {
+  en: string
+  zh: string
+  band: AnalysisBand
+}
+
+export interface VibratoInfo {
+  detected: boolean
+  rate_hz: number | null
+  extent_cents: number | null
+}
+
+export interface AnalysisMeta {
+  engine: string
+  n_frames: number
+  n_voiced: number
+  sample_rate: number
+  target_a4_hz: number
+  vibrato: VibratoInfo
+  /** 执行面标识: 'browser_local' 或 'server_gpu' — execution surface marker. */
+  execution_surface?: string
 }
 
 export interface Analysis {
@@ -59,8 +100,9 @@ export interface Analysis {
   duration_sec: number
   summary: AnalysisSummary
   pitch_curve: PitchPoint[]
-  feedback: { en: string; zh: string }
+  feedback: Feedback
   source: AnalysisSource
+  meta: AnalysisMeta
 }
 
 // ---- V0.4 自托管后端类型(studioStore / ModelHub / Studio 使用) ----
