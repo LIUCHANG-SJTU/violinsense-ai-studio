@@ -1,0 +1,864 @@
+{
+ "protocol": "synthetic controlled fixtures; thresholds frozen on DEV, evaluated on TEST; not a real-performance claim",
+ "seed": 42,
+ "rows": [
+  {
+   "fixture": "dev_single",
+   "group": "DEV",
+   "pipeline": "A_raw",
+   "gt": [
+    69
+   ],
+   "est": [
+    69,
+    97
+   ],
+   "n_raw": 2,
+   "n_kept": 2,
+   "inference_sec": 7.11,
+   "p@0.05": 0.5,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.667,
+   "p@0.1": 0.5,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.667
+  },
+  {
+   "fixture": "dev_single",
+   "group": "DEV",
+   "pipeline": "B_conf_threshold",
+   "gt": [
+    69
+   ],
+   "est": [
+    69,
+    97
+   ],
+   "n_raw": 2,
+   "n_kept": 2,
+   "inference_sec": 7.11,
+   "p@0.05": 0.5,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.667,
+   "p@0.1": 0.5,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.667
+  },
+  {
+   "fixture": "dev_single",
+   "group": "DEV",
+   "pipeline": "C_naive_harmonic",
+   "gt": [
+    69
+   ],
+   "est": [
+    69,
+    97
+   ],
+   "n_raw": 2,
+   "n_kept": 2,
+   "inference_sec": 7.11,
+   "p@0.05": 0.5,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.667,
+   "p@0.1": 0.5,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.667
+  },
+  {
+   "fixture": "dev_single",
+   "group": "DEV",
+   "pipeline": "D_structured",
+   "gt": [
+    69
+   ],
+   "est": [
+    69,
+    97
+   ],
+   "n_raw": 2,
+   "n_kept": 2,
+   "inference_sec": 7.11,
+   "p@0.05": 0.5,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.667,
+   "p@0.1": 0.5,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.667
+  },
+  {
+   "fixture": "dev_triad",
+   "group": "DEV",
+   "pipeline": "A_raw",
+   "gt": [
+    60,
+    64,
+    67
+   ],
+   "est": [
+    60,
+    64,
+    67,
+    79,
+    79
+   ],
+   "n_raw": 5,
+   "n_kept": 5,
+   "inference_sec": 0.4,
+   "p@0.05": 0.6,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.75,
+   "p@0.1": 0.6,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.75
+  },
+  {
+   "fixture": "dev_triad",
+   "group": "DEV",
+   "pipeline": "B_conf_threshold",
+   "gt": [
+    60,
+    64,
+    67
+   ],
+   "est": [
+    60,
+    64,
+    67,
+    79,
+    79
+   ],
+   "n_raw": 5,
+   "n_kept": 5,
+   "inference_sec": 0.4,
+   "p@0.05": 0.6,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.75,
+   "p@0.1": 0.6,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.75
+  },
+  {
+   "fixture": "dev_triad",
+   "group": "DEV",
+   "pipeline": "C_naive_harmonic",
+   "gt": [
+    60,
+    64,
+    67
+   ],
+   "est": [
+    60,
+    64,
+    67,
+    79,
+    79
+   ],
+   "n_raw": 5,
+   "n_kept": 5,
+   "inference_sec": 0.4,
+   "p@0.05": 0.6,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.75,
+   "p@0.1": 0.6,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.75
+  },
+  {
+   "fixture": "dev_triad",
+   "group": "DEV",
+   "pipeline": "D_structured",
+   "gt": [
+    60,
+    64,
+    67
+   ],
+   "est": [
+    60,
+    64,
+    67,
+    79,
+    79
+   ],
+   "n_raw": 5,
+   "n_kept": 5,
+   "inference_sec": 0.4,
+   "p@0.05": 0.6,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.75,
+   "p@0.1": 0.6,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.75
+  },
+  {
+   "fixture": "dev_tetrad",
+   "group": "DEV",
+   "pipeline": "A_raw",
+   "gt": [
+    60,
+    64,
+    67,
+    72
+   ],
+   "est": [
+    60,
+    64,
+    67,
+    72,
+    84,
+    91
+   ],
+   "n_raw": 6,
+   "n_kept": 6,
+   "inference_sec": 0.6,
+   "p@0.05": 0.667,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.8,
+   "p@0.1": 0.667,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.8
+  },
+  {
+   "fixture": "dev_tetrad",
+   "group": "DEV",
+   "pipeline": "B_conf_threshold",
+   "gt": [
+    60,
+    64,
+    67,
+    72
+   ],
+   "est": [
+    60,
+    64,
+    67,
+    72,
+    84,
+    91
+   ],
+   "n_raw": 6,
+   "n_kept": 6,
+   "inference_sec": 0.6,
+   "p@0.05": 0.667,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.8,
+   "p@0.1": 0.667,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.8
+  },
+  {
+   "fixture": "dev_tetrad",
+   "group": "DEV",
+   "pipeline": "C_naive_harmonic",
+   "gt": [
+    60,
+    64,
+    67,
+    72
+   ],
+   "est": [
+    64,
+    84,
+    91
+   ],
+   "n_raw": 6,
+   "n_kept": 3,
+   "inference_sec": 0.6,
+   "p@0.05": 0.333,
+   "r@0.05": 0.25,
+   "f1@0.05": 0.286,
+   "p@0.1": 0.333,
+   "r@0.1": 0.25,
+   "f1@0.1": 0.286
+  },
+  {
+   "fixture": "dev_tetrad",
+   "group": "DEV",
+   "pipeline": "D_structured",
+   "gt": [
+    60,
+    64,
+    67,
+    72
+   ],
+   "est": [
+    60,
+    64,
+    67,
+    72,
+    84,
+    91
+   ],
+   "n_raw": 6,
+   "n_kept": 6,
+   "inference_sec": 0.6,
+   "p@0.05": 0.667,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.8,
+   "p@0.1": 0.667,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.8
+  },
+  {
+   "fixture": "test_octave_chord",
+   "group": "TEST",
+   "pipeline": "A_raw",
+   "gt": [
+    60,
+    72
+   ],
+   "est": [
+    60,
+    72,
+    84,
+    88
+   ],
+   "n_raw": 4,
+   "n_kept": 4,
+   "inference_sec": 1.09,
+   "p@0.05": 0.5,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.667,
+   "p@0.1": 0.5,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.667
+  },
+  {
+   "fixture": "test_octave_chord",
+   "group": "TEST",
+   "pipeline": "B_conf_threshold",
+   "gt": [
+    60,
+    72
+   ],
+   "est": [
+    60,
+    72,
+    84,
+    88
+   ],
+   "n_raw": 4,
+   "n_kept": 4,
+   "inference_sec": 1.09,
+   "p@0.05": 0.5,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.667,
+   "p@0.1": 0.5,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.667
+  },
+  {
+   "fixture": "test_octave_chord",
+   "group": "TEST",
+   "pipeline": "C_naive_harmonic",
+   "gt": [
+    60,
+    72
+   ],
+   "est": [
+    72,
+    84,
+    88
+   ],
+   "n_raw": 4,
+   "n_kept": 3,
+   "inference_sec": 1.09,
+   "p@0.05": 0.333,
+   "r@0.05": 0.5,
+   "f1@0.05": 0.4,
+   "p@0.1": 0.333,
+   "r@0.1": 0.5,
+   "f1@0.1": 0.4
+  },
+  {
+   "fixture": "test_octave_chord",
+   "group": "TEST",
+   "pipeline": "D_structured",
+   "gt": [
+    60,
+    72
+   ],
+   "est": [
+    60,
+    72,
+    84,
+    88
+   ],
+   "n_raw": 4,
+   "n_kept": 4,
+   "inference_sec": 1.09,
+   "p@0.05": 0.5,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.667,
+   "p@0.1": 0.5,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.667
+  },
+  {
+   "fixture": "test_dyad",
+   "group": "TEST",
+   "pipeline": "A_raw",
+   "gt": [
+    60,
+    67
+   ],
+   "est": [
+    60,
+    67,
+    79
+   ],
+   "n_raw": 3,
+   "n_kept": 3,
+   "inference_sec": 0.6,
+   "p@0.05": 0.667,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.8,
+   "p@0.1": 0.667,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.8
+  },
+  {
+   "fixture": "test_dyad",
+   "group": "TEST",
+   "pipeline": "B_conf_threshold",
+   "gt": [
+    60,
+    67
+   ],
+   "est": [
+    60,
+    67,
+    79
+   ],
+   "n_raw": 3,
+   "n_kept": 3,
+   "inference_sec": 0.6,
+   "p@0.05": 0.667,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.8,
+   "p@0.1": 0.667,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.8
+  },
+  {
+   "fixture": "test_dyad",
+   "group": "TEST",
+   "pipeline": "C_naive_harmonic",
+   "gt": [
+    60,
+    67
+   ],
+   "est": [
+    60,
+    67,
+    79
+   ],
+   "n_raw": 3,
+   "n_kept": 3,
+   "inference_sec": 0.6,
+   "p@0.05": 0.667,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.8,
+   "p@0.1": 0.667,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.8
+  },
+  {
+   "fixture": "test_dyad",
+   "group": "TEST",
+   "pipeline": "D_structured",
+   "gt": [
+    60,
+    67
+   ],
+   "est": [
+    60,
+    67,
+    79
+   ],
+   "n_raw": 3,
+   "n_kept": 3,
+   "inference_sec": 0.6,
+   "p@0.05": 0.667,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.8,
+   "p@0.1": 0.667,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.8
+  },
+  {
+   "fixture": "test_arpeggio",
+   "group": "TEST",
+   "pipeline": "A_raw",
+   "gt": [
+    60,
+    64,
+    67,
+    72
+   ],
+   "est": [
+    60,
+    64,
+    67,
+    72,
+    76,
+    79,
+    88,
+    92,
+    100
+   ],
+   "n_raw": 9,
+   "n_kept": 9,
+   "inference_sec": 0.92,
+   "p@0.05": 0.111,
+   "r@0.05": 0.25,
+   "f1@0.05": 0.154,
+   "p@0.1": 0.111,
+   "r@0.1": 0.25,
+   "f1@0.1": 0.154
+  },
+  {
+   "fixture": "test_arpeggio",
+   "group": "TEST",
+   "pipeline": "B_conf_threshold",
+   "gt": [
+    60,
+    64,
+    67,
+    72
+   ],
+   "est": [
+    60,
+    64,
+    67,
+    72,
+    76,
+    79,
+    88,
+    100
+   ],
+   "n_raw": 9,
+   "n_kept": 8,
+   "inference_sec": 0.92,
+   "p@0.05": 0.125,
+   "r@0.05": 0.25,
+   "f1@0.05": 0.167,
+   "p@0.1": 0.125,
+   "r@0.1": 0.25,
+   "f1@0.1": 0.167
+  },
+  {
+   "fixture": "test_arpeggio",
+   "group": "TEST",
+   "pipeline": "C_naive_harmonic",
+   "gt": [
+    60,
+    64,
+    67,
+    72
+   ],
+   "est": [
+    60,
+    64,
+    67,
+    72,
+    76,
+    79,
+    88,
+    92,
+    100
+   ],
+   "n_raw": 9,
+   "n_kept": 9,
+   "inference_sec": 0.92,
+   "p@0.05": 0.111,
+   "r@0.05": 0.25,
+   "f1@0.05": 0.154,
+   "p@0.1": 0.111,
+   "r@0.1": 0.25,
+   "f1@0.1": 0.154
+  },
+  {
+   "fixture": "test_arpeggio",
+   "group": "TEST",
+   "pipeline": "D_structured",
+   "gt": [
+    60,
+    64,
+    67,
+    72
+   ],
+   "est": [
+    60,
+    64,
+    67,
+    72,
+    76,
+    79,
+    88,
+    92,
+    100
+   ],
+   "n_raw": 9,
+   "n_kept": 9,
+   "inference_sec": 0.92,
+   "p@0.05": 0.111,
+   "r@0.05": 0.25,
+   "f1@0.05": 0.154,
+   "p@0.1": 0.111,
+   "r@0.1": 0.25,
+   "f1@0.1": 0.154
+  },
+  {
+   "fixture": "test_noisy_triad",
+   "group": "TEST",
+   "pipeline": "A_raw",
+   "gt": [
+    60,
+    64,
+    67
+   ],
+   "est": [
+    48,
+    48,
+    60,
+    64,
+    67
+   ],
+   "n_raw": 5,
+   "n_kept": 5,
+   "inference_sec": 0.61,
+   "p@0.05": 0.6,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.75,
+   "p@0.1": 0.6,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.75
+  },
+  {
+   "fixture": "test_noisy_triad",
+   "group": "TEST",
+   "pipeline": "B_conf_threshold",
+   "gt": [
+    60,
+    64,
+    67
+   ],
+   "est": [
+    48,
+    48,
+    60,
+    64,
+    67
+   ],
+   "n_raw": 5,
+   "n_kept": 5,
+   "inference_sec": 0.61,
+   "p@0.05": 0.6,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.75,
+   "p@0.1": 0.6,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.75
+  },
+  {
+   "fixture": "test_noisy_triad",
+   "group": "TEST",
+   "pipeline": "C_naive_harmonic",
+   "gt": [
+    60,
+    64,
+    67
+   ],
+   "est": [
+    60,
+    64,
+    67
+   ],
+   "n_raw": 5,
+   "n_kept": 3,
+   "inference_sec": 0.61,
+   "p@0.05": 1.0,
+   "r@0.05": 1.0,
+   "f1@0.05": 1.0,
+   "p@0.1": 1.0,
+   "r@0.1": 1.0,
+   "f1@0.1": 1.0
+  },
+  {
+   "fixture": "test_noisy_triad",
+   "group": "TEST",
+   "pipeline": "D_structured",
+   "gt": [
+    60,
+    64,
+    67
+   ],
+   "est": [
+    48,
+    60,
+    64,
+    67
+   ],
+   "n_raw": 5,
+   "n_kept": 4,
+   "inference_sec": 0.61,
+   "p@0.05": 0.75,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.857,
+   "p@0.1": 0.75,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.857
+  },
+  {
+   "fixture": "test_rich_timbre",
+   "group": "TEST",
+   "pipeline": "A_raw",
+   "gt": [
+    60,
+    64,
+    67
+   ],
+   "est": [
+    60,
+    64,
+    67,
+    84,
+    91,
+    91
+   ],
+   "n_raw": 6,
+   "n_kept": 6,
+   "inference_sec": 0.61,
+   "p@0.05": 0.5,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.667,
+   "p@0.1": 0.5,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.667
+  },
+  {
+   "fixture": "test_rich_timbre",
+   "group": "TEST",
+   "pipeline": "B_conf_threshold",
+   "gt": [
+    60,
+    64,
+    67
+   ],
+   "est": [
+    60,
+    64,
+    67,
+    84,
+    91,
+    91
+   ],
+   "n_raw": 6,
+   "n_kept": 6,
+   "inference_sec": 0.61,
+   "p@0.05": 0.5,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.667,
+   "p@0.1": 0.5,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.667
+  },
+  {
+   "fixture": "test_rich_timbre",
+   "group": "TEST",
+   "pipeline": "C_naive_harmonic",
+   "gt": [
+    60,
+    64,
+    67
+   ],
+   "est": [
+    60,
+    64,
+    67,
+    84,
+    91,
+    91
+   ],
+   "n_raw": 6,
+   "n_kept": 6,
+   "inference_sec": 0.61,
+   "p@0.05": 0.5,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.667,
+   "p@0.1": 0.5,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.667
+  },
+  {
+   "fixture": "test_rich_timbre",
+   "group": "TEST",
+   "pipeline": "D_structured",
+   "gt": [
+    60,
+    64,
+    67
+   ],
+   "est": [
+    60,
+    64,
+    67,
+    84,
+    91,
+    91
+   ],
+   "n_raw": 6,
+   "n_kept": 6,
+   "inference_sec": 0.61,
+   "p@0.05": 0.5,
+   "r@0.05": 1.0,
+   "f1@0.05": 0.667,
+   "p@0.1": 0.5,
+   "r@0.1": 1.0,
+   "f1@0.1": 0.667
+  }
+ ],
+ "summary": {
+  "DEV_A_raw": {
+   "mean_f1@0.05": 0.739,
+   "mean_p@0.05": 0.589,
+   "mean_r@0.05": 1.0
+  },
+  "DEV_B_conf_threshold": {
+   "mean_f1@0.05": 0.739,
+   "mean_p@0.05": 0.589,
+   "mean_r@0.05": 1.0
+  },
+  "DEV_C_naive_harmonic": {
+   "mean_f1@0.05": 0.568,
+   "mean_p@0.05": 0.478,
+   "mean_r@0.05": 0.75
+  },
+  "DEV_D_structured": {
+   "mean_f1@0.05": 0.739,
+   "mean_p@0.05": 0.589,
+   "mean_r@0.05": 1.0
+  },
+  "TEST_A_raw": {
+   "mean_f1@0.05": 0.608,
+   "mean_p@0.05": 0.476,
+   "mean_r@0.05": 0.85
+  },
+  "TEST_B_conf_threshold": {
+   "mean_f1@0.05": 0.61,
+   "mean_p@0.05": 0.478,
+   "mean_r@0.05": 0.85
+  },
+  "TEST_C_naive_harmonic": {
+   "mean_f1@0.05": 0.604,
+   "mean_p@0.05": 0.522,
+   "mean_r@0.05": 0.75
+  },
+  "TEST_D_structured": {
+   "mean_f1@0.05": 0.629,
+   "mean_p@0.05": 0.506,
+   "mean_r@0.05": 0.85
+  }
+ }
+}
