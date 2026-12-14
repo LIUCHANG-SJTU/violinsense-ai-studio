@@ -62,9 +62,35 @@ echo "== launch resident transcription worker =="
 WXPID=$!
 
 sleep 3
+echo "== synth test audio (self-contained, no dependency on runs/) =="
+mkdir -p runs/basic_pitch_adapter
+"$PY" - << 'SYNTH'
+import numpy as np
+import soundfile as sf
+
+sr = 22050
+
+def note(m, d, amp=0.15):
+    t = np.arange(int(sr * d)) / sr
+    f = 440.0 * 2 ** ((m - 69) / 12)
+    y = sum(amp / k * np.sin(2 * np.pi * k * f * t) for k in range(1, 7))
+    env = np.minimum(1, t / 0.01) * np.exp(-1.1 * t)
+    return (y * env).astype(np.float32)
+
+def chord(pitches, d):
+    return sum(note(p, d) for p in pitches)
+
+sf.write("runs/basic_pitch_adapter/cmaj_chord.wav", chord([60, 64, 67], 1.5), sr)
+sf.write("runs/basic_pitch_adapter/a4_solo.wav", note(69, 1.5), sr)
+print("SYNTH_OK")
+SYNTH
+CHORD_WAV="runs/basic_pitch_adapter/cmaj_chord.wav"
+SOLO_WAV="runs/basic_pitch_adapter/a4_solo.wav"
+[ -s "$CHORD_WAV" ] && [ -s "$SOLO_WAV" ] || { echo "SYNTH_FAILED"; exit 2; }
+
 echo "== POST /transcribe ×2 (chord + solo; 验证模型仅加载一次连续处理) =="
-CHORD_WAV="$HOME/violinsense/violinsense-v04-clean/runs/basic_pitch_adapter/cmaj_chord.wav"
-SOLO_WAV="$HOME/violinsense/violinsense-v04-clean/runs/basic_pitch_adapter/a4_solo.wav"
+RESP=$(curl -sf -X POST http://127.0.0.1:8021/api/v1/transcribe \
+  -F "file=@$CHORD_WAV" -F "instrument=piano" -F "idempotency_key=txi-chord")
 RESP=$(curl -sf -X POST http://127.0.0.1:8021/api/v1/transcribe \
   -F "file=@$CHORD_WAV" -F "instrument=piano" -F "idempotency_key=txi-chord")
 echo "$RESP" | head -c 220; echo ""
