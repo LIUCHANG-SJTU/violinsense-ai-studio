@@ -104,7 +104,9 @@ export function Studio() {
   }, [tracks, filter, search])
 
   const aceStepReady = Boolean(
-    backendModels?.providers?.some((p) => p.id.includes('ace') && p.status === 'ready'),
+    backendModels?.providers?.some(
+      (p: { id: string; status: string }) => p.id.includes('ace') && p.status === 'ready',
+    ),
   )
   const videoMime = useMemo(() => getSupportedVideoMime(), [])
 
