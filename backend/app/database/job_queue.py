@@ -308,6 +308,94 @@ class PostgresJobQueue:
             conn.commit()
         return self._row_to_record(row) if row else None
 
+    # 补齐与 InMemoryJobQueue 及 API 契约对齐的其余生命周期方法:
+    # 心跳续租 / 完成 / 失败重试→死信 / 取消。
+    # Fill the remaining lifecycle methods to match InMemoryJobQueue semantics
+    # and the API contract (heartbeat, complete, fail->retry/dead_letter, cancel).
+
+    _RETURNING_COLS = (
+        "id, job_type, status, priority, payload_json, result_json, "
+        "error_message, worker_id, attempts, max_attempts, "
+        "lease_expires_at, heartbeat_at, created_at, updated_at"
+    )
+
+    def heartbeat(self, job_id: str, worker_id: str, lease_seconds: int = 120) -> bool:
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    UPDATE inference_jobs
+                    SET heartbeat_at = NOW(),
+                        lease_expires_at = NOW() + (%s || ' seconds')::interval,
+                        updated_at = NOW()
+                    WHERE id = %s AND worker_id = %s AND status = 'running'
+                    """,
+                    (str(int(lease_seconds)), uuid.UUID(job_id), worker_id),
+                )
+                updated = cur.rowcount > 0
+            conn.commit()
+        return updated
+
+    def complete(self, job_id: str, result: dict[str, Any]) -> Optional[JobRecord]:
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    f"""
+                    UPDATE inference_jobs
+                    SET status = 'succeeded', result_json = %s::jsonb,
+                        error_message = NULL, lease_expires_at = NULL, updated_at = NOW()
+                    WHERE id = %s AND status IN ('queued', 'running')
+                    RETURNING {self._RETURNING_COLS}
+                    """,
+                    (json.dumps(result), uuid.UUID(job_id)),
+                )
+                row = cur.fetchone()
+            conn.commit()
+        return self._row_to_record(row) if row else None
+
+    def fail(self, job_id: str, error_message: str, *, retryable: bool = True) -> Optional[JobRecord]:
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                # 与内存实现一致: 可重试且未达上限 → 重新排队; 否则进入死信/失败。
+                # Mirror the in-memory policy: requeue while retryable attempts
+                # remain, otherwise dead-letter (retryable) or failed.
+                cur.execute(
+                    f"""
+                    UPDATE inference_jobs
+                    SET status = CASE
+                            WHEN %s AND attempts < max_attempts THEN 'queued'
+                            WHEN %s THEN 'dead_letter'
+                            ELSE 'failed'
+                        END,
+                        error_message = %s,
+                        worker_id = NULL,
+                        lease_expires_at = NULL,
+                        updated_at = NOW()
+                    WHERE id = %s AND status IN ('queued', 'running')
+                    RETURNING {self._RETURNING_COLS}
+                    """,
+                    (retryable, retryable, error_message, uuid.UUID(job_id)),
+                )
+                row = cur.fetchone()
+            conn.commit()
+        return self._row_to_record(row) if row else None
+
+    def cancel(self, job_id: str) -> Optional[JobRecord]:
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    f"""
+                    UPDATE inference_jobs
+                    SET status = 'cancelled', lease_expires_at = NULL, updated_at = NOW()
+                    WHERE id = %s AND status IN ('queued', 'running')
+                    RETURNING {self._RETURNING_COLS}
+                    """,
+                    (uuid.UUID(job_id),),
+                )
+                row = cur.fetchone()
+            conn.commit()
+        return self._row_to_record(row) if row else None
+
     @staticmethod
     def _row_to_record(row: Any) -> JobRecord:
         def _iso(v: Any) -> Optional[str]:
