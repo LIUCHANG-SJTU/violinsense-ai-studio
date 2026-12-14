@@ -33,11 +33,36 @@ class NoteCandidate:
 
 
 def with_stable_ids(events: list[NoteCandidate]) -> list[NoteCandidate]:
-    """为事件分配稳定 ID(按输入顺序); 返回新列表, 不原地修改。"""
-    out = []
+    """ID 规范化(V1.2.2 修复): 保留调用方提供的合法唯一 ID; 缺失 ID 用
+    内容哈希确定性生成(排列无关); 重复 ID 显式报错 — 静默重编号会破坏
+    排列不变性(同 confidence 去重 tie-break 依赖稳定身份)。
+
+    ID normalization (V1.2.2): keep caller-provided unique IDs; missing IDs
+    get deterministic content-hash IDs (permutation-independent); duplicate
+    IDs raise — silent renumbering broke permutation invariance.
+    """
+    import hashlib
+
+    seen: set[str] = set()
+    occurrence_counts: dict[str, int] = {}
+    out: list[NoteCandidate] = []
     for i, e in enumerate(events):
-        out.append(NoteCandidate(e.pitch, e.onset, e.offset, e.confidence,
-                                 f"c{i:04d}"))
+        nid = e.note_id
+        if not nid:
+            # 内容哈希(排列无关); 完全相同的重复事件按出现序消歧 —
+            # 可互换事件无论哪个获得 .k 后缀, 音乐语义输出恒等
+            content = f"{e.pitch}|{e.onset}|{e.offset}|{e.confidence}"
+            base = "c" + hashlib.sha1(content.encode()).hexdigest()[:12]
+            occ = occurrence_counts.get(base, 0)
+            occurrence_counts[base] = occ + 1
+            nid = base if occ == 0 else f"{base}.{occ}"
+        elif nid in seen:
+            raise ValueError(
+                f"duplicate caller-provided event id {nid!r} at index {i}; "
+                "caller must provide unique ids or leave them empty"
+            )
+        seen.add(nid)
+        out.append(NoteCandidate(e.pitch, e.onset, e.offset, e.confidence, nid))
     return out
 
 
@@ -124,7 +149,8 @@ def _dedup_duplicates(
         if len(group) == 1:
             kept_ids.add(group[0].note_id)
             continue
-        ordered = sorted(group, key=lambda x: (-x.confidence, x.note_id))
+        # tie-break 用时间语义: 置信度降序 → 起音升序 → 止音升序(排列无关)
+        ordered = sorted(group, key=lambda x: (-x.confidence, x.onset, x.offset, x.note_id))
         survivors: list[NoteCandidate] = []
         for cand in ordered:
             dup_of = None
@@ -153,21 +179,26 @@ def _dedup_duplicates(
 def _build_relation_graph(
     events: list[NoteCandidate], params: OptimizerParams
 ) -> dict[str, list[dict]]:
-    """完整候选关系图: 每对(n²/2)判定一次, 按 note_id 对排序保证确定性。"""
-    graph: dict[str, list[dict]] = {}
-    ordered = sorted(events, key=lambda e: (e.pitch, e.note_id))
-    for i, cand in enumerate(ordered):
-        for other in ordered[i + 1:]:
-            rel = _relation_between(cand, other, params)
-            if rel is None:
-                continue
-            rel = dict(rel)
-            rel["cand_id"] = cand.note_id
-            graph.setdefault(cand.note_id, []).append(rel)
-            rev = dict(rel)
-            rev["cand_id"] = other.note_id
-            # 反向视角: same relation from the other endpoint
-            graph.setdefault(other.note_id, []).append(rev)
+    """完整候选关系图(V1.2.2 修复): 每对候选独立计算两个方向 —
+    (cand=a, other=b) 与 (cand=b, other=a), 不共享任何字段浅拷贝。
+    重叠比例与起音条件具有方向性, 反向边必须独立求值;
+    禁止自环(cand 与自身关联)。
+
+    Both directions are evaluated independently per pair — overlap ratio
+    and onset conditions are directional, so the reverse edge is computed
+    from scratch, never shallow-copied. Self-loops are impossible by
+    construction (i+1 ordering guarantees a != b)."""
+    graph: dict[str, list[dict]] = {e.note_id: [] for e in events}
+    ordered = sorted(events, key=lambda e: (e.note_id, e.pitch))  # 确定性配对顺序
+    for i, a in enumerate(ordered):
+        for b in ordered[i + 1:]:
+            for cand, other in ((a, b), (b, a)):
+                rel = _relation_between(cand, other, params)
+                if rel is None:
+                    continue
+                rel = dict(rel)
+                rel["cand_id"] = cand.note_id
+                graph[cand.note_id].append(rel)
     return graph
 
 
@@ -183,91 +214,6 @@ def _strongest_relation(
         key=lambda r: (-r["overlap_ratio"], abs(r["k"]),
                        r["other_pitch"], r["other_id"]),
     )[0]
-
-
-def _dedup_duplicates(
-    events: list[NoteCandidate], params: OptimizerParams
-) -> tuple[list[NoteCandidate], dict[str, NoteDecision]]:
-    """同音重复事件去重: 同 pitch + 区间重叠 ≥ 较短者 dedup 比例 + 起音间隔
-    < dedup_onset_gap_sec → 重复; 保留强度代理较高者。**被去重事件也有
-    完整决策记录**(P0 评审 §二.2)。"""
-    decisions: dict[str, NoteDecision] = {}
-    by_pitch: dict[int, list[NoteCandidate]] = {}
-    for e in events:
-        by_pitch.setdefault(e.pitch, []).append(e)
-    kept_ids: set[str] = set()
-    n_dupes = 0
-    for pitch, group in by_pitch.items():
-        if len(group) == 1:
-            kept_ids.add(group[0].note_id)
-            continue
-        ordered = sorted(group, key=lambda x: (-x.confidence, x.note_id))
-        survivors: list[NoteCandidate] = []
-        for cand in ordered:
-            dup_of = None
-            for s in survivors:
-                ov = _overlap_len(cand.onset, cand.offset, s.onset, s.offset)
-                shorter = min(cand.duration, s.duration)
-                if (shorter > 0
-                        and ov / max(shorter, 1e-6) >= params.dedup_overlap_ratio
-                        and abs(cand.onset - s.onset) < params.dedup_onset_gap_sec):
-                    dup_of = s
-                    break
-            if dup_of is None:
-                survivors.append(cand)
-                kept_ids.add(cand.note_id)
-            else:
-                n_dupes += 1
-                decisions[cand.note_id] = NoteDecision(
-                    cand.note_id, cand.pitch, cand.onset, cand.offset, False,
-                    f"duplicate of {dup_of.note_id} (same pitch, overlapping onset)",
-                    {"kept_confidence": dup_of.confidence,
-                     "dropped_confidence": cand.confidence})
-    kept = [e for e in events if e.note_id in kept_ids]
-    return kept, decisions
-
-
-def _build_relation_graph(
-    events: list[NoteCandidate], params: OptimizerParams
-) -> dict[str, list[dict]]:
-    """完整候选关系图: 每对(n²/2)判定一次, 按 note_id 对排序保证确定性。"""
-    graph: dict[str, list[dict]] = {}
-    ordered = sorted(events, key=lambda e: (e.pitch, e.note_id))
-    for i, cand in enumerate(ordered):
-        for other in ordered[i + 1:]:
-            rel = _relation_between(cand, other, params)
-            if rel is None:
-                continue
-            rel = dict(rel)
-            rel["cand_id"] = cand.note_id
-            graph.setdefault(cand.note_id, []).append(rel)
-            rev = dict(rel)
-            rev["cand_id"] = other.note_id
-            # 反向视角: same relation from the other endpoint
-            graph.setdefault(other.note_id, []).append(rev)
-    return graph
-
-
-def _strongest_relation(
-    relations: list[dict], params: OptimizerParams
-) -> dict | None:
-    """确定性聚合: 按 (overlap_ratio 降序, |k| 升序, other_pitch 升序,
-    other_id 升序) 排序取最强 — 与输入排列无关(评审 §二.1 修复)。"""
-    if not relations:
-        return None
-    return sorted(
-        relations,
-        key=lambda r: (-r["overlap_ratio"], abs(r["k"]),
-                       r["other_pitch"], r["other_id"]),
-    )[0]
-
-
-def _independence_evidence(
-    cand: NoteCandidate, rel: dict, params: OptimizerParams
-) -> dict:
-    """独立性三证据 — 每项达标都指向'该候选拥有自己的一生'。"""
-    other = rel  # rel 携带 other_pitch; 时值/振幅需要完整对象 — 由调用方注入
-    raise NotImplementedError
 
 
 def structured_optimize(
