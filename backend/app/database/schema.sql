@@ -4,7 +4,18 @@
 -- training/evaluation provenance, and upstream license audit records.
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
-CREATE EXTENSION IF NOT EXISTS "vector";
+-- pgvector 按需启用: 部分自托管环境未安装该扩展, 缺失时 music_embeddings
+-- 降级为 JSONB 存储向量(功能受限但不阻断整库初始化)。见下方 DO 块。
+-- pgvector is enabled on demand; without it the embeddings table degrades
+-- to JSONB storage so the core schema still applies cleanly.
+DO $$
+BEGIN
+    CREATE EXTENSION IF NOT EXISTS "vector";
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE NOTICE 'pgvector unavailable; music_embeddings falls back to JSONB storage';
+END
+$$;
 
 -- 1. Users & Roles (Local-first, privacy-by-default for minors)
 CREATE TABLE IF NOT EXISTS users (
@@ -157,16 +168,32 @@ CREATE TABLE IF NOT EXISTS exam_attempts (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 7. Semantic Music Embeddings (pgvector)
-CREATE TABLE IF NOT EXISTS music_embeddings (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    entity_type TEXT NOT NULL CHECK (entity_type IN ('score', 'score_segment', 'session', 'drill')),
-    entity_id UUID NOT NULL,
-    model_name TEXT NOT NULL,
-    embedding vector(384) NOT NULL,
-    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+-- 7. Semantic Music Embeddings (pgvector; JSONB fallback without the extension)
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector') THEN
+        CREATE TABLE IF NOT EXISTS music_embeddings (
+            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+            entity_type TEXT NOT NULL CHECK (entity_type IN ('score', 'score_segment', 'session', 'drill')),
+            entity_id UUID NOT NULL,
+            model_name TEXT NOT NULL,
+            embedding vector(384) NOT NULL,
+            metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+    ELSE
+        CREATE TABLE IF NOT EXISTS music_embeddings (
+            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+            entity_type TEXT NOT NULL CHECK (entity_type IN ('score', 'score_segment', 'session', 'drill')),
+            entity_id UUID NOT NULL,
+            model_name TEXT NOT NULL,
+            embedding JSONB NOT NULL,  -- degraded storage: array of floats; add pgvector to enable ANN search
+            metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+    END IF;
+END
+$$;
 CREATE INDEX IF NOT EXISTS idx_music_embeddings_entity ON music_embeddings (entity_type, entity_id);
 
 -- 8. Model Registry & Persistent SKIP LOCKED Inference Job Queue
@@ -193,12 +220,18 @@ CREATE TABLE IF NOT EXISTS inference_jobs (
     worker_id TEXT,
     attempts INT NOT NULL DEFAULT 0,
     max_attempts INT NOT NULL DEFAULT 3,
+    idempotency_key TEXT,
     lease_expires_at TIMESTAMPTZ,
     heartbeat_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_inference_jobs_claim ON inference_jobs (status, priority, created_at);
+-- 幂等键: 同键且未完结的任务唯一, 重复提交返回既有任务而非重复消耗 GPU
+-- Idempotency: one non-terminal job per key; duplicate submits reuse it.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_inference_jobs_idempotency_active
+    ON inference_jobs (idempotency_key)
+    WHERE idempotency_key IS NOT NULL AND status IN ('queued', 'running');
 
 -- 9. Research Provenance: Training, Evaluation & Upstream Asset Audit
 CREATE TABLE IF NOT EXISTS training_runs (

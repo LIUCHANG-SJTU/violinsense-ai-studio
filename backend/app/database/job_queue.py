@@ -236,19 +236,41 @@ class PostgresJobQueue:
         *,
         priority: int = 100,
         max_attempts: int = 3,
+        idempotency_key: Optional[str] = None,
     ) -> JobRecord:
         job_id = str(uuid.uuid4())
         with self._connect() as conn:
             with conn.cursor() as cur:
+                # 幂等去重: 同键存在未完结任务时直接返回既有任务(与内存实现和
+                # API 契约 docs/API_CONTRACT.md §4 对齐), 不重复消耗 GPU。
+                # Idempotency: return the existing non-terminal job for the same
+                # key instead of enqueueing duplicate GPU work.
+                if idempotency_key:
+                    cur.execute(
+                        """
+                        SELECT id, job_type, status, priority, payload_json, result_json,
+                              error_message, worker_id, attempts, max_attempts,
+                              lease_expires_at, heartbeat_at, created_at, updated_at
+                        FROM inference_jobs
+                        WHERE idempotency_key = %s AND status IN ('queued', 'running')
+                        ORDER BY created_at DESC
+                        LIMIT 1
+                        """,
+                        (idempotency_key,),
+                    )
+                    row = cur.fetchone()
+                    if row is not None:
+                        conn.commit()
+                        return self._row_to_record(row)
                 cur.execute(
                     """
-                    INSERT INTO inference_jobs (id, job_type, priority, payload_json, max_attempts)
-                    VALUES (%s, %s, %s, %s::jsonb, %s)
+                    INSERT INTO inference_jobs (id, job_type, priority, payload_json, max_attempts, idempotency_key)
+                    VALUES (%s, %s, %s, %s::jsonb, %s, %s)
                     RETURNING id, job_type, status, priority, payload_json, result_json,
                               error_message, worker_id, attempts, max_attempts,
                               lease_expires_at, heartbeat_at, created_at, updated_at
                     """,
-                    (job_id, job_type, priority, json.dumps(payload), max_attempts),
+                    (job_id, job_type, priority, json.dumps(payload), max_attempts, idempotency_key),
                 )
                 row = cur.fetchone()
             conn.commit()
