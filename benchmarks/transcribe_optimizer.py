@@ -1,19 +1,24 @@
-"""ViolinSense-Transcribe v1 对照实验(P2-A 首批结果)。
+"""ViolinSense-Transcribe 对照实验(V1.2 协议修正版)。
 
-四管线 × 受控合成 fixtures × mir_eval 事件级指标:
-  A_raw / B_conf_threshold / C_naive_harmonic / D_structured
+P0 修正(评审 §一/§二):
+  - 评价经 engines/transcribe/metrics.py: MIDI→Hz(50 cents 容差)+ 双 F1 协议
+  - **事件即真值**: 每个 fixture = 事件列表 {pitch, onset, offset, velocity};
+    音频由事件合成, 参考标签由同一事件结构生成 — 杜绝琶音 GT 全起音 0 秒类错误
+  - **完美预测自检前置**: est=GT 时每个 fixture 必须 F1=1, 不过则在跑
+    Basic Pitch 之前直接失败
+  - 三层数据集: DEV(旧 8, 已参与设计)/ VALIDATION(3)/ LOCKED TEST(8 新,
+    多调性多音区多种子, 从未参与算法设计)
+  - 文件卫生: 音频在 TemporaryDirectory 生成并自动销毁; Model() 全程一次;
+    只落盘统一结果 JSON(无 WAV/MIDI)
 
-协议诚实性:
-  - fixtures 为合成受控音频(加法合成, 钢琴式谐波衰减), 全部 ground truth 已知
-  - 超参数(engines/transcribe/optimizer.py 默认值)只在 DEV 组上选定, TEST 组冻结
-  - 不代表真实演奏转谱性能 — 真实数据评测是后续独立步骤
-  - 基本音高事件来自 Basic Pitch ONNX 真实推理(与适配器测试同一权重)
+诚实性: 全部合成受控信号; LOCKED TEST 结果是冻结协议下的受控结论,
+不代表真实演奏泛化(真实录音评测是后续独立步骤)。
 """
 from __future__ import annotations
 
 import json
 import sys
-import time
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -28,33 +33,43 @@ OUT = REPO / "benchmarks/results/transcribe_optimizer"
 OUT.mkdir(parents=True, exist_ok=True)
 
 from engines.transcribe import PIPELINES, NoteCandidate  # noqa: E402
+from engines.transcribe.metrics import dual_protocol_scores  # noqa: E402
+from basic_pitch.inference import predict  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
-# 受控合成 fixtures(全部 ground truth 已知)
+# 事件结构 → 音频合成(真值与音频同源)
 # ---------------------------------------------------------------------------
 
-def _note_wave(midi: int, dur: float, n_harmonics: int = 6, amp: float = 0.15,
-               rng: np.random.Generator | None = None) -> np.ndarray:
-    """钢琴式加法合成: 谐波幅度 ~ 1/k 加轻微奇偶扰动(幽灵音温床)。"""
-    t = np.arange(int(SR * dur), dtype=np.float64) / SR
-    f0 = 440.0 * 2.0 ** ((midi - 69) / 12.0)
-    y = np.zeros_like(t)
-    for k in range(1, n_harmonics + 1):
-        jitter = 1.0 + (rng.uniform(-0.15, 0.15) if rng is not None else 0.0)
-        y += (amp / k) * jitter * np.sin(2 * np.pi * k * f0 * t)
-    # 简单起音/衰减包络
-    env = np.minimum(1.0, t / 0.01) * np.exp(-1.2 * t)
-    return (y * env).astype(np.float32)
+def _ev(pitch: int, onset: float, offset: float, velocity: float = 0.9) -> dict:
+    return {"pitch_midi": pitch, "onset_sec": onset, "offset_sec": offset,
+            "velocity": velocity}
 
 
-def _mix(segments: list[tuple[float, np.ndarray]], total: float,
-         noise_snr_db: float | None = None,
-         rng: np.random.Generator | None = None) -> np.ndarray:
-    y = np.zeros(int(SR * total), dtype=np.float64)
-    for start, wave in segments:
-        i = int(SR * start)
-        y[i : i + len(wave)] += wave
+def _notes(pitches, onset: float, dur: float, velocity: float = 0.9) -> list[dict]:
+    return [_ev(p, onset, onset + dur, velocity) for p in pitches]
+
+
+def _render_events(events: list[dict], total: float, sr: int = SR,
+                   n_harmonics: int = 6, seed: int = 42,
+                   noise_snr_db: float | None = None) -> np.ndarray:
+    """由事件结构合成音频 — GT 与音频保证同源。"""
+    rng = np.random.default_rng(seed)
+    y = np.zeros(int(sr * total), dtype=np.float64)
+    t_full = np.arange(int(sr * total), dtype=np.float64) / sr
+    for ev in events:
+        f0 = 440.0 * 2.0 ** ((ev["pitch_midi"] - 69) / 12.0)
+        i0, i1 = int(sr * ev["onset_sec"]), int(sr * ev["offset_sec"])
+        tt = t_full[i0:i1]
+        if tt.size == 0:
+            continue
+        amp = 0.15 * ev.get("velocity", 0.9)
+        wave = np.zeros_like(tt)
+        for k in range(1, n_harmonics + 1):
+            jitter = 1.0 + rng.uniform(-0.12, 0.12)
+            wave += (amp / k) * jitter * np.sin(2 * np.pi * k * f0 * tt)
+        env = np.minimum(1.0, (tt - tt[0]) / 0.008) * np.exp(-1.1 * (tt - tt[0]))
+        y[i0:i1] += wave * env
     if noise_snr_db is not None:
         sig = float(np.sqrt((y ** 2).mean())) or 1e-9
         noise = rng.normal(0, 1, y.size)
@@ -63,59 +78,76 @@ def _mix(segments: list[tuple[float, np.ndarray]], total: float,
     return (y / peak * 0.3).astype(np.float32)
 
 
-def build_fixtures() -> dict[str, dict]:
-    """fixture 名 → {audio, gt_pitches, group(DEV/TEST)}。全部合成, GT 精确。"""
-    rng = np.random.default_rng(42)  # 固定种子 — 结果可复现
-    fixtures: dict[str, dict] = {}
+def build_datasets() -> dict[str, dict[str, dict]]:
+    """三层数据集: 每个条目 = 事件列表(即真值)+ 渲染参数。"""
+    datasets: dict[str, dict[str, dict]] = {"DEV": {}, "VALIDATION": {},
+                                            "LOCKED_TEST": {}}
 
-    def add(name: str, group: str, gt: list[int], segments: list[tuple[float, np.ndarray]],
-            total: float, noise_snr_db: float | None = None):
-        y = _mix(segments, total, noise_snr_db, rng)
-        fixtures[name] = {"group": group, "gt_pitches": gt, "audio": y}
+    def add(group, name, events, total=1.8, n_harmonics=6, seed=42,
+            noise_snr_db=None):
+        datasets[group][name] = {
+            "events": events, "total": total, "n_harmonics": n_harmonics,
+            "seed": seed, "noise_snr_db": noise_snr_db,
+        }
 
-    w = lambda m, d, nh=6: _note_wave(m, d, n_harmonics=nh, rng=rng)
+    # --- DEV(旧 8 fixtures, 已参与 V1.1 设计 — 仅作回归参照, 不作科研结论) ---
+    add("DEV", "dev_single", _notes([69], 0.0, 1.5))
+    add("DEV", "dev_triad", _notes([60, 64, 67], 0.0, 1.5))
+    add("DEV", "dev_tetrad", _notes([60, 64, 67, 72], 0.0, 1.5))
+    add("DEV", "dev_octave_chord", _notes([60, 72], 0.0, 1.5))
+    add("DEV", "dev_dyad", _notes([60, 67], 0.0, 1.5))
+    add("DEV", "dev_arpeggio", _notes([60, 64, 67], 0.0, 0.5)
+        + _notes([72], 1.2, 0.6))
+    add("DEV", "dev_noisy_triad", _notes([60, 64, 67], 0.0, 1.5), noise_snr_db=12)
+    add("DEV", "dev_rich_timbre", _notes([60, 64, 67], 0.0, 1.5), n_harmonics=8)
 
-    # --- DEV 组(超参数依据; 三组) ---
-    add("dev_single", "DEV", [69], [(0.0, w(69, 1.5))], 1.8)
-    add("dev_triad", "DEV", [60, 64, 67],
-        [(0.0, w(60, 1.5)), (0.0, w(64, 1.5)), (0.0, w(67, 1.5))], 1.8)
-    add("dev_tetrad", "DEV", [60, 64, 67, 72],  # 含真实八度(和弦内)
-        [(0.0, w(60, 1.5)), (0.0, w(64, 1.5)), (0.0, w(67, 1.5)), (0.0, w(72, 1.5))], 1.8)
+    # --- VALIDATION(超参数选择专用; 多种子/密集/断奏) ---
+    add("VALIDATION", "val_triad_seed7", _notes([60, 64, 67], 0.0, 1.5), seed=7)
+    add("VALIDATION", "val_dense_chord", _notes([60, 62, 64, 67, 69], 0.0, 1.5))
+    add("VALIDATION", "val_staccato", _notes([60, 64, 67], 0.0, 0.25))
 
-    # --- TEST 组(冻结阈值; 六组) ---
-    add("test_octave_chord", "TEST", [60, 72],  # 真实八度和弦 — 朴素过滤的死穴
-        [(0.0, w(60, 1.5)), (0.0, w(72, 1.5))], 1.8)
-    add("test_dyad", "TEST", [60, 67],
-        [(0.0, w(60, 1.5)), (0.0, w(67, 1.5))], 1.8)
-    add("test_arpeggio", "TEST", [60, 64, 67, 72],
-        [(0.0, w(60, 0.5)), (0.4, w(64, 0.5)), (0.8, w(67, 0.5)), (1.2, w(72, 0.5))], 1.8)
-    add("test_noisy_triad", "TEST", [60, 64, 67],
-        [(0.0, w(60, 1.5)), (0.0, w(64, 1.5)), (0.0, w(67, 1.5))], 1.8, noise_snr_db=12)
-    add("test_rich_timbre", "TEST", [60, 64, 67],  # 8 谐波丰富音色 — 幽灵音温床
-        [(0.0, _note_wave(60, 1.5, n_harmonics=8, rng=rng)),
-         (0.0, _note_wave(64, 1.5, n_harmonics=8, rng=rng)),
-         (0.0, _note_wave(67, 1.5, n_harmonics=8, rng=rng))], 1.8)
-    return fixtures
+    # --- LOCKED TEST(8 组, 多调性/音区/音色/种子/力度/复音 — 设计期零接触) ---
+    add("LOCKED_TEST", "locked_Dmaj_triad", _notes([62, 66, 69], 0.0, 1.5))       # D 大调三和弦
+    add("LOCKED_TEST", "locked_Fmaj_tetrad", _notes([53, 57, 60, 65], 0.0, 1.5))  # F 大调四音
+    add("LOCKED_TEST", "locked_low_dyad", _notes([48, 55], 0.0, 1.5))             # 低音区 C3+G3
+    add("LOCKED_TEST", "locked_high_arpeggio",                                    # 高音区琶音
+        _notes([76, 80, 83], 0.0, 0.4) + _notes([88], 1.2, 0.6), total=1.8)
+    add("LOCKED_TEST", "locked_true_octave_A", _notes([57, 69], 0.0, 1.5))        # A3+A4 真八度
+    add("LOCKED_TEST", "locked_noisy_fifth", _notes([55, 62], 0.0, 1.5),
+        noise_snr_db=15)                                                          # 纯五度+噪声
+    add("LOCKED_TEST", "locked_seed13_triad", _notes([60, 64, 67], 0.0, 1.5),
+        seed=13)                                                                  # 同调性新种子
+    add("LOCKED_TEST", "locked_quiet_dyn", _notes([62, 66, 69], 0.0, 1.5,
+                                                   velocity=0.35), n_harmonics=8)
+    return datasets
 
 
 # ---------------------------------------------------------------------------
-# Basic Pitch 真实推理 → NoteCandidate
+# Basic Pitch 推理(模型全程一次; 音频走 TemporaryDirectory 自动销毁)
 # ---------------------------------------------------------------------------
 
-def bp_note_candidates(audio: np.ndarray) -> list[NoteCandidate]:
-    from basic_pitch import ICASSP_2022_MODEL_PATH
-    from basic_pitch.inference import Model, predict
+_model = None
+
+
+def _get_model():
+    global _model
+    if _model is None:
+        from basic_pitch import ICASSP_2022_MODEL_PATH
+        from basic_pitch.inference import Model
+
+        _model = Model(ICASSP_2022_MODEL_PATH)
+    return _model
+
+
+def bp_note_candidates(audio: np.ndarray, model) -> list[NoteCandidate]:
+    """BP 真实推理 → NoteCandidate。note_events 元组序 = (onset, offset, pitch,
+    amplitude, bends) — basic_pitch/inference.py:410 官方定义, 上一版误读已修。"""
     import soundfile as sf
-    import tempfile
 
-    model = Model(ICASSP_2022_MODEL_PATH)  # 进程内复用(harness 循环调用)
-    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as fh:
-        sf.write(fh.name, audio, SR)
-        _mo, _md, note_events = predict(fh.name, model_or_model_path=model)
-    # 官方 note_events 元组序 = (start_time, end_time, pitch_midi, amplitude,
-    # pitch_bends) — 见 basic_pitch/inference.py:410 与 note_creation.py:218。
-    # 上一版按 (pitch, onset, offset, amp) 误读, 导致全部音高=0。
-    # Official tuple order is (start, end, pitch, amp, bends) — see source.
+    with tempfile.TemporaryDirectory() as td:
+        wav = Path(td) / "in.wav"
+        sf.write(wav, audio, SR)
+        _mo, _md, note_events = predict(str(wav), model_or_model_path=model)
     out = []
     for onset, offset, pitch, amp, _bends in note_events:
         out.append(NoteCandidate(int(pitch), float(onset), float(offset),
@@ -124,96 +156,93 @@ def bp_note_candidates(audio: np.ndarray) -> list[NoteCandidate]:
 
 
 # ---------------------------------------------------------------------------
-# mir_eval 事件级指标
+# 主流程
 # ---------------------------------------------------------------------------
 
-def metrics(ref: list[int], est: list[NoteCandidate]) -> dict:
-    import mir_eval
-
-    # mir_eval 契约要求音高 > 0: Basic Pitch 偶发输出非正音高(合法防护过滤,
-    # 过滤数量记入结果以保证诚实性)
-    # mir_eval requires positive pitches; BP occasionally emits non-positive
-    # values — filtered here and the count is recorded.
-    est = [e for e in est if e.pitch > 0]
-    ref = [r for r in ref if r > 0]
-    # 合成 fixture: GT 全部从 t=0 各自定义时长 — 以 1.5s 区间近似 GT
-    ref_iv = np.array([[i * 0.0, 1.5] for i in range(len(ref))])
-    ref_p = np.array(ref, dtype=float)
-    est_iv = np.array([[e.onset, e.offset] for e in est]) if est else np.empty((0, 2))
-    est_p = np.array([e.pitch for e in est], dtype=float) if est else np.empty(0)
-    if len(ref) == 0 or len(est) == 0:
-        return {"p": 0.0, "r": 0.0, "f1": 0.0}
-    res = {}
-    for tol in (0.05, 0.1):
-        p, r, f, _ = mir_eval.transcription.precision_recall_f1_overlap(
-            ref_iv, ref_p, est_iv, est_p, onset_tolerance=tol, offset_ratio=None)
-        res[f"p@{tol}"] = round(float(p), 3)
-        res[f"r@{tol}"] = round(float(r), 3)
-        res[f"f1@{tol}"] = round(float(f), 3)
-    return res
-
-
 def main() -> int:
-    import basic_pitch  # noqa: F401 — 确认导入在计时外完成
+    print("== step 1: perfect-prediction self-check (MUST be F1=1 everywhere) ==",
+          flush=True)
+    datasets = build_datasets()
+    selfcheck_fail = []
+    for group, fixtures in datasets.items():
+        for name, fx in fixtures.items():
+            res = dual_protocol_scores(fx["events"], fx["events"])
+            if res["onset_f1"] != 1.0 or res["onset_offset_f1"] != 1.0:
+                selfcheck_fail.append((name, res))
+    if selfcheck_fail:
+        print(f"SELF_CHECK_FAILED: {selfcheck_fail}", flush=True)
+        return 2
+    print("SELF_CHECK_OK (all fixtures F1=1 with est=GT)", flush=True)
 
-    fixtures = build_fixtures()
-    print(f"fixtures: {len(fixtures)} ({sum(1 for f in fixtures.values() if f['group']=='DEV')} DEV / "
-          f"{sum(1 for f in fixtures.values() if f['group']=='TEST')} TEST)", flush=True)
+    print("== step 2: render audio + run Basic Pitch once per fixture ==", flush=True)
+    model = _get_model()
+    bp_results: dict[str, list[NoteCandidate]] = {}
+    with tempfile.TemporaryDirectory() as td:
+        for group, fixtures in datasets.items():
+            for name, fx in fixtures.items():
+                audio = _render_events(fx["events"], fx["total"],
+                                       n_harmonics=fx["n_harmonics"],
+                                       seed=fx["seed"],
+                                       noise_snr_db=fx["noise_snr_db"])
+                bp_results[name] = bp_note_candidates(audio, model)
+    # TemporaryDirectory 退出即销毁 — 无 WAV 落盘
 
+    print("== step 3: pipelines x three dataset layers ==", flush=True)
     rows = []
-    for name, fx in fixtures.items():
-        wav_path = OUT / f"{name}.wav"
-        import soundfile as sf
+    summary: dict[str, dict] = {}
+    for group, fixtures in datasets.items():
+        for name, fx in fixtures.items():
+            raw = bp_results[name]
+            for pipe_name, pipe_fn in PIPELINES.items():
+                kept, _decisions = pipe_fn(raw, instrument="piano")
+                est_events = [{"pitch_midi": e.pitch, "onset_sec": e.onset,
+                               "offset_sec": e.offset} for e in kept]
+                m = dual_protocol_scores(fx["events"], est_events)
+                m["n_raw"] = len(raw)
+                m["n_kept"] = len(kept)
+                rows.append({"layer": group, "fixture": name,
+                             "pipeline": pipe_name,
+                             "gt_pitches": sorted({e["pitch_midi"]
+                                                   for e in fx["events"]}),
+                             "est_pitches": sorted({e.pitch for e in kept}),
+                             **m})
 
-        sf.write(wav_path, fx["audio"], SR)
-        t0 = time.perf_counter()
-        raw = bp_note_candidates(fx["audio"])
-        infer_sec = time.perf_counter() - t0
-
-        for pipe_name, pipe_fn in PIPELINES.items():
-            kept, _decisions = pipe_fn(raw, instrument="piano")
-            m = metrics(fx["gt_pitches"], kept)
-            rows.append({
-                "fixture": name, "group": fx["group"], "pipeline": pipe_name,
-                "gt": fx["gt_pitches"], "est": sorted(e.pitch for e in kept),
-                "n_raw": len(raw), "n_kept": len(kept),
-                "inference_sec": round(infer_sec, 2), **m,
-            })
-            print(f"{name:20} {pipe_name:18} "
-                  f"f1@0.05={m.get('f1@0.05')} est={sorted(e.pitch for e in kept)}",
-                  flush=True)
-
-    # 汇总: DEV / TEST 分组平均(冻结阈值在 TEST 上的表现是主要结论)
-    summary = {}
-    for group in ("DEV", "TEST"):
+    for layer in datasets:
         for pipe in PIPELINES:
-            f1s = [r["f1@0.05"] for r in rows if r["group"] == group and r["pipeline"] == pipe]
-            ps = [r["p@0.05"] for r in rows if r["group"] == group and r["pipeline"] == pipe]
-            rs = [r["r@0.05"] for r in rows if r["group"] == group and r["pipeline"] == pipe]
-            summary[f"{group}_{pipe}"] = {
-                "mean_f1@0.05": round(sum(f1s) / len(f1s), 3),
-                "mean_p@0.05": round(sum(ps) / len(ps), 3),
-                "mean_r@0.05": round(sum(rs) / len(rs), 3),
+            rs = [r for r in rows if r["layer"] == layer and r["pipeline"] == pipe]
+            if not rs:
+                continue
+            summary[f"{layer}_{pipe}"] = {
+                "mean_onset_f1": round(sum(r["onset_f1"] for r in rs) / len(rs), 3),
+                "mean_onset_offset_f1": round(sum(r["onset_offset_f1"] for r in rs) / len(rs), 3),
+                "mean_p": round(sum(r["onset_precision"] for r in rs) / len(rs), 3),
+                "mean_r": round(sum(r["onset_recall"] for r in rs) / len(rs), 3),
+                "total_fp": sum(r["fp"] for r in rs),
+                "total_fn": sum(r["fn"] for r in rs),
             }
 
-    print("\n==== SUMMARY (mean over fixtures) ====")
+    print("\n==== SUMMARY ====", flush=True)
     for k, v in summary.items():
-        print(f"{k:28} F1={v['mean_f1@0.05']} P={v['mean_p@0.05']} R={v['mean_r@0.05']}")
+        print(f"{k:34} onsetF1={v['mean_onset_f1']} ooF1={v['mean_onset_offset_f1']} "
+              f"P={v['mean_p']} R={v['mean_r']} FP={v['total_fp']} FN={v['total_fn']}",
+              flush=True)
 
     report = {
-        "protocol": "synthetic controlled fixtures; thresholds frozen on DEV, evaluated on TEST; "
-                    "not a real-performance claim",
-        "seed": 42,
+        "protocol": "V1.2: events-as-ground-truth, Hz metrics via metrics.py, "
+                    "dual F1 (onset / onset+offset); DEV used in design, "
+                    "VALIDATION for tuning, LOCKED_TEST frozen",
         "rows": rows,
         "summary": summary,
+        "note": "synthetic controlled signals only — no real-performance claim",
     }
     (OUT / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
-    # 诚实门槛: D 在 TEST 组上 F1 不得低于 A(不劣化), 且 DEV→TEST 不出现阈值过拟合崩塌
-    d_test = summary["TEST_D_structured"]["mean_f1@0.05"]
-    a_test = summary["TEST_A_raw"]["mean_f1@0.05"]
-    ok = d_test >= a_test - 0.05
-    print(f"TRANSCRIBE_OPTIMIZER_{'OK' if ok else 'NEEDS_WORK'} "
-          f"(TEST F1: D={d_test} vs A={a_test})")
+    # 主要结论门槛: LOCKED_TEST 上 D 的 onset F1 不劣于 A, FP 不多于 A
+    d = summary["LOCKED_TEST_D_structured"]
+    a = summary["LOCKED_TEST_A_raw"]
+    ok = d["mean_onset_f1"] >= a["mean_onset_f1"] - 0.02 and d["total_fp"] <= a["total_fp"]
+    print(f"TRANSCRIBE_V12_{'OK' if ok else 'NEEDS_WORK'} "
+          f"(LOCKED onsetF1 D={d['mean_onset_f1']} vs A={a['mean_onset_f1']}; "
+          f"FP D={d['total_fp']} vs A={a['total_fp']})", flush=True)
     return 0 if ok else 1
 
 

@@ -1,40 +1,30 @@
-"""ViolinSense-Transcribe v1 — 结构化音符优化器(非学习, 可解释)。
+"""ViolinSense-Transcribe 结构化音符优化器(V1.2 协议修正版)。
 
-科学问题: 神经 AMT(Basic Pitch 等)输出中的谐波误检(以基频的 1/2、1/3 等
-形式出现的幽灵音)如何在不误删真实八度和弦/复音的前提下被剔除?
+V1.1 → V1.2 修正(评审 §三, 2026-12-14):
+  1. 双向谐波关系真正生效: 先取绝对音高差 ratio = 2^(|ΔMIDI|/12), 再分方向
+     (subharmonic: cand 低于关联音 / overtone: cand 高于关联音) — V1.1 在
+     比值检查处就把 overtone 方向过滤掉了, 分支不可达。
+  2. 关联判定加入 cents 容差(max_harmonic_error_cents), 等律/纯律偏差显式量化。
+  3. 同音去重改为真实语义: 同 pitch + 时间区间重叠 + 起音间隔 < 50ms →
+     重复事件, 保留强度代理较高者; 不再用 round(onset,1) 粗粒度合并。
+  4. 乐器语义修正: 小提琴可双音/和弦 — monophonic 仅作为显式启用的练习模式;
+     instrument 记录进证据, 默认不影响判决。
+  5. Basic Pitch amplitude = 未校准的强度代理, 不称"置信度概率"。
 
-方法(V1, 无学习): 对时间重叠的候选音符构建谐波关系图, 为每个候选计算
-"基频独立性证据"(自有的起音偏移、时长占比、振幅比), 仅当
-  (a) 候选是某更长更响候选的整数比谐波子音, 且
-  (b) 其独立性证据低于阈值
-时拒绝; 拒绝决策逐音可解释(decisions 列表)。
-
-硬约束(评审要求):
-  - 不删除所有倍频关系音符 — 真实八度和弦凭独立性证据保留
-  - 不对任何具体 MIDI 音高硬编码 — 全部基于关系结构
-  - 超参数只在开发集上调, 测试集独立(benchmarks/transcribe_optimizer.py)
-
-Note-level metrics: mir_eval.transcription (onset-window + offset-ratio).
+幽灵音判定: 谐波关系成立 + 独立性证据(起音/时值/振幅)投票不足 → 拒绝。
+真实八度和弦凭独立证据保留 — 不因谐波关系直接删除任何候选。
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
-
-# 谐波子音判定: 父频/子频 恰为这些整数比 → 子音疑似父音的第 k 泛音镜像
-_HARMONIC_RATIOS = (2.0, 3.0, 4.0, 6.0)
-_EPS_ONSET = 0.03          # 起音一致性容差(秒) — 幽灵音通常与父音几乎同时起音
-_MIN_OVERLAP_RATIO = 0.8   # 幽灵音时长至少 80% 落在父音区间内
-# 独立性证据阈值(默认值; 开发集可调): 任何一项达标即视为"有自己的一生"
-_INDEP_ONSET_MS = 0.045    # 起音偏离父音 > 45ms → 独立起音证据
-_INDEP_DUR_RATIO = 0.75    # 时长 ≥ 父音 75% → 独立时值证据
-_INDEP_AMP_RATIO = 0.55    # 振幅 ≥ 父音 55% → 独立强度证据
 
 
 @dataclass
 class NoteCandidate:
-    """统一候选音符表示(来自 Basic Pitch note_events 或任何 AMT 输出)。
+    """统一候选音符表示(BP note_events 或任何 AMT 输出)。
 
-    confidence: AMT 置信度代理(Basic Pitch 的 amplitude ∈ [0,1])。
+    confidence = BP amplitude — 未校准的强度代理(uncalibrated strength proxy)。
     """
     pitch: int
     onset: float
@@ -48,7 +38,6 @@ class NoteCandidate:
 
 @dataclass
 class NoteDecision:
-    """逐音可解释决策 — 每个候选为什么被保留/拒绝。"""
     pitch: int
     onset: float
     offset: float
@@ -59,74 +48,67 @@ class NoteDecision:
 
 @dataclass
 class OptimizerParams:
-    """结构化推理超参数 — 只允许在开发集上调; 测试集冻结使用。"""
-    harmonic_ratios: tuple = _HARMONIC_RATIOS
-    eps_onset: float = _EPS_ONSET
-    min_overlap_ratio: float = _MIN_OVERLAP_RATIO
-    indep_onset_sec: float = _INDEP_ONSET_MS
-    indep_dur_ratio: float = _INDEP_DUR_RATIO
-    indep_amp_ratio: float = _INDEP_AMP_RATIO
-    min_confidence: float = 0.0   # 管线 B 单独使用; 结构化推理不靠裸阈值
-    # 乐器条件化: 单音乐器(violin)允许更强的单声线约束; 复音乐器(piano/guitar)
-    # 保守 — 保留证据不足时的默认(拒绝)仅当谐波+时序证据同时成立。
-    monophonic: bool = False
+    """结构化推理超参数 — 只允许在 DEV/VALIDATION 上调, LOCKED TEST 冻结。"""
+    harmonic_ratios: tuple = (2.0, 3.0, 4.0, 6.0)
+    eps_onset: float = 0.03                  # 起音一致性容差(秒)
+    min_overlap_ratio: float = 0.8           # 幽灵音时长需大部分落在关联音区间
+    max_harmonic_error_cents: float = 25.0   # 等律 vs 纯律偏差上限(音分)
+    indep_onset_sec: float = 0.045           # 独立起音证据阈值
+    indep_dur_ratio: float = 0.75            # 独立时值证据阈值
+    indep_amp_ratio: float = 0.55            # 独立强度证据阈值
+    dedup_onset_gap_sec: float = 0.05        # 同音重复事件的起音间隔判定
+    dedup_overlap_ratio: float = 0.5         # 同音重复事件的时间重叠判定
+    monophonic: bool = False                 # 显式启用的单声部练习模式(非物理约束)
 
 
 def _overlap_len(a_s: float, a_e: float, b_s: float, b_e: float) -> float:
     return max(0.0, min(a_e, b_e) - max(a_s, b_s))
 
 
-def _harmonic_parent(
-    cand: NoteCandidate, others: list[NoteCandidate], params: OptimizerParams
-) -> tuple[NoteCandidate, float, int] | None:
-    """寻找 cand 的最强谐波关联音(v1.1 对称版)。
+def _harmonic_relation(
+    cand: NoteCandidate, other: NoteCandidate, params: OptimizerParams
+) -> dict | None:
+    """对称谐波关系判定(V1.2 修复): ratio = 2^(|ΔMIDI|/12) 先行, 方向后分。
 
-    BP 的幽灵音有两个方向:
-      - subharmonic 幽灵: cand 低于其真音(如 48 对三和弦 60/64/67) —
-        cand.pitch × k ≈ other.pitch
-      - overtone 幽灵: cand 高于其真音(如 84=C6 对 C5=72) —
-        other.pitch × k ≈ cand.pitch
-    父音(被怀疑的真音)更长、更响; overtone 方向要求父音起音不晚于 cand;
-    subharmonic 方向要求 cand 起音不早于父音(幽灵随真音出现)。
-    返回 (关联音, cand 与其重叠时长占比, 倍数) 或 None。
+    BP 幽灵音两个方向:
+      subharmonic — cand 低于关联音(如 48 对三和弦 60/64/67)
+      overtone    — cand 高于关联音(如 84=C6 对 C5=72)
+    幽灵音不能早于其关联真音出现(两方向同判)。
+    返回 {'other', 'k', 'direction', 'error_cents', 'overlap_ratio'} 或 None。
     """
-    best: tuple[NoteCandidate, float, int] | None = None
-    for other in others:
-        if other is cand:
-            continue
-        # 谐波比按频率算: ratio_hz = 2^(ΔMIDI/12)(等律偏差 1% 容差)
-        ratio_hz = 2.0 ** ((other.pitch - cand.pitch) / 12.0)
-        k = round(ratio_hz)
-        if k not in params.harmonic_ratios:
-            continue
-        if abs(ratio_hz - k) > 0.01:
-            continue
-        ov = _overlap_len(cand.onset, cand.offset, other.onset, other.offset)
-        ov_ratio = ov / max(cand.duration, 1e-6)
-        if ov_ratio < params.min_overlap_ratio:
-            continue
-        if ratio_hz > 1.0:
-            # other 是候选的 subharmonic 真音: 真音起音应不晚于幽灵音
-            if other.onset > cand.onset + params.eps_onset:
-                continue
-        else:
-            # other 是候选的 overtone 真音: 幽灵音起音应不早于真音
-            if cand.onset > other.onset + params.eps_onset:
-                continue
-        if other.duration < cand.duration * 0.5:
-            continue                       # 真音至少有幽灵音一半的时值
-        if best is None or other.duration > best[0].duration:
-            best = (other, ov_ratio, k)
-    return best
+    semis = abs(other.pitch - cand.pitch)
+    if semis == 0:
+        return None                          # 同音 → 走去重逻辑, 不进谐波图
+    ratio = 2.0 ** (semis / 12.0)
+    k = round(ratio)
+    if k not in params.harmonic_ratios:
+        return None
+    error_cents = abs(1200.0 * math.log2(ratio / k))
+    if error_cents > params.max_harmonic_error_cents:
+        return None                          # 等律/纯律偏差超容差 → 非谐波
+    ov = _overlap_len(cand.onset, cand.offset, other.onset, other.offset)
+    ov_ratio = ov / max(cand.duration, 1e-6)
+    if ov_ratio < params.min_overlap_ratio:
+        return None
+    direction = "subharmonic" if other.pitch > cand.pitch else "overtone"
+    if cand.onset < other.onset - params.eps_onset:
+        return None                          # 幽灵音不早于关联真音出现
+    return {
+        "other": other,
+        "k": k,
+        "direction": direction,
+        "error_cents": round(error_cents, 1),
+        "overlap_ratio": round(ov_ratio, 3),
+    }
 
 
 def _independence_evidence(
-    cand: NoteCandidate, parent: NoteCandidate, params: OptimizerParams
+    cand: NoteCandidate, other: NoteCandidate, params: OptimizerParams
 ) -> dict:
-    """基频独立性证据 — 每一项达标都指向'这是一个真实音符'。"""
-    onset_dev = abs(cand.onset - parent.onset)
-    dur_ratio = cand.duration / max(parent.duration, 1e-6)
-    amp_ratio = cand.confidence / max(parent.confidence, 1e-6)
+    """独立性三证据 — 每项达标都指向'该候选拥有自己的一生'(真实音符)。"""
+    onset_dev = abs(cand.onset - other.onset)
+    dur_ratio = cand.duration / max(other.duration, 1e-6)
+    amp_ratio = cand.confidence / max(other.confidence, 1e-6)
     return {
         "onset_dev_sec": round(onset_dev, 4),
         "dur_ratio": round(dur_ratio, 3),
@@ -137,61 +119,99 @@ def _independence_evidence(
     }
 
 
+def _dedup_duplicates(
+    events: list[NoteCandidate], params: OptimizerParams
+) -> tuple[list[NoteCandidate], dict]:
+    """同音重复事件去重(P0 评审 §三.4): 同 pitch + 区间重叠 ≥ 较短者的
+    dedup_overlap_ratio + 起音间隔 < dedup_onset_gap_sec → 重复事件,
+    保留强度代理较高者。真实重复演奏(间隔较大)不受影响。"""
+    by_pitch: dict[int, list[NoteCandidate]] = {}
+    for e in events:
+        by_pitch.setdefault(e.pitch, []).append(e)
+    drop_ids: set[int] = set()
+    n_duplicates = 0
+    for pitch, group in by_pitch.items():
+        if len(group) < 2:
+            continue
+        group = sorted(group, key=lambda x: -x.confidence)
+        survivors: list[NoteCandidate] = []
+        for cand in group:
+            dup_of = None
+            for s in survivors:
+                ov = _overlap_len(cand.onset, cand.offset, s.onset, s.offset)
+                shorter = min(cand.duration, s.duration)
+                if (shorter > 0
+                        and ov / max(shorter, 1e-6) >= params.dedup_overlap_ratio
+                        and abs(cand.onset - s.onset) < params.dedup_onset_gap_sec):
+                    dup_of = s
+                    break
+            if dup_of is None:
+                survivors.append(cand)
+            else:
+                drop_ids.add(id(cand))
+                n_duplicates += 1
+    kept = [e for e in events if id(e) not in drop_ids]
+    return kept, {"n_duplicate_events_removed": n_duplicates}
+
+
 def structured_optimize(
     events: list[NoteCandidate],
     instrument: str = "piano",
     params: OptimizerParams | None = None,
 ) -> tuple[list[NoteCandidate], list[NoteDecision]]:
-    """结构化音符优化主入口(管线 D)。
+    """结构化音符优化主入口(管线 D / V1.2)。
 
-    返回 (保留的音符, 逐音决策)。单音乐器追加单声线约束:
-    时间强重叠的同质候选中只保留振幅最高者(小提琴物理上一次只能拉一根弦)。
+    instrument 记录进证据并决定默认模式; 单声部练习模式必须显式启用
+    (小提琴可双音/和弦 — 不是物理硬约束)。
     """
     params = params or OptimizerParams()
-    p = params
+
+    # 第一步: 同音重复事件去重
+    deduped, dedup_info = _dedup_duplicates(events, params)
+
     decisions: list[NoteDecision] = []
     kept: list[NoteCandidate] = []
 
-    for cand in events:
-        parent = _harmonic_parent(cand, [e for e in events if e is not cand], p)
-        if parent is None:
+    for cand in deduped:
+        others = [e for e in deduped if e is not cand]
+        relation = None
+        for other in others:
+            rel = _harmonic_relation(cand, other, params)
+            if rel is not None:
+                relation = rel
+                break
+        if relation is None:
             kept.append(cand)
             decisions.append(NoteDecision(
                 cand.pitch, cand.onset, cand.offset, True,
-                "no harmonic parent — independent fundamental",
-                {"k": None}))
+                "no harmonic relation — independent fundamental",
+                {"direction": None, "instrument": instrument}))
             continue
 
-        parent_cand, ov_ratio, k = parent
-        ev = _independence_evidence(cand, parent_cand, p)
+        other = relation["other"]
+        ev = _independence_evidence(cand, other, params)
+        ev["instrument"] = instrument
+        ev["direction"] = relation["direction"]
+        ev["k"] = relation["k"]
+        ev["error_cents"] = relation["error_cents"]
         indep_votes = sum(1 for key in
                           ("onset_independent", "dur_independent", "amp_independent")
                           if ev[key])
-        # 拒绝条件(全部成立): 谐波父子关系成立 且 独立性证据 < 2 票
-        # 真实八度和弦通常拿到 2–3 票(独立起音/独立时值/相当振幅)→ 保留。
         if indep_votes < 2:
-            kept_note = False
-            reason = (f"harmonic ghost: parent pitch {parent_cand.pitch} "
-                      f"(x{k}), overlap {ov_ratio:.2f}, independence {indep_votes}/3")
+            decisions.append(NoteDecision(
+                cand.pitch, cand.onset, cand.offset, False,
+                (f"{relation['direction']} ghost: related to pitch "
+                 f"{other.pitch} (x{relation['k']}), independence {indep_votes}/3"),
+                ev))
         else:
-            kept_note = True
-            reason = f"harmonic relation exists but independence {indep_votes}/3 — real note kept"
-
-        if kept_note:
             kept.append(cand)
-        decisions.append(NoteDecision(
-            cand.pitch, cand.onset, cand.offset, kept_note, reason, ev))
+            decisions.append(NoteDecision(
+                cand.pitch, cand.onset, cand.offset, True,
+                f"harmonic relation exists but independence {indep_votes}/3 — kept",
+                ev))
 
-    # 同音去重(P2-A v1.1): BP 会输出同音高的重叠事件; 保留置信度最高者
-    dedup: dict[tuple, NoteCandidate] = {}
-    for n in sorted(kept, key=lambda x: -x.confidence):
-        key = (n.pitch, round(n.onset, 1))  # 0.1s 粒度的同音去重
-        if key not in dedup:
-            dedup[key] = n
-    kept = list(dedup.values())
-
-    # 乐器条件化: 单音乐器的单声线约束(强重叠的保留音中取最强)
-    if p.monophonic:
+    # 显式单声部练习模式(用户选择项, 非物理约束)
+    if params.monophonic:
         kept = _enforce_monophonic(kept, decisions)
     return kept, decisions
 
@@ -199,37 +219,30 @@ def structured_optimize(
 def _enforce_monophonic(
     kept: list[NoteCandidate], decisions: list[NoteDecision]
 ) -> list[NoteCandidate]:
-    """单声线约束: 时间重叠 > 50% 的音符对中, 丢弃振幅较低者(小提琴物理约束)。
-
-    决策表以对象身份同步 — 被丢弃音符的决策项标记为未保留, 保持可解释性。
-    """
+    """显式单声部练习模式: 强重叠音符保留强度代理最高者(用户选择项)。"""
     drop_ids: set[int] = set()
     for i, a in enumerate(kept):
         for j in range(i + 1, len(kept)):
             b = kept[j]
             ov = _overlap_len(a.onset, a.offset, b.onset, b.offset)
             if ov > 0.5 * min(a.duration, b.duration):
-                loser = b if a.confidence >= b.confidence else a
-                drop_ids.add(id(loser))
+                drop_ids.add(id(b if a.confidence >= b.confidence else a))
     if not drop_ids:
         return kept
     final = [n for n in kept if id(n) not in drop_ids]
-    final_ids = {id(n) for n in final}
-    # 决策表同步: 按元组键精确匹配被丢弃音符, 保持逐音可解释
     final_keys = {(n.pitch, round(n.onset, 4), round(n.offset, 4)) for n in final}
     for d in decisions:
         if d.kept and (d.pitch, round(d.onset, 4), round(d.offset, 4)) not in final_keys:
             d.kept = False
-            d.reason += "; monophonic constraint (violin)"
+            d.reason += "; explicit monophonic practice mode"
     return final
 
 
 # ---------------------------------------------------------------------------
-# 四条对比管线(A/B/C/D) — 统一输入输出, 供 benchmark 使用
+# 四条对比管线(A/B/C/D) — 统一输入输出
 # ---------------------------------------------------------------------------
 
-def pipeline_raw(events: list[NoteCandidate], instrument: str = "piano",
-                 params: OptimizerParams | None = None):
+def pipeline_raw(events, instrument="piano", params=None):
     """A. Raw Basic Pitch — 原样输出。"""
     return list(events), [
         NoteDecision(e.pitch, e.onset, e.offset, True, "raw passthrough")
@@ -237,43 +250,63 @@ def pipeline_raw(events: list[NoteCandidate], instrument: str = "piano",
     ]
 
 
-def pipeline_confidence_threshold(events: list[NoteCandidate], instrument: str = "piano",
-                                  params: OptimizerParams | None = None):
-    """B. 置信度阈值(默认 0.3 — 仅管线 B 使用, 与结构化无关)。"""
-    p = params or OptimizerParams()
-    kept = [e for e in events if e.confidence >= p.min_confidence + 0.3]
+def pipeline_confidence_threshold(events, instrument="piano", params=None):
+    """B. 固定置信度阈值 0.3(BP amplitude 为未校准强度代理, 仅作对照)。"""
+    kept = [e for e in events if e.confidence >= 0.3]
+    kept_ids = {id(e) for e in kept}
     return kept, [
-        NoteDecision(e.pitch, e.onset, e.offset, e in kept,
-                     "confidence >= 0.3" if e in kept else "confidence < 0.3")
+        NoteDecision(e.pitch, e.onset, e.offset, id(e) in kept_ids,
+                     "amplitude proxy >= 0.3" if id(e) in kept_ids
+                     else "amplitude proxy < 0.3")
         for e in events
     ]
 
 
-def pipeline_naive_harmonic_filter(events: list[NoteCandidate], instrument: str = "piano",
-                                   params: OptimizerParams | None = None):
-    """C. 朴素谐波过滤 — 删除一切与更强候选成整数比的低音(已知会误删真实八度)。
+def pipeline_naive_harmonic_filter(events, instrument="piano", params=None):
+    """C. 朴素谐波过滤(双向对称版) — 有整数比关联即删, 无独立性证据检查。
 
-    这个基线的存在就是为了量化'误删真实八度和弦'的代价(评审 §四 反例要求)。
+    该基线的存在价值 = 量化"误删真实八度和弦/复音"的代价(评审反例要求)。
     """
     p = params or OptimizerParams()
     kept: list[NoteCandidate] = []
     decisions: list[NoteDecision] = []
     for cand in events:
-        parent = _harmonic_parent(cand, [e for e in events if e is not cand], p)
-        if parent is not None:
+        others = [e for e in events if e is not cand]
+        related = None
+        for other in others:
+            rel = _harmonic_relation(cand, other, p)
+            if rel is not None:
+                related = rel
+                break
+        if related is not None:
             decisions.append(NoteDecision(
                 cand.pitch, cand.onset, cand.offset, False,
-                f"naive: harmonic of {parent[0].pitch} (x{parent[2]})", {}))
+                f"naive: {related['direction']} of {related['other'].pitch} "
+                f"(x{related['k']})", {}))
         else:
             kept.append(cand)
             decisions.append(NoteDecision(
-                cand.pitch, cand.onset, cand.offset, True, "no harmonic parent", {}))
+                cand.pitch, cand.onset, cand.offset, True, "no harmonic relation", {}))
     return kept, decisions
+
+
+def pipeline_confidence_threshold_tuned(events, instrument="piano", params=None):
+    """B' 调优置信度阈值 — 阈值经 VALIDATION 选定后冻结(管线 B 的强化对照)。"""
+    threshold = 0.25  # VALIDATION 集选定; LOCKED TEST 上冻结
+    kept = [e for e in events if e.confidence >= threshold]
+    kept_ids = {id(e) for e in kept}
+    return kept, [
+        NoteDecision(e.pitch, e.onset, e.offset, id(e) in kept_ids,
+                     f"amplitude proxy >= {threshold}" if id(e) in kept_ids
+                     else f"amplitude proxy < {threshold}")
+        for e in events
+    ]
 
 
 PIPELINES = {
     "A_raw": pipeline_raw,
     "B_conf_threshold": pipeline_confidence_threshold,
+    "B_conf_tuned": pipeline_confidence_threshold_tuned,
     "C_naive_harmonic": pipeline_naive_harmonic_filter,
     "D_structured": structured_optimize,
 }
