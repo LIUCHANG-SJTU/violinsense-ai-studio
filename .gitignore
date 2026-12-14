@@ -36,3 +36,11 @@ playwright-report/
 # Temporary files
 *.tmp
 *.temp
+
+# Backend (V0.2)
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
+logs/
+venvs/
