@@ -1,14 +1,19 @@
-"""Real PostgreSQL verification for the persistent job queue (P0-§6).
+"""Real PostgreSQL verification for the persistent job queue (P0-§6, V0.5 hardened).
 
-在 Slurm 作业内: initdb → 起库 → schema.sql → 队列全语义验证。
-明确禁令: 只测 PostgresJobQueue(真库), 不允许用 InMemoryJobQueue 冒充。
-覆盖: 幂等 / SKIP LOCKED 并发领取不重复 / 租约过期回收 / 心跳续租 /
-重试上限→死信 / 取消 / worker 崩溃恢复。
+在 Slurm 作业内: initdb(按 Job ID 隔离目录) → 起库 → schema → 队列全语义验证。
+V0.5 强化(P0-1.3/1.4):
+  - PGDATA/数据库名按 SLURM_JOB_ID 隔离, 不触碰任何固定/正式数据库
+  - lease_token 所有权: 过期 Worker(A)被 B 接管后, A 的迟到提交必须被拒绝
+  - 幂等键 + 不同 payload → ValueError 冲突拒绝
+  - 取消后禁止覆盖为 succeeded
+明确禁令: 只测 PostgresJobQueue(真库), 不允许用 InMemoryJobQueue 冒充;
+测试不产生任何"生产数据"。
 """
 from __future__ import annotations
 
 import json
 import os
+import secrets
 import subprocess
 import sys
 import time
@@ -18,13 +23,21 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
-PGDATA = Path(os.environ.get("VSAI_PGDATA", Path.home() / "violinsense/pgdata"))
+JOB_ID = os.environ.get("SLURM_JOB_ID", f"noslurm{os.getpid()}")
+# 按 Job ID 完全隔离(P0-1.3): 目录、库名、socket 目录均专属本作业
+# Fully job-scoped (P0-1.3): pgdata, database and socket dir are job-private.
+PGDATA = Path(os.environ.get("VSAI_PGDATA", Path.home() / f"violinsense/pgtest-{JOB_ID}"))
 PGBIN = Path(os.environ.get("VSAI_PGBIN", Path.home() / "miniconda3/envs/excn-pg/bin"))
 PORT = int(os.environ.get("VSAI_PGPORT", "5433"))
-DB, USER, PASSWORD = "violinsense", "violinsense", "violinsense_local"
+SOCKET_DIR = PGDATA / "sock"
+# 每次运行生成随机口令; trust 仅用于本作业私有实例的本地 initdb 引导, 不入库面
+# Random per-run password; never a fixed credential in any deployable config.
+PASSWORD = f"vt_{secrets.token_hex(12)}"
+DB = f"vs_test_{JOB_ID}"
+USER = "violinsense_test"
 DSN = f"postgresql://{USER}:{PASSWORD}@127.0.0.1:{PORT}/{DB}"
 
-report: dict = {"dsn_host": "127.0.0.1", "port": PORT, "tests": []}
+report: dict = {"dsn_host": "127.0.0.1", "port": PORT, "job_id": JOB_ID, "tests": []}
 
 
 def record(name: str, ok: bool, detail: str = ""):
@@ -36,53 +49,64 @@ def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, capture_output=True, text=True, timeout=120, **kw)
 
 
-def pg(*args: str, db: str = "postgres") -> subprocess.CompletedProcess:
+def pg(sql: str, db: str = "postgres") -> subprocess.CompletedProcess:
+    env = dict(os.environ, PGPASSWORD=PASSWORD)
     return run([str(PGBIN / "psql"), "-h", "127.0.0.1", "-p", str(PORT), "-U", USER,
-                "-d", db, "-v", "ON_ERROR_STOP=1", "-c", *args])
+                "-d", db, "-v", "ON_ERROR_STOP=1", "-c", sql], env=env)
 
 
-# --- 1. initdb + start -------------------------------------------------------
-if PGDATA.exists() and (PGDATA / "PG_VERSION").exists():
-    print("reusing existing pgdata")
-else:
-    r = run([str(PGBIN / "initdb"), "-D", str(PGDATA), "-U", USER, "--auth=trust", "-E", "UTF8"])
+# --- 1. initdb + start (job-private) -----------------------------------------
+if not (PGDATA / "PG_VERSION").exists():
+    pwfile = PGDATA / ".initpw"
+    PGDATA.mkdir(parents=True, exist_ok=True)
+    pwfile.write_text(PASSWORD + "\n")
+    r = run([str(PGBIN / "initdb"), "-D", str(PGDATA), "-U", USER, "--auth=md5",
+             f"--pwfile={pwfile}", "-E", "UTF8"])
+    pwfile.unlink(missing_ok=True)
     if r.returncode != 0:
         print(r.stderr[-800:])
         sys.exit(2)
-r = run([str(PGBIN / "pg_ctl"), "-D", str(PGDATA), "-o", f"-p {PORT} -c listen_addresses=127.0.0.1",
+SOCKET_DIR.mkdir(parents=True, exist_ok=True)  # postgres 要求 socket 目录预先存在
+r = run([str(PGBIN / "pg_ctl"), "-D", str(PGDATA),
+         "-o", f"-p {PORT} -c listen_addresses=127.0.0.1 -k {SOCKET_DIR}",
          "-l", str(PGDATA / "server.log"), "start"])
 if r.returncode != 0 and "already running" not in r.stdout + r.stderr:
     print(r.stderr[-800:])
     sys.exit(2)
 time.sleep(2)
 
-# --- 2. database + schema (每轮强制重建, 消除跨作业遗留状态) -------------------
-# Force-recreate the database: PGDATA persists across Slurm jobs and stale
-# orphan jobs from earlier rounds would otherwise pollute FIFO-based tests.
-pg(f"DROP DATABASE IF EXISTS {DB} WITH (FORCE);")
-r = run([str(PGBIN / "createdb"), "-h", "127.0.0.1", "-p", str(PORT), "-U", USER, DB])
-r2 = pg(f"ALTER USER {USER} WITH PASSWORD '{PASSWORD}';")
+# --- 2. database + schema ------------------------------------------------------
+r = run([str(PGBIN / "createdb"), "-h", "127.0.0.1", "-p", str(PORT), "-U", USER, DB],
+        env=dict(os.environ, PGPASSWORD=PASSWORD))
 schema = (REPO / "backend/app/database/schema.sql").read_text()
-r3 = pg("-c", schema) if False else run([str(PGBIN / "psql"), "-h", "127.0.0.1", "-p", str(PORT),
-                                          "-U", USER, "-d", DB, "-v", "ON_ERROR_STOP=1",
-                                          "-f", str(REPO / "backend/app/database/schema.sql")])
+r3 = run([str(PGBIN / "psql"), "-h", "127.0.0.1", "-p", str(PORT), "-U", USER, "-d", DB,
+          "-v", "ON_ERROR_STOP=1", "-f", str(REPO / "backend/app/database/schema.sql")],
+         env=dict(os.environ, PGPASSWORD=PASSWORD))
 record("schema_applied", r3.returncode == 0, r3.stderr[-300:] if r3.returncode else "ok")
-tables = pg("\\dt", db=DB)  # pg() helper prepends -c; 必须显式连业务库而非默认 postgres 库
+tables = pg("\\dt", db=DB)
 record("tables_present", "inference_jobs" in tables.stdout and "practice_sessions" in tables.stdout,
-       f"raw={tables.stdout[:150]!r} err={tables.stderr[:100]!r}")
+       f"raw={tables.stdout[:120]!r}")
 
-# --- 3. queue semantics (真库队列) ---------------------------------------------
+# --- 3. queue semantics (真库, 全部带 lease_token 所有权) -------------------------
 from backend.app.database.job_queue import PostgresJobQueue  # noqa: E402
 
 q = PostgresJobQueue(DSN)
 
-# 3a. 幂等
+# 3a. 幂等(同键同 payload → 同任务)
 j1 = q.enqueue("generation", {"prompt": "a"}, idempotency_key="idem-1")
 j1b = q.enqueue("generation", {"prompt": "a"}, idempotency_key="idem-1")
-record("idempotency", j1 is not None and j1b is not None and j1.id == j1b.id,
+record("idempotency_same_payload", j1 is not None and j1b is not None and j1.id == j1b.id,
        f"{j1.id}=={j1b.id if j1b else 'None'}")
 
-# 3b. SKIP LOCKED 并发领取不重复
+# 3b. 幂等冲突(同键不同 payload → ValueError) — 与内存实现一致
+conflict_raised = False
+try:
+    q.enqueue("generation", {"prompt": "TOTALLY-DIFFERENT"}, idempotency_key="idem-1")
+except ValueError:
+    conflict_raised = True
+record("idempotency_payload_conflict_rejected", conflict_raised)
+
+# 3c. SKIP LOCKED 并发领取不重复
 for i in range(6):
     q.enqueue("generation", {"n": i})
 q2 = PostgresJobQueue(DSN)
@@ -95,38 +119,53 @@ ids = [c.id for c in claimed if c]
 record("concurrent_claim_unique", len(ids) == len(set(ids)) and len(ids) >= 1,
        f"{len(ids)} claimed, unique={len(set(ids))}")
 
-# 3c. 心跳续租
+# 3d. 心跳续租(须出示凭证; 错误凭证必须被拒)
 if ids:
-    hb = q2.heartbeat(ids[0], "w0", lease_seconds=120)
-    record("heartbeat", bool(hb), ids[0])
+    tok = claimed[0].lease_token
+    hb_ok = q2.heartbeat(ids[0], "w0", lease_seconds=120, lease_token=tok)
+    hb_bad = q2.heartbeat(ids[0], "w0", lease_seconds=120, lease_token="00000000-0000-0000-0000-000000000000")
+    record("heartbeat_with_token", bool(hb_ok) and not hb_bad, f"ok={hb_ok} wrong_token_rejected={not hb_bad}")
 
-# 3d. 完成 + 取消
+# 3e. 完成 + 取消 + 取消后禁止覆盖
 if ids:
-    q2.complete(ids[0], {"done": True})
+    q2.complete(ids[0], {"done": True}, lease_token=claimed[0].lease_token)
     got = q2.get(ids[0])
-    record("complete", got is not None and got.status == "succeeded", got.status if got else "?")
+    late_complete = q2.complete(ids[0], {"fake": "again"}, lease_token=claimed[0].lease_token)
+    record("complete_then_no_overwrite",
+           got is not None and got.status == "succeeded" and late_complete is None,
+           f"status={got.status if got else '?'} late={late_complete is not None and 'applied' if late_complete else 'rejected'}")
     victim = q.enqueue("generation", {"x": 1})
     q3.cancel(victim.id)
     got2 = q3.get(victim.id)
     record("cancel", got2 is not None and got2.status == "cancelled", got2.status if got2 else "?")
+    late_complete2 = q3.complete(victim.id, {"fake": True}, lease_token=None)
+    record("cancel_protects_from_complete", late_complete2 is None,
+           "complete on cancelled job must be rejected")
 
-# 3e. 租约过期回收(worker 崩溃恢复): 领取后不心跳, 短租约到期可被他人重新领取。
-# 用独占 job_type 隔离, 避免被先前遗留队列任务干扰。
-crash = q.enqueue("alignment", {"crash": True})
-c = q2.claim_next("crashy-worker", job_types=["alignment"], lease_seconds=2)
-time.sleep(3)  # 租约过期
-recovered = q3.claim_next("recovery-worker", job_types=["alignment"], lease_seconds=120)
-record("lease_expiry_reclaim",
-       c is not None and recovered is not None and recovered.id == c.id and recovered.worker_id == "recovery-worker",
-       f"first={c.id if c else None} reclaimed_id={recovered.id if recovered else None} by={recovered.worker_id if recovered else None}")
+# 3f. ★ 竞争条件核心场景(P0-1.4): A 领取 → 失联 → 租约过期 → B 接管 → A 迟到提交
+#     必须拒绝 A 的旧结果, 只接受 B 的结果。
+crash = q.enqueue("alignment", {"race": True})
+a_rec = q2.claim_next("worker-A", job_types=["alignment"], lease_seconds=2)
+assert a_rec is not None and a_rec.id == crash.id
+time.sleep(3)  # A 的租约过期 — A's lease expires while it is unresponsive
+b_rec = q3.claim_next("worker-B", job_types=["alignment"], lease_seconds=120)
+took_over = b_rec is not None and b_rec.id == crash.id and b_rec.worker_id == "worker-B"
+late_a = q2.complete(crash.id, {"result": "from-STALE-worker-A"}, lease_token=a_rec.lease_token)
+b_commit = q3.complete(crash.id, {"result": "from-worker-B"}, lease_token=b_rec.lease_token if b_rec else None)
+final = q3.get(crash.id)
+record("lease_expiry_takeover_rejects_stale_submit",
+       took_over and late_a is None and b_commit is not None
+       and final is not None and final.result.get("result") == "from-worker-B",
+       f"took_over={took_over} late_A_rejected={late_a is None} "
+       f"final={final.result.get('result') if final else '?'}")
 
-# 3f. 重试上限 → 死信(独占 job_type 隔离)
+# 3g. 重试上限 → 死信(独占 job_type 隔离)
 dl = q.enqueue("benchmark", {"flaky": True}, max_attempts=2)
 for attempt in range(3):
     jc = q2.claim_next("w-fail", job_types=["benchmark"], lease_seconds=60)
     if jc is None:
         break
-    q2.fail(jc.id, "boom", retryable=True)
+    q2.fail(jc.id, "boom", retryable=True, lease_token=jc.lease_token or "")
 final = q2.get(dl.id)
 record("retry_to_dead_letter", final is not None and final.status == "dead_letter",
        f"status={final.status if final else '?'} attempts={final.attempts if final else '?'}")

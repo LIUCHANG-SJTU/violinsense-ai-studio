@@ -53,6 +53,10 @@ def enqueue_generation(req: GenerationRequest) -> dict[str, Any]:
             job = queue.enqueue("generation", spec, idempotency_key=req.idempotency_key)  # type: ignore[call-arg]
         except TypeError:
             job = queue.enqueue("generation", spec)
+        except ValueError as exc:
+            # 同一幂等键携带不同 payload → 409 Conflict(而非静默返回不匹配任务)
+            # Same idempotency key with a different payload → 409 Conflict.
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
     else:
         raise HTTPException(status_code=500, detail="Job queue unavailable.")
     ace_ready = spec["preflight"]["status"] == "ready"

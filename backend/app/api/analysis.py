@@ -65,13 +65,19 @@ def _load_audio(data: bytes) -> tuple[np.ndarray, int]:
 
 
 def _resolve_target(
-    target_note: str | None, target_frequency_hz: float | None
+    target_note: str | None,
+    target_frequency_hz: float | None,
+    a4_hz: float,
 ) -> tuple[str, float]:
+    # a4_hz 由请求显式携带(契约 §2) — 音名换算以请求者的音乐会音高为准,
+    # 而非服务器全局默认; 与前端上传表单的 a4_hz 字段闭环。
+    # a4_hz is carried by the request (contract §2) — note conversion follows
+    # the caller's concert pitch rather than a server-wide default.
     if target_frequency_hz and target_frequency_hz > 0:
-        return hz_to_note(target_frequency_hz, config.A4_HZ), float(target_frequency_hz)
+        return hz_to_note(target_frequency_hz, a4_hz), float(target_frequency_hz)
     if target_note:
         try:
-            return target_note.strip(), note_to_hz(target_note, config.A4_HZ)
+            return target_note.strip(), note_to_hz(target_note, a4_hz)
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
     raise HTTPException(
@@ -88,6 +94,7 @@ def analyze_audio(
     recording_type: RecordingType = Form(default="phrase"),
     title: str | None = Form(default=None),
     sample_id: str | None = Form(default=None),
+    a4_hz: float | None = Form(default=None),
 ) -> AnalysisAccepted:
     ext = (file.filename or "").rsplit(".", 1)[-1].lower() or "wav"
     if ext not in _ALLOWED_EXTS:
@@ -105,7 +112,10 @@ def analyze_audio(
         )
 
     y, sr = _load_audio(data)
-    note, freq = _resolve_target(target_note, target_frequency_hz)
+    # 请求级 A4(缺省回退服务器配置); 合法范围 380-500 Hz, 防御离谱输入
+    # Request-level A4 (falls back to server config); sane range 380-500 Hz.
+    effective_a4 = a4_hz if a4_hz and 380.0 <= a4_hz <= 500.0 else config.A4_HZ
+    note, freq = _resolve_target(target_note, target_frequency_hz, effective_a4)
 
     track = extract_pitch(y, sr, fmin=VIOLIN_FMIN_HZ, fmax=VIOLIN_FMAX_HZ)
     summary = summarize_pitch(track, freq)
@@ -153,7 +163,7 @@ def analyze_audio(
             n_frames=summary.n_frames,
             n_voiced=summary.n_voiced,
             sample_rate=sr,
-            target_a4_hz=config.A4_HZ,
+            target_a4_hz=effective_a4,
             vibrato=VibratoInfo(
                 detected=summary.vibrato_detected,
                 rate_hz=summary.vibrato_rate_hz,

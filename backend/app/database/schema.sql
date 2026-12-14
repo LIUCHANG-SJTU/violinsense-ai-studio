@@ -221,6 +221,7 @@ CREATE TABLE IF NOT EXISTS inference_jobs (
     attempts INT NOT NULL DEFAULT 0,
     max_attempts INT NOT NULL DEFAULT 3,
     idempotency_key TEXT,
+    lease_token UUID,
     lease_expires_at TIMESTAMPTZ,
     heartbeat_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
