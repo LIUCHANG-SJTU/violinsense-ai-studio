@@ -7,7 +7,7 @@ ViolinSense AI Studio builds upon and interoperates with open-source music intel
 | React / Vite / Tailwind CSS | npm registry | MIT | Frontend workstation UI |
 | FastAPI / Uvicorn / Pydantic | PyPI | MIT / BSD | Optional self-hosted REST API |
 | SQLAlchemy / Alembic / PostgreSQL | PyPI / PGDG | MIT / PostgreSQL | Optional self-hosted relational persistence |
-| ACE-Step 1.5 | `ACE-Music/ACE-Step-1.5` | Apache-2.0 | Optional self-hosted GPU music generation |
+| ACE-Step 1.5 | `ACE-Music/ACE-Step-1.5` | MIT (verified: upstream LICENSE "MIT License, Copyright (c) 2026 ACEStep"; ModelScope metadata also MIT) | Optional self-hosted GPU music generation |
 | Qwen2.5-Omni | `QwenLM/Qwen2.5-Omni` | Apache-2.0 / Qwen | Optional self-hosted multimodal music coaching |
 | Basic Pitch | `spotify/basic-pitch` | Apache-2.0 | Optional neural AMT adapter |
 | torchcrepe | `maxrmorrison/torchcrepe` | MIT | Optional neural monophonic F0 adapter |
