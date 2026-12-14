@@ -1,11 +1,35 @@
-import type { Analysis, RecordingType, SampleManifest } from './types'
+import type { Analysis, JobRecord, RecordingType, SampleManifest } from './types'
+import type { BackendHealth, BackendModelsResponse } from './types'
 
 const BASE = import.meta.env.BASE_URL
 
-// 自托管后端地址: VITE_API_BASE_URL 或运行时 Model Hub 注入; 空串 = 纯浏览器本地模式
-// Self-hosted backend base URL; empty string means Browser Local Mode only.
-const API_BASE: string =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? ''
+const CONFIG_KEY = 'violinsense_api_base'
+const LOCAL_ANALYSES_KEY = 'violinsense_local_analyses_v04'
+
+// 自托管后端地址解析: localStorage 运行时覆盖(Model Hub 页面注入)优先,
+// 其次 VITE_API_BASE_URL; 均为空 = 纯浏览器本地模式。
+// Resolved backend base: localStorage override first (Runtime Model Hub),
+// then VITE_API_BASE_URL; empty = pure Browser Local Mode.
+export function getConfiguredApiBase(): string {
+  try {
+    const stored = localStorage.getItem(CONFIG_KEY)
+    if (stored !== null) return stored.replace(/\/$/, '')
+  } catch {
+    // localStorage 不可用(隐私模式等) — 忽略, 回退编译期配置
+    // localStorage unavailable (private mode etc.) — fall through to build-time value
+  }
+  return ((import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '').replace(/\/$/, '')
+}
+
+export function setConfiguredApiBase(url: string): void {
+  try {
+    if (url) localStorage.setItem(CONFIG_KEY, url.replace(/\/$/, ''))
+    else localStorage.removeItem(CONFIG_KEY)
+  } catch {
+    // 同上, 存储不可用时静默 — 配置仅在当前会话生效
+    // Storage unavailable; the override then only lives for this session.
+  }
+}
 
 /** Load the public sample manifest. */
 export async function fetchManifest(): Promise<SampleManifest> {
@@ -42,8 +66,9 @@ export interface AnalysisAcceptedResponse {
  */
 export async function uploadAudioToBackend(
   params: UploadAudioParams,
+  apiBase: string = getConfiguredApiBase(),
 ): Promise<AnalysisAcceptedResponse | null> {
-  if (!API_BASE) return null
+  if (!apiBase) return null
   const form = new FormData()
   form.append('file', params.file)
   form.append('title', params.title)
@@ -51,9 +76,145 @@ export async function uploadAudioToBackend(
   form.append('recording_type', params.recordingType)
   form.append('a4_hz', String(params.a4Hz))
   try {
-    const res = await fetch(`${API_BASE}/api/v1/analysis`, { method: 'POST', body: form })
+    const res = await fetch(`${apiBase}/api/v1/analysis`, { method: 'POST', body: form })
     if (!res.ok) return null
     return (await res.json()) as AnalysisAcceptedResponse
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 探测后端健康状态(契约 §1)。任何失败返回 null — 调用方据此进入本地模式。
+ * Probe backend health (contract §1); null on any failure → local mode.
+ */
+export async function probeBackendHealth(apiBase: string): Promise<BackendHealth | null> {
+  if (!apiBase) return null
+  try {
+    const res = await fetch(`${apiBase}/api/v1/health`)
+    if (!res.ok) return null
+    return (await res.json()) as BackendHealth
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 探测后端模型可用性(契约 §1 /models)。失败返回 null。
+ * Probe backend model availability (contract §1 /models); null on failure.
+ */
+export async function probeBackendModels(apiBase: string): Promise<BackendModelsResponse | null> {
+  if (!apiBase) return null
+  try {
+    const res = await fetch(`${apiBase}/api/v1/models`)
+    if (!res.ok) return null
+    return (await res.json()) as BackendModelsResponse
+  } catch {
+    return null
+  }
+}
+
+// ---- 本地已保存分析(localStorage; Browser Local Mode 的持久层) ----
+// ---- Locally saved analyses (localStorage persistence for local mode) ----
+
+export function getSavedLocalAnalyses(): Record<string, Analysis> {
+  try {
+    const raw = localStorage.getItem(LOCAL_ANALYSES_KEY)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw) as Record<string, Analysis>
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+export function saveLocalAnalysis(analysis: Analysis): void {
+  try {
+    const all = getSavedLocalAnalyses()
+    all[analysis.sample_id] = analysis
+    localStorage.setItem(LOCAL_ANALYSES_KEY, JSON.stringify(all))
+  } catch {
+    // 存储满/不可用时静默失败 — 分析结果仍保留在当前会话 state 中
+    // Quota/unavailable storage: stay silent; the in-session state keeps it.
+  }
+}
+
+export interface SubmitGenerationParams {
+  prompt: string
+  lyrics?: string
+  bpm?: number
+  key?: string
+  duration_sec?: number
+  seed?: number | null
+  mode?: 'backing_track' | 'style_variation' | 'full_arrangement'
+  idempotency_key?: string
+}
+
+export interface GenerationJobResponse {
+  job_id: string
+  status: string
+  gpu_worker_ready: boolean
+  honest_notice: string
+  job: JobRecord
+}
+
+/**
+ * 提交 GPU 音乐生成任务(契约 §4)。失败返回 null, UI 显示诚实提示。
+ * Submit an async GPU generation job (contract §4); null on failure.
+ */
+export async function submitGenerationJob(
+  params: SubmitGenerationParams,
+  apiBase: string = getConfiguredApiBase(),
+): Promise<GenerationJobResponse | null> {
+  if (!apiBase) return null
+  try {
+    const res = await fetch(`${apiBase}/api/v1/generation`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    })
+    if (!res.ok) return null
+    return (await res.json()) as GenerationJobResponse
+  } catch {
+    return null
+  }
+}
+
+export interface MaestroRequestParams {
+  question: string
+  instrument: 'violin' | 'piano' | 'guitar'
+  language: 'en' | 'zh'
+  preferred_provider?: string
+  evidence?: Record<string, unknown>
+}
+
+export interface MaestroResponse {
+  reply: string
+  provider: string
+  provider_used?: string
+  grounded?: boolean
+  [key: string]: unknown
+}
+
+/**
+ * 证据型导师问答(契约 §5; 实际路由为 /maestro/feedback)。
+ * 无 API key 时后端以 deterministic-maestro 诚实回退。
+ * Evidence-grounded maestro Q&A (contract §5; actual route /maestro/feedback).
+ * Without API keys the backend honestly falls back to deterministic-maestro.
+ */
+export async function requestBackendMaestro(
+  params: MaestroRequestParams,
+  apiBase: string = getConfiguredApiBase(),
+): Promise<MaestroResponse | null> {
+  if (!apiBase) return null
+  try {
+    const res = await fetch(`${apiBase}/api/v1/maestro/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    })
+    if (!res.ok) return null
+    return (await res.json()) as MaestroResponse
   } catch {
     return null
   }
