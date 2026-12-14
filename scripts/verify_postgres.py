@@ -64,7 +64,7 @@ r3 = pg("-c", schema) if False else run([str(PGBIN / "psql"), "-h", "127.0.0.1",
                                           "-U", USER, "-d", DB, "-v", "ON_ERROR_STOP=1",
                                           "-f", str(REPO / "backend/app/database/schema.sql")])
 record("schema_applied", r3.returncode == 0, r3.stderr[-300:] if r3.returncode else "ok")
-tables = pg("\\dt")  # pg() helper already prepends -c
+tables = pg("\\dt", db=DB)  # pg() helper prepends -c; 必须显式连业务库而非默认 postgres 库
 record("tables_present", "inference_jobs" in tables.stdout and "practice_sessions" in tables.stdout,
        f"raw={tables.stdout[:150]!r} err={tables.stderr[:100]!r}")
 
