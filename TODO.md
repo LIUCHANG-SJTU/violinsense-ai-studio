@@ -46,6 +46,7 @@ acceptance criteria, verified status. Update in place; no duplicate lists.
 
 | 任务 | 状态 | 验收标准 |
 | --- | --- | --- |
+| ViolinSense-Transcribe v1.1 | DONE(首批实验) | 4 管线对照 TEST F1: D=0.629 > A=0.608 > C=0.604(八度误删暴露); 八度和弦保留; 遗留=单幽灵需频谱证据(v1.2); benchmarks/results/transcribe_optimizer/ |
 | Benchmark 优先(ViolinSense-Bench) | PLANNED | 真实演奏错误标注;禁止合成数据冒充泛化 |
 | 轻量模型(蒸馏/LoRA) | BLOCKED | 等 P0 GPU 冒烟 + benchmark 数据;不从零预训练大模型 |
 
