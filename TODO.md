@@ -46,7 +46,7 @@ acceptance criteria, verified status. Update in place; no duplicate lists.
 
 | 任务 | 状态 | 验收标准 |
 | --- | --- | --- |
-| ViolinSense-Transcribe v1.1 | DONE(首批实验) | 4 管线对照 TEST F1: D=0.629 > A=0.608 > C=0.604(八度误删暴露); 八度和弦保留; 遗留=单幽灵需频谱证据(v1.2); benchmarks/results/transcribe_optimizer/ |
+| ViolinSense-Transcribe V1.2 | DONE(协议修正+对照) | **V1.1 指标作废**(mir_eval 需 Hz 而非 MIDI 编号+琶音 GT 错误); 修正协议 LOCKED TEST: D onsetF1=0.968 vs A=0.763(+20.5点), FP 2 vs 16, R=1.0; C 朴素 FN=4 实证误删真音; 7 项协议回归测试; 遗留=2 个 FP 需频谱证据(v1.3) |
 | Benchmark 优先(ViolinSense-Bench) | PLANNED | 真实演奏错误标注;禁止合成数据冒充泛化 |
 | 轻量模型(蒸馏/LoRA) | BLOCKED | 等 P0 GPU 冒烟 + benchmark 数据;不从零预训练大模型 |
 
