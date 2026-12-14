@@ -1,0 +1,196 @@
+{
+ "purpose": "Research A audio-level detector baselines on synthetic fixtures",
+ "sample_rate": 16000,
+ "rows": [
+  {
+   "fixture": "steady_a4",
+   "kind": "steady",
+   "detector": "yin_numpy",
+   "runtime_sec": 0.025,
+   "ground_truth_center_cents": 0.0,
+   "voiced_frames": 126,
+   "center_cents": 1.24,
+   "center_abs_err_cents": 1.24,
+   "cents_p95_p5_spread": 0.81
+  },
+  {
+   "fixture": "steady_a4",
+   "kind": "steady",
+   "detector": "pyin_librosa",
+   "runtime_sec": 1.611,
+   "ground_truth_center_cents": 0.0,
+   "voiced_frames": 63,
+   "center_cents": 0.02,
+   "center_abs_err_cents": 0.02,
+   "cents_p95_p5_spread": 0.0
+  },
+  {
+   "fixture": "steady_a4",
+   "kind": "steady",
+   "detector": "torchcrepe_tiny",
+   "runtime_sec": 3.629,
+   "ground_truth_center_cents": 0.0,
+   "voiced_frames": 126,
+   "center_cents": 6.69,
+   "center_abs_err_cents": 6.69,
+   "cents_p95_p5_spread": 24.27
+  },
+  {
+   "fixture": "vibrato_center18",
+   "kind": "vibrato",
+   "detector": "yin_numpy",
+   "runtime_sec": 0.027,
+   "ground_truth_center_cents": 18.0,
+   "voiced_frames": 188,
+   "center_cents": 20.21,
+   "center_abs_err_cents": 2.21,
+   "cents_p95_p5_spread": 19.56
+  },
+  {
+   "fixture": "vibrato_center18",
+   "kind": "vibrato",
+   "detector": "pyin_librosa",
+   "runtime_sec": 0.201,
+   "ground_truth_center_cents": 18.0,
+   "voiced_frames": 94,
+   "center_cents": 20.02,
+   "center_abs_err_cents": 2.02,
+   "cents_p95_p5_spread": 20.0
+  },
+  {
+   "fixture": "vibrato_center18",
+   "kind": "vibrato",
+   "detector": "torchcrepe_tiny",
+   "runtime_sec": 0.184,
+   "ground_truth_center_cents": 18.0,
+   "voiced_frames": 188,
+   "center_cents": 17.77,
+   "center_abs_err_cents": 0.23,
+   "cents_p95_p5_spread": 58.4
+  },
+  {
+   "fixture": "glissando_a4_f4",
+   "kind": "glissando",
+   "detector": "yin_numpy",
+   "runtime_sec": 0.018,
+   "ground_truth_center_cents": null,
+   "voiced_frames": 126,
+   "center_cents": -187.33,
+   "center_abs_err_cents": null,
+   "cents_p95_p5_spread": 360.17
+  },
+  {
+   "fixture": "glissando_a4_f4",
+   "kind": "glissando",
+   "detector": "pyin_librosa",
+   "runtime_sec": 0.146,
+   "ground_truth_center_cents": null,
+   "voiced_frames": 63,
+   "center_cents": -189.98,
+   "center_abs_err_cents": null,
+   "cents_p95_p5_spread": 350.0
+  },
+  {
+   "fixture": "glissando_a4_f4",
+   "kind": "glissando",
+   "detector": "torchcrepe_tiny",
+   "runtime_sec": 0.118,
+   "ground_truth_center_cents": null,
+   "voiced_frames": 126,
+   "center_cents": -192.13,
+   "center_abs_err_cents": null,
+   "cents_p95_p5_spread": 371.06
+  },
+  {
+   "fixture": "detuned_443",
+   "kind": "steady",
+   "detector": "yin_numpy",
+   "runtime_sec": 0.018,
+   "ground_truth_center_cents": 11.763810036430472,
+   "voiced_frames": 126,
+   "center_cents": 13.19,
+   "center_abs_err_cents": 1.43,
+   "cents_p95_p5_spread": 0.78
+  },
+  {
+   "fixture": "detuned_443",
+   "kind": "steady",
+   "detector": "pyin_librosa",
+   "runtime_sec": 0.145,
+   "ground_truth_center_cents": 11.763810036430472,
+   "voiced_frames": 63,
+   "center_cents": 10.02,
+   "center_abs_err_cents": 1.74,
+   "cents_p95_p5_spread": 0.0
+  },
+  {
+   "fixture": "detuned_443",
+   "kind": "steady",
+   "detector": "torchcrepe_tiny",
+   "runtime_sec": 0.119,
+   "ground_truth_center_cents": 11.763810036430472,
+   "voiced_frames": 126,
+   "center_cents": 6.6,
+   "center_abs_err_cents": 5.16,
+   "cents_p95_p5_spread": 26.55
+  }
+ ],
+ "sanity_gates": [
+  {
+   "fixture": "steady_a4",
+   "detector": "yin_numpy",
+   "center_abs_err_cents": 1.24,
+   "pass": true
+  },
+  {
+   "fixture": "steady_a4",
+   "detector": "pyin_librosa",
+   "center_abs_err_cents": 0.02,
+   "pass": true
+  },
+  {
+   "fixture": "steady_a4",
+   "detector": "torchcrepe_tiny",
+   "center_abs_err_cents": 6.69,
+   "pass": true
+  },
+  {
+   "fixture": "vibrato_center18",
+   "detector": "yin_numpy",
+   "center_abs_err_cents": 2.21,
+   "pass": true
+  },
+  {
+   "fixture": "vibrato_center18",
+   "detector": "pyin_librosa",
+   "center_abs_err_cents": 2.02,
+   "pass": true
+  },
+  {
+   "fixture": "vibrato_center18",
+   "detector": "torchcrepe_tiny",
+   "center_abs_err_cents": 0.23,
+   "pass": true
+  },
+  {
+   "fixture": "detuned_443",
+   "detector": "yin_numpy",
+   "center_abs_err_cents": 1.43,
+   "pass": true
+  },
+  {
+   "fixture": "detuned_443",
+   "detector": "pyin_librosa",
+   "center_abs_err_cents": 1.74,
+   "pass": true
+  },
+  {
+   "fixture": "detuned_443",
+   "detector": "torchcrepe_tiny",
+   "center_abs_err_cents": 5.16,
+   "pass": true
+  }
+ ],
+ "gates_all_pass": true,
+ "note": "synthetic controlled signals only — no real-playing generalization claim"
+}
