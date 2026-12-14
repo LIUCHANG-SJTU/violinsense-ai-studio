@@ -18,9 +18,9 @@ acceptance criteria, verified status. Update in place; no duplicate lists.
 | PostgreSQL 真库验证 | DONE | 9/9 队列语义 + alembic rc=0;报告 `runs/postgres_verify_report.json` |
 | CPU 全链路集成 | DONE | 14/14;报告 `runs/integration_cpu_report.json` |
 | 前端 tsc lint + 生产构建复验 | DONE | LINT_RC=0 + BUILD_RC=0(✓ built in 4.49s);修复 3 处交付缺口后达成(数据层误删/gitignore 误伤/band 类型) |
-| Qwen2.5-Omni GPU 冒烟(§5) | WIP | 作业 51350756 a100 排队;验收=加载+7 项能力真实输出 |
-| ACE-Step GPU 冒烟(§4) | WIP | 同上作业;验收=器乐/歌词/风格/seed 复现 + RTF/VRAM 记录 |
-| 交付缺口修复(Gemini V0.4) | WIP | 已修 9 项:PG 队列 idempotency/lifecycle/list_jobs、alembic env.py、pgvector 按需、license 文档、数据层删除、gitignore 误伤、a4_hz 未收字段(待) |
+| Qwen2.5-Omni GPU 冒烟(§5) | WIP | 作业 51352528(vsomni)a100 排队;验收=加载+7 项能力真实输出 |
+| ACE-Step GPU 冒烟(§4) | WIP | 作业 51353117(vsace)a100 排队;验收=器乐/歌词/风格/seed 复现 + RTF/VRAM 记录 |
+| 交付缺口修复(Gemini V0.4) | DONE | 12 项:PG 队列 idempotency/lifecycle/list_jobs/幂等冲突 409、alembic env.py、pgvector 按需、license 文档、数据层误删、gitignore 误伤、a4_hz 字段、数据类型契约重建 |
 
 ## P1 — 联调与科研
 
@@ -29,7 +29,7 @@ acceptance criteria, verified status. Update in place; no duplicate lists.
 | 6.1 Basic Pitch 接入 | DONE(产品闭环) | 常驻 Worker(模型复用/心跳/凭证)+ API 三端点 + 集成联调; 精度指标 P=0.5/R=1.0/F1=0.667(谐波伪影如实记录= P2-A 基线); 产物 runs/basic_pitch_adapter/ |
 | 6.2 torchcrepe 基线 | DONE | 与 YIN/pYIN 三方对比 12/12(research A 表);tiny/full 权重随源码自带 |
 | 环境版本锁定 | DONE | environments.lock/ 四环境快照 + README 约束说明 |
-| 增量迁移 0002 | DONE(测试随 PG 作业) | 旧库补列+索引幂等;stub op 验证真实迁移 SQL |
+| 增量迁移 0002 | DONE(实机验证) | 真实 alembic CLI 0001→0002, 历史行原样保留, MIGRATION_LEGACY_RC=0; 另有 stub 级单测 |
 | 6.4 Matchmaker/Partitura 基线 | PLANNED | 正常/变速/停顿/错音场景;输出接 MusicIR 时间坐标 |
 | 6.6 FluidSynth + GeneralUser GS | PLANNED | SoundFont 确定性 MIDI 播放(许可证已审计 LGPL) |
 | 6.5 Audiveris 图片→MusicXML | PLANNED | 独立进程适配器(AGPL, 不进程内链接) |
