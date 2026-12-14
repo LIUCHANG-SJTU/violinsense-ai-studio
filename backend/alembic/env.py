@@ -22,8 +22,15 @@ from sqlalchemy import create_engine, pool
 
 config = context.config
 
+# 极简 alembic.ini 可能没有 [formatters]/[handlers]/[loggers] 段 —
+# fileConfig 只在完整日志配置存在时启用, 否则回退 Python 默认日志。
+# A minimal alembic.ini may omit the logging sections; enable fileConfig
+# only when they exist, falling back to default logging otherwise.
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    try:
+        fileConfig(config.config_file_name)
+    except (KeyError, ValueError, RuntimeError):
+        pass  # ini lacks logging sections — default logging is fine
 
 # 让 `from backend...` 与迁移脚本中的相对路径在任意调用点都可用
 REPO_ROOT = Path(__file__).resolve().parents[2]
