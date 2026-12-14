@@ -30,7 +30,10 @@ acceptance criteria, verified status. Update in place; no duplicate lists.
 | 6.2 torchcrepe 基线 | DONE | 与 YIN/pYIN 三方对比 12/12(research A 表);tiny/full 权重随源码自带 |
 | 环境版本锁定 | DONE | environments.lock/ 四环境快照 + README 约束说明 |
 | 增量迁移 0002 | DONE(实机验证) | 真实 alembic CLI 0001→0002, 历史行原样保留, MIGRATION_LEGACY_RC=0; 另有 stub 级单测 |
-| 6.4 Matchmaker/Partitura 基线 | PLANNED | 正常/变速/停顿/错音场景;输出接 MusicIR 时间坐标 |
+| Worker 回归修复+单元测试 | DONE | 3/3 绿: 成功路径/心跳拒绝放弃/模型恰一次; 双事件(lease_lost/stop_heartbeat)+attempt 不可变产物+__main__守卫 |
+| vsomni 预验证 | DONE | REQUIRED 4/4 实证(Processor/音频/图片预处理冒烟); torchvision+lxml 补齐; autoawq 冲突披露(OPTIONAL) |
+| 文件卫生脚本 | DONE | scripts/cleanup_workspace.sh(--dry-run), 首跑 51 项 220MB; 每类日志留 2 份 |
+| 6.4 Matchmaker/Partitura 基线 | WIP | 依赖装入 vsai 中; 阻塞记录: FluidSynth 无集群二进制(libfluidsynth 缺失) |
 | 6.6 FluidSynth + GeneralUser GS | PLANNED | SoundFont 确定性 MIDI 播放(许可证已审计 LGPL) |
 | 6.5 Audiveris 图片→MusicXML | PLANNED | 独立进程适配器(AGPL, 不进程内链接) |
 | 浏览器端到端联调(SSH 转发) | PLANNED | 上传→分析→反馈;生成→作品库;要求真实浏览器操作记录 |
