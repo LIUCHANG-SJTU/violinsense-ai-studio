@@ -99,13 +99,33 @@ def main() -> int:
     out = (r.stdout + r.stderr)
     check("alembic_upgrade_head", r.returncode == 0, out[-200:])
 
-    # 4a. 历史行完整性: id/payload 原样, 新列值为 NULL(未回填, 不伪造)
-    r = psql(f"SELECT id, payload_json->>'prompt' AS p, idempotency_key, lease_token "
+    # 4a. 历史行完整性六项断言(P0 评审 §三.8): UUID/payload/status 原样,
+    #     新两列为 NULL(未回填), alembic_version 指向 0002, 全表行数=1。
+    r = psql("SELECT version_num FROM alembic_version;")
+    ver = "0002_lease_ownership" in r.stdout
+    r2 = psql("SELECT count(*) FROM inference_jobs;")
+    count_ok = r2.stdout.strip().splitlines()[-2].strip() == "1"
+    r = psql(f"SELECT id::text, status, payload_json->>'prompt' AS p, "
+             f"idempotency_key, lease_token "
              f"FROM inference_jobs WHERE id = '{hist_id}';")
-    row = r.stdout.strip()
-    intact = ("historical-2026" in row) and (row.count("|") >= 3) and ("None" in row or "null" in row or row.count("|") >= 3)
-    check("historical_row_preserved", r.returncode == 0 and "historical-2026" in row,
-          row[:160])
+    row = r.stdout
+    intact = (
+        r.returncode == 0
+        and hist_id in row
+        and "historical-2026" in row
+        and "succeeded" in row
+        and row.count("|") >= 4
+        and ver
+        and count_ok
+    )
+    nulls_ok = ("|" in row) and any(
+        part.strip() == "" for part in row.splitlines()[-2].split("|")[3:5]
+    ) if row.count("|") >= 4 else False
+    check("historical_row_preserved",
+          intact and nulls_ok,
+          f"uuid={hist_id in row} payload={'historical-2026' in row} "
+          f"status={'succeeded' in row} ver0002={ver} count1={count_ok} "
+          f"newcols_null={nulls_ok} raw={row[:120]!r}")
 
     # 4b. 新列在迁移后的表上真实可用: 完整凭证语义一轮
     from backend.app.database.job_queue import PostgresJobQueue

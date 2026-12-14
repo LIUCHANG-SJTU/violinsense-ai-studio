@@ -1,21 +1,25 @@
-"""Basic Pitch 转录常驻 Worker(P1-A): PostgreSQL 队列 → 真实推理 → 结果落库。
+"""Basic Pitch 转录常驻 Worker(V0.5 评审加固版)。
 
-架构(P0-1.4 语义全部生效):
-  - claim_next 领取 transcription 任务 → 获得 lease_token(所有权凭证)
-  - 推理期间每 HEARTBEAT_SEC 心跳续租; 心跳失败(被接管)立即放弃本次推理
-  - 完成: complete(..., lease_token) — 过期 Worker 的迟到结果会被拒绝
-  - 失败: fail(..., retryable=True) → 重试直至 max_attempts → dead_letter
-  - 模型只在进程启动时加载一次(ONNX session 复用, 避免每请求重复加载)
-  - 环境变量 DATABASE_URL 必须指向 postgres; 驱动缺失时 get_job_queue 显式抛错
+四项针对性修复(对应评审 §三.1–3/7):
+  1. 模型复用: 启动时 `Model(ICASSP_2022_MODEL_PATH)` 显式实例化一次,
+     推理一律 `predict(..., model_or_model_path=model)` — 不再每次请求重载。
+  2. 心跳: 独立守护线程每 HEARTBEAT_SEC 续租; 若心跳失败(租约被接管)
+     置 abort 事件, 主流程在提交前发现并放弃 — 长 音频推理期间租约不再悬空。
+  3. 产物隔离: 中间产物写入 `attempts/{job}.{token8}/` 目录; 只有
+     complete(凭证) 成功的 Worker 才把产物原子晋升为 canonical 路径 —
+     过期 Worker 无法覆盖新 Worker 的最终文件。
+  4. ONNX 线程: 官方 Model 类硬编码 InferenceSession 不收 SessionOptions,
+     worker 在导入前包装 ort.InferenceSession 注入 intra/inter_op 线程数
+     (与 Slurm -c 一致) — 这是对官方代码的显式适配, 不是隐藏警告。
 
-Run: PYTHONPATH=. python backend/workers/transcribe_worker.py (via sbatch).
+Database URL 必须指向 postgres; 驱动缺失时 get_job_queue 显式抛错(禁静默降级)。
 """
 from __future__ import annotations
 
-import io
 import json
 import os
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -24,24 +28,154 @@ sys.path.insert(0, str(REPO))
 BP_SRC = Path.home() / "violinsense/external/extracted/basic-pitch-main/basic-pitch-main"
 sys.path.insert(0, str(BP_SRC))
 
+# --- ONNX SessionOptions 注入(先于 basic_pitch 导入生效) ---------------------
+# 官方 Model 类不接受 SessionOptions; 在 cgroup 限核节点上不限制线程会触发
+# pthread_setaffinity 报错。包装 InferenceSession 注入线程数 = 真实修复。
+# The official Model class hardcodes InferenceSession without SessionOptions;
+# wrap it once here so thread counts match the Slurm allocation.
+import onnxruntime as ort  # noqa: E402
+
+_INTRA_THREADS = int(os.environ.get("VSAI_ORT_THREADS", os.environ.get("OMP_NUM_THREADS", "4")))
+
+_orig_session = ort.InferenceSession
+
+
+def _session_with_thread_caps(path, *args, **kwargs):
+    if kwargs.get("sess_options") is None:
+        so = ort.SessionOptions()
+        so.intra_op_num_threads = _INTRA_THREADS
+        so.inter_op_num_threads = _INTRA_THREADS
+        so.intra_op_num_threads = max(1, so.intra_op_num_threads)
+        kwargs["sess_options"] = so
+    return _orig_session(path, *args, **kwargs)
+
+
+ort.InferenceSession = _session_with_thread_caps  # type: ignore[assignment]
+
 from backend.app.database.job_queue import get_job_queue  # noqa: E402
 
-HEARTBEAT_SEC = 30
-LEASE_SEC = 300
+HEARTBEAT_SEC = int(os.environ.get("VSAI_TX_HEARTBEAT_SEC", "30"))
+LEASE_SEC = int(os.environ.get("VSAI_TX_LEASE_SEC", "300"))
 POLL_IDLE_SEC = 5
 DATA_DIR = Path(os.environ.get("VIOLINSENSE_DATA_DIR", REPO / "data"))
 MIDI_DIR = DATA_DIR / "midi"
+ATTEMPTS_DIR = MIDI_DIR / "attempts"
 MIDI_DIR.mkdir(parents=True, exist_ok=True)
+ATTEMPTS_DIR.mkdir(parents=True, exist_ok=True)
+
+MAX_AUDIO_SEC = float(os.environ.get("VSAI_TX_MAX_AUDIO_SEC", "900"))  # 15 分钟上限
 
 queue = get_job_queue()
 worker_id = f"bp-worker-{os.environ.get('SLURM_JOB_ID', 'local')}"
-print(f"[worker] start {worker_id} queue={type(queue).__name__}", flush=True)
+print(f"[worker] start {worker_id} queue={type(queue).__name__} ort_threads={_INTRA_THREADS}",
+      flush=True)
 
-# 模型加载一次(全局复用)/ load the ONNX model once, reuse per request
+# --- 1. 模型显式实例化一次(评审 §三.1) ---------------------------------------
 from basic_pitch import ICASSP_2022_MODEL_PATH  # noqa: E402
-from basic_pitch.inference import predict  # noqa: E402
+from basic_pitch.inference import Model, predict  # noqa: E402
 
-print(f"[worker] model={ICASSP_2022_MODEL_PATH.name} loaded", flush=True)
+_t0 = time.perf_counter()
+model = Model(ICASSP_2022_MODEL_PATH)  # 唯一一次加载 / the ONLY model load
+print(f"[worker] Model() loaded once in {time.perf_counter() - _t0:.2f}s "
+      f"type={model.model_type.name}", flush=True)
+
+
+def run_job(job, token: str) -> None:
+    """单个任务的推理与提交; abort 事件由心跳线程在失租时置位。"""
+    payload = job.payload
+    audio_path = Path(str(payload.get("audio_path", "")))
+    if not audio_path.is_file():
+        queue.fail(job.id, f"audio file not found: {audio_path}",
+                   retryable=False, lease_token=token)
+        return
+
+    # 音频时长上限(头信息, 未解码) — 超限直接不可重试失败
+    import soundfile as sf
+
+    info = sf.info(str(audio_path))
+    if info.frames / max(info.samplerate, 1) > MAX_AUDIO_SEC:
+        queue.fail(job.id, f"audio longer than {MAX_AUDIO_SEC:.0f}s limit",
+                   retryable=False, lease_token=token)
+        return
+
+    # --- 2. 独立心跳线程(评审 §三.2): 推理期间持续续租, 失租即置 abort ---
+    abort = threading.Event()
+
+    def heartbeat_loop() -> None:
+        while not abort.wait(timeout=HEARTBEAT_SEC):
+            ok = queue.heartbeat(job.id, worker_id, LEASE_SEC, lease_token=token)
+            if not ok:
+                print(f"[worker] job {job.id} heartbeat rejected — lease lost; aborting",
+                      flush=True)
+                abort.set()
+                return
+
+    hb = threading.Thread(target=heartbeat_loop, daemon=True)
+    hb.start()
+    try:
+        # --- 1. 复用已加载实例(评审 §三.1) ---
+        _model_out, midi_data, _note_events = predict(
+            str(audio_path), model_or_model_path=model
+        )
+    finally:
+        abort.set()  # 停心跳线程(正常结束)
+        hb.join(timeout=HEARTBEAT_SEC + 5)
+
+    if abort.is_set():
+        # 推理期间租约已丢失 → 不提交任何东西(数据库与磁盘都不动)
+        print(f"[worker] job {job.id} abandoned after lease loss", flush=True)
+        return
+
+    # --- 3. 产物写入 attempt 隔离目录(评审 §三.3) ---
+    attempt_tag = token.replace("-", "")[:8]
+    attempt_dir = ATTEMPTS_DIR / f"{job.id}.attempt-{attempt_tag}"
+    attempt_dir.mkdir(parents=True, exist_ok=True)
+    attempt_midi = attempt_dir / "out.mid"
+    midi_data.write(str(attempt_midi))
+
+    import pretty_midi
+
+    pm = pretty_midi.PrettyMIDI(str(attempt_midi))
+    notes = [
+        {"pitch": int(n.pitch), "start": round(float(n.start), 3),
+         "end": round(float(n.end), 3), "velocity": int(n.velocity)}
+        for inst in pm.instruments for n in inst.notes
+    ]
+    from musicir.converters.midi import midi_bytes_to_musicir
+
+    doc = midi_bytes_to_musicir(attempt_midi.read_bytes(), title=f"Transcription {job.id}")
+    doc_json = doc.to_json() if hasattr(doc, "to_json") else json.dumps(doc.to_dict())
+    attempt_doc = attempt_dir / "out.musicir.json"
+    attempt_doc.write_text(doc_json, encoding="utf-8")
+
+    # complete(凭证) 恰好一次: result 引用 attempt 路径(不可变、无歧义);
+    # DB 判定赢家后, 只有赢家会走到下面的 canonical 晋升。
+    # complete exactly once with attempt-scoped paths (immutable, unambiguous);
+    # the DB picks the winner — only the winner promotes to canonical paths.
+    done = queue.complete(job.id, {
+        "midi_path": str(attempt_midi),
+        "musicir_path": str(attempt_doc),
+        "canonical_midi_path": str(MIDI_DIR / f"{job.id}.mid"),
+        "n_notes": len(notes),
+        "notes_preview": notes[:64],
+        "model": "basic-pitch icassp_2022 (onnx)",
+        "engine": "basic_pitch",
+        "attempt": attempt_tag,
+    }, lease_token=token)
+    if done is None:
+        print(f"[worker] job {job.id} complete rejected (stale token); "
+              f"attempt artifacts kept isolated at {attempt_dir.name}", flush=True)
+        return
+
+    # 原子晋升(同文件系统 os.replace)/ atomic promotion to canonical paths
+    canonical_midi = MIDI_DIR / f"{job.id}.mid"
+    canonical_doc = MIDI_DIR / f"{job.id}.musicir.json"
+    os.replace(attempt_midi, canonical_midi)
+    os.replace(attempt_doc, canonical_doc)
+    attempt_dir.rmdir()
+    print(f"[worker] job {job.id} promoted -> {canonical_midi.name} notes={len(notes)}",
+          flush=True)
+
 
 processed = 0
 while True:
@@ -49,59 +183,16 @@ while True:
     if job is None:
         time.sleep(POLL_IDLE_SEC)
         continue
-
     token = job.lease_token or ""
-    payload = job.payload
-    audio_path = Path(str(payload.get("audio_path", "")))
-    print(f"[worker] job {job.id} audio={audio_path.name if audio_path.exists() else 'MISSING'}",
-          flush=True)
+    print(f"[worker] claimed {job.id} attempt_token={token[:8]}", flush=True)
     try:
-        if not audio_path.is_file():
-            queue.fail(job.id, f"audio file not found: {audio_path}",
-                       retryable=False, lease_token=token)
-            continue
-
-        # 推理(每次心跳间隔检查一次所有权; basic-pitch 单段推理通常 < 30s)
-        result = predict(str(audio_path))
-        if not queue.heartbeat(job.id, worker_id, LEASE_SEC, lease_token=token):
-            # 所有权丢失(租约过期被接管) — 放弃本次推理, 不提交
-            print(f"[worker] job {job.id} lease lost mid-inference; abandoning", flush=True)
-            continue
-        _model_out, midi_data, _note_events = result
-
-        midi_path = MIDI_DIR / f"{job.id}.mid"
-        midi_data.write(str(midi_path))
-
-        import pretty_midi
-
-        pm = pretty_midi.PrettyMIDI(str(midi_path))
-        notes = [
-            {"pitch": int(n.pitch), "start": round(float(n.start), 3),
-             "end": round(float(n.end), 3), "velocity": int(n.velocity)}
-            for inst in pm.instruments for n in inst.notes
-        ]
-
-        # MIDI bytes → MusicIR(统一中间表示)
-        from musicir.converters.midi import midi_bytes_to_musicir
-
-        doc = midi_bytes_to_musicir(midi_path.read_bytes(), title=f"Transcription {job.id}")
-        doc_json = doc.to_json() if hasattr(doc, "to_json") else json.dumps(doc.to_dict())
-        doc_path = MIDI_DIR / f"{job.id}.musicir.json"
-        doc_path.write_text(doc_json, encoding="utf-8")
-
-        queue.complete(job.id, {
-            "midi_path": str(midi_path),
-            "musicir_path": str(doc_path),
-            "n_notes": len(notes),
-            "notes_preview": notes[:64],
-            "model": "basic-pitch icassp_2022 (onnx)",
-            "engine": "basic_pitch",
-        }, lease_token=token)
+        run_job(job, token)
         processed += 1
-        print(f"[worker] job {job.id} DONE notes={len(notes)} total={processed}", flush=True)
+        print(f"[worker] total processed={processed}", flush=True)
     except Exception as exc:  # noqa: BLE001 — worker 必须存活, 失败转入重试/死信
         print(f"[worker] job {job.id} FAILED {type(exc).__name__}: {exc}", flush=True)
         try:
-            queue.fail(job.id, f"{type(exc).__name__}: {exc}", retryable=True, lease_token=token)
+            queue.fail(job.id, f"{type(exc).__name__}: {exc}", retryable=True,
+                       lease_token=token)
         except Exception:
             pass

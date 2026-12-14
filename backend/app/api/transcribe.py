@@ -21,21 +21,48 @@ _ALLOWED_EXTS = {"wav", "flac", "ogg"}
 _BASIC_PITCH_MODEL = "basic-pitch icassp_2022 (onnx)"
 
 
+_MAGIC = (  # 真实格式嗅探(前 12 字节) — 不信任客户端扩展名
+    (b"RIFF", "wav"),   # WAV/RIFF(第 8-11 字节为 WAVE, 宽松匹配 RIFF 头即可)
+    (b"fLaC", "flac"),
+    (b"OggS", "ogg"),
+)
+
+
 @router.post("/transcribe")
 def transcribe(
     file: UploadFile = File(...),
     instrument: str = Form(default="auto"),
+    idempotency_key: str | None = Form(default=None, max_length=128),
 ) -> dict:
-    """上传音频入队转录。返回 job_id 与诚实的 worker 状态提示。"""
+    """上传音频入队转录。返回 job_id 与诚实的 worker 状态提示。
+
+    加固(评审 §三.4): 大小上限(读 MAX+1 即断流, 防内存放大)、魔数嗅探、
+    幂等键透传到持久化队列(同键同 payload 返回既有任务)。
+    Hardened: size cap enforced while streaming (read MAX+1 then abort),
+    magic-byte sniffing, idempotency key passed through to the queue.
+    """
     ext = (file.filename or "").rsplit(".", 1)[-1].lower() or "wav"
     if ext not in _ALLOWED_EXTS:
         raise HTTPException(
             status_code=415,
             detail=f"extension .{ext} not allowed; allowed: {sorted(_ALLOWED_EXTS)}",
         )
-    data = file.file.read()
-    if not data:
+    from .. import config
+
+    max_bytes = config.MAX_UPLOAD_BYTES
+    data = file.file.read(max_bytes + 1)
+    if len(data) == 0:
         raise HTTPException(status_code=422, detail="empty upload")
+    if len(data) > max_bytes:
+        raise HTTPException(
+            status_code=413,
+            detail=f"upload larger than {max_bytes // (1024 * 1024)} MB",
+        )
+    if not any(data.startswith(m) for m, _e in _MAGIC):
+        raise HTTPException(
+            status_code=415,
+            detail="file content does not look like WAV/FLAC/OGG (magic-byte check)",
+        )
 
     saved = storage.save_upload(data, ext)  # 音频原件保留(复现/重跑)
     queue = get_job_queue()
@@ -48,8 +75,9 @@ def transcribe(
                 "engine": "basic_pitch",
                 "model": _BASIC_PITCH_MODEL,
             },
+            idempotency_key=idempotency_key,
         )
-    except ValueError as exc:  # 幂等冲突 → 409
+    except ValueError as exc:  # 同键不同 payload → 409
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     return {
@@ -86,16 +114,23 @@ def transcription_result(job_id: str) -> dict:
 
 @router.get("/transcription/{job_id}/midi")
 def transcription_midi(job_id: str) -> FileResponse:
-    """下载转录产出的 MIDI(仅 succeeded 且文件在盘时)。"""
+    """下载转录产出的 MIDI(仅 succeeded)。优先 canonical 路径, 回退 attempt 路径。"""
     body = _load_job_or_404(job_id)
     if body.get("status") != "succeeded":
         raise HTTPException(
             status_code=409,
             detail=f"job status is '{body.get('status')}'; MIDI available only when succeeded",
         )
-    midi_path = Path(str((body.get("result") or {}).get("midi_path", "")))
-    if not midi_path.is_file():
-        raise HTTPException(status_code=410, detail="midi artifact missing on disk")
-    return FileResponse(
-        midi_path, media_type="audio/midi", filename=f"{job_id}.mid"
-    )
+    result = body.get("result") or {}
+    # canonical 是赢家晋升的稳定副本; attempt 路径是不可变的原始产物(接管场景下
+    # canonical 可能属于另一 attempt, 以 DB 里登记的路径为准)
+    # Prefer the winner-promoted canonical copy; fall back to the DB-registered
+    # attempt-scoped artifact (immutable even under worker takeover).
+    candidates = [
+        Path(str(result.get("canonical_midi_path", "") or "")),
+        Path(str(result.get("midi_path", "") or "")),
+    ]
+    for p in candidates:
+        if p.name and p.is_file():
+            return FileResponse(p, media_type="audio/midi", filename=f"{job_id}.mid")
+    raise HTTPException(status_code=410, detail="midi artifact missing on disk")

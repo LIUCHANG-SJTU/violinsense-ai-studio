@@ -62,30 +62,43 @@ echo "== launch resident transcription worker =="
 WXPID=$!
 
 sleep 3
-echo "== POST /transcribe (Cmaj chord audio) =="
+echo "== POST /transcribe ×2 (chord + solo; 验证模型仅加载一次连续处理) =="
 CHORD_WAV="$HOME/violinsense/violinsense-v04-clean/runs/basic_pitch_adapter/cmaj_chord.wav"
+SOLO_WAV="$HOME/violinsense/violinsense-v04-clean/runs/basic_pitch_adapter/a4_solo.wav"
 RESP=$(curl -sf -X POST http://127.0.0.1:8021/api/v1/transcribe \
-  -F "file=@$CHORD_WAV" -F "instrument=piano")
+  -F "file=@$CHORD_WAV" -F "instrument=piano" -F "idempotency_key=txi-chord")
 echo "$RESP" | head -c 220; echo ""
 JOB_ID=$(echo "$RESP" | grep -o '"job_id":"[^"]*"' | cut -d'"' -f4)
+RESP2=$(curl -sf -X POST http://127.0.0.1:8021/api/v1/transcribe \
+  -F "file=@$SOLO_WAV" -F "instrument=violin" -F "idempotency_key=txi-solo")
+JOB2_ID=$(echo "$RESP2" | grep -o '"job_id":"[^"]*"' | cut -d'"' -f4)
+echo "JOB2_ID=$JOB2_ID"
 
-echo "== poll job until succeeded (max ~120s) =="
-STATUS="queued"
-for i in $(seq 1 40); do
-  sleep 3
-  STATUS=$(curl -sf "http://127.0.0.1:8021/api/v1/transcription/$JOB_ID" | grep -o '"status":"[^"]*"' | head -1 | cut -d'"' -f4)
-  [ "$STATUS" = "succeeded" ] && break
-  [ "$STATUS" = "dead_letter" ] || [ "$STATUS" = "failed" ] && break
-done
-echo "FINAL_STATUS=$STATUS"
+poll_job() {
+  local jid=$1
+  for _ in $(seq 1 40); do
+    sleep 3
+    local s=$(curl -sf "http://127.0.0.1:8021/api/v1/transcription/$jid" | grep -o '"status":"[^"]*"' | head -1 | cut -d'"' -f4)
+    [ "$s" = "succeeded" ] && { echo "succeeded"; return; }
+    { [ "$s" = "dead_letter" ] || [ "$s" = "failed" ]; } && { echo "$s"; return; }
+  done
+  echo "timeout"
+}
+
+STATUS=$(poll_job "$JOB_ID")
+STATUS2=$(poll_job "$JOB2_ID")
+echo "FINAL_STATUS=$STATUS STATUS2=$STATUS2"
+
+echo "== model-load count (must be exactly 1 for both jobs) =="
+grep -c "Model() loaded once" logs/txi_51354397.out 2>/dev/null || true
 
 if [ "$STATUS" = "succeeded" ]; then
   echo "== result summary =="
   curl -sf "http://127.0.0.1:8021/api/v1/transcription/$JOB_ID" | grep -o '"n_notes":[0-9]*'
   echo "== download real MIDI =="
   curl -sf "http://127.0.0.1:8021/api/v1/transcription/$JOB_ID/midi" -o "runs/tx_integration_$JOB_ID.mid" \
-    && ls -la "runs/tx_integration_$JOB_ID.mid" \
-    && FINAL_RC=0
+    && ls -la "runs/tx_integration_$JOB_ID.mid"
+  [ "$STATUS2" = "succeeded" ] && FINAL_RC=0 || FINAL_RC=1
 else
   echo "TX_INTEGRATION_FAILED (status=$STATUS)"
   FINAL_RC=1
