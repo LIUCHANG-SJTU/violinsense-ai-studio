@@ -66,7 +66,7 @@ r3 = pg("-c", schema) if False else run([str(PGBIN / "psql"), "-h", "127.0.0.1",
 record("schema_applied", r3.returncode == 0, r3.stderr[-300:] if r3.returncode else "ok")
 tables = pg("\\dt")  # pg() helper already prepends -c
 record("tables_present", "inference_jobs" in tables.stdout and "practice_sessions" in tables.stdout,
-       f"{tables.stdout.count('table')} rows listed")
+       f"raw={tables.stdout[:150]!r} err={tables.stderr[:100]!r}")
 
 # --- 3. queue semantics (真库队列) ---------------------------------------------
 from backend.app.database.job_queue import PostgresJobQueue  # noqa: E402
@@ -107,19 +107,20 @@ if ids:
     got2 = q3.get(victim.id)
     record("cancel", got2 is not None and got2.status == "cancelled", got2.status if got2 else "?")
 
-# 3e. 租约过期回收(worker 崩溃恢复): 领取后不心跳, 短租约到期可被他人重新领取
-crash = q.enqueue("generation", {"crash": True})
-c = q2.claim_next("crashy-worker", lease_seconds=2)
+# 3e. 租约过期回收(worker 崩溃恢复): 领取后不心跳, 短租约到期可被他人重新领取。
+# 用独占 job_type 隔离, 避免被先前遗留队列任务干扰。
+crash = q.enqueue("alignment", {"crash": True})
+c = q2.claim_next("crashy-worker", job_types=["alignment"], lease_seconds=2)
 time.sleep(3)  # 租约过期
-recovered = q3.claim_next("recovery-worker", lease_seconds=120)
+recovered = q3.claim_next("recovery-worker", job_types=["alignment"], lease_seconds=120)
 record("lease_expiry_reclaim",
-       c is not None and recovered is not None and recovered.id == crash.id and recovered.worker_id == "recovery-worker",
-       f"first={c.id if c else None} reclaimed_by={recovered.worker_id if recovered else None}")
+       c is not None and recovered is not None and recovered.id == c.id and recovered.worker_id == "recovery-worker",
+       f"first={c.id if c else None} reclaimed_id={recovered.id if recovered else None} by={recovered.worker_id if recovered else None}")
 
-# 3f. 重试上限 → 死信
-dl = q.enqueue("generation", {"flaky": True}, max_attempts=2)
+# 3f. 重试上限 → 死信(独占 job_type 隔离)
+dl = q.enqueue("benchmark", {"flaky": True}, max_attempts=2)
 for attempt in range(3):
-    jc = q2.claim_next("w-fail", lease_seconds=60)
+    jc = q2.claim_next("w-fail", job_types=["benchmark"], lease_seconds=60)
     if jc is None:
         break
     q2.fail(jc.id, "boom", retryable=True)
