@@ -98,7 +98,7 @@ def run() -> int:
     t2 = time.perf_counter()
     _mo, midi_data2, _ev = predict(str(wav2))
     dt2 = time.perf_counter() - t2
-    _md.write(OUT / "cmaj_chord.mid")
+    midi_data2.write(str(OUT / "cmaj_chord.mid"))
     mid2_path = OUT / "cmaj_chord.mid"
 
     # 事件级集合(note-level, 含起止时间) — 不再只看音高集合

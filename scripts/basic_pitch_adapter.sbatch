@@ -14,6 +14,9 @@
 set -uo pipefail
 cd "$SLURM_SUBMIT_DIR"
 mkdir -p logs
+# 压制 onnxruntime 在 cgroup 限核节点上的 pthread affinity 噪声(非致命)
+# Quiet onnxruntime affinity warnings on cgroup-restricted compute nodes.
+export OMP_NUM_THREADS=4
 
 /dssg/home/acct-lyannan/cyrus.liu/venvs/vsai/bin/python scripts/basic_pitch_adapter_test.py
 rc=$?

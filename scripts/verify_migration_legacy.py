@@ -80,7 +80,12 @@ def main() -> int:
         "VALUES ('generation', 'succeeded', '{\"prompt\": \"historical-2026\"}') RETURNING id;"
     )
     check("historical_row_inserted", r.returncode == 0, r.stdout.strip()[:60])
-    hist_id = r.stdout.strip().splitlines()[-1].strip(" -") if r.returncode == 0 else ""
+    # 从 RETURNING 输出中提取 UUID 行(表格含表头与 "(1 row)" 尾行, 不能取末行)
+    import re
+
+    m = re.search(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+                  r.stdout)
+    hist_id = m.group(0) if m else ""
 
     # 3. alembic CLI: stamp 0001(旧部署版本)→ upgrade head(真实执行 0002)
     alembic = Path.home() / "venvs/vsai/bin/alembic"
