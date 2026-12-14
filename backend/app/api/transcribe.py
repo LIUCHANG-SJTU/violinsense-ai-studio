@@ -114,23 +114,22 @@ def transcription_result(job_id: str) -> dict:
 
 @router.get("/transcription/{job_id}/midi")
 def transcription_midi(job_id: str) -> FileResponse:
-    """下载转录产出的 MIDI(仅 succeeded)。优先 canonical 路径, 回退 attempt 路径。"""
+    """下载转录产出的 MIDI(仅 succeeded)。
+
+    P0-2 协议: 直接读取 DB 登记的获胜 attempt 不可变路径 — 不移动、不晋升、
+    不存在跨库/文件系统一致性问题。
+    P0-2 protocol: serve the DB-registered immutable winning attempt artifact
+    directly — no moving, no promotion, no cross-store consistency issues.
+    """
     body = _load_job_or_404(job_id)
     if body.get("status") != "succeeded":
         raise HTTPException(
             status_code=409,
             detail=f"job status is '{body.get('status')}'; MIDI available only when succeeded",
         )
-    result = body.get("result") or {}
-    # canonical 是赢家晋升的稳定副本; attempt 路径是不可变的原始产物(接管场景下
-    # canonical 可能属于另一 attempt, 以 DB 里登记的路径为准)
-    # Prefer the winner-promoted canonical copy; fall back to the DB-registered
-    # attempt-scoped artifact (immutable even under worker takeover).
-    candidates = [
-        Path(str(result.get("canonical_midi_path", "") or "")),
-        Path(str(result.get("midi_path", "") or "")),
-    ]
-    for p in candidates:
-        if p.name and p.is_file():
-            return FileResponse(p, media_type="audio/midi", filename=f"{job_id}.mid")
-    raise HTTPException(status_code=410, detail="midi artifact missing on disk")
+    midi_path = Path(str((body.get("result") or {}).get("midi_path", "")))
+    if not midi_path.is_file():
+        raise HTTPException(status_code=410, detail="midi artifact missing on disk")
+    return FileResponse(
+        midi_path, media_type="audio/midi", filename=f"{job_id}.mid"
+    )

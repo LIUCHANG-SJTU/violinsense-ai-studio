@@ -81,7 +81,14 @@ print(f"[worker] Model() loaded once in {time.perf_counter() - _t0:.2f}s "
 
 
 def run_job(job, token: str) -> None:
-    """单个任务的推理与提交; abort 事件由心跳线程在失租时置位。"""
+    """单个任务的完整生命周期(V0.5 评审回归修复版)。
+
+    双事件语义(修复 §三.P0-1):
+      - stop_heartbeat: 正常停止心跳(仅提交完成后置位)
+      - lease_lost:     心跳被拒/异常 — 真正的所有权丢失信号
+    心跳覆盖推理、音符解析、文件写入与数据库提交全过程;
+    正常成功路径绝不会触发 lease_lost。
+    """
     payload = job.payload
     audio_path = Path(str(payload.get("audio_path", "")))
     if not audio_path.is_file():
@@ -98,39 +105,47 @@ def run_job(job, token: str) -> None:
                    retryable=False, lease_token=token)
         return
 
-    # --- 2. 独立心跳线程(评审 §三.2): 推理期间持续续租, 失租即置 abort ---
-    abort = threading.Event()
+    # --- 心跳线程: 覆盖推理+解析+写盘+提交全过程 ---
+    stop_heartbeat = threading.Event()   # 正常停止(提交完成后)
+    lease_lost = threading.Event()       # 真正失租(心跳被拒或心跳异常)
 
     def heartbeat_loop() -> None:
-        while not abort.wait(timeout=HEARTBEAT_SEC):
-            ok = queue.heartbeat(job.id, worker_id, LEASE_SEC, lease_token=token)
-            if not ok:
-                print(f"[worker] job {job.id} heartbeat rejected — lease lost; aborting",
+        while not stop_heartbeat.wait(timeout=HEARTBEAT_SEC):
+            try:
+                ok = queue.heartbeat(job.id, worker_id, LEASE_SEC, lease_token=token)
+            except Exception as exc:
+                print(f"[worker] job {job.id} heartbeat raised {type(exc).__name__}: {exc}",
                       flush=True)
-                abort.set()
+                lease_lost.set()
+                return
+            if not ok:
+                print(f"[worker] job {job.id} heartbeat rejected — lease lost", flush=True)
+                lease_lost.set()
                 return
 
     hb = threading.Thread(target=heartbeat_loop, daemon=True)
     hb.start()
-    try:
-        # --- 1. 复用已加载实例(评审 §三.1) ---
-        _model_out, midi_data, _note_events = predict(
-            str(audio_path), model_or_model_path=model
-        )
-    finally:
-        abort.set()  # 停心跳线程(正常结束)
-        hb.join(timeout=HEARTBEAT_SEC + 5)
 
-    if abort.is_set():
-        # 推理期间租约已丢失 → 不提交任何东西(数据库与磁盘都不动)
-        print(f"[worker] job {job.id} abandoned after lease loss", flush=True)
+    # --- 1. 推理(复用已加载实例) ---
+    _model_out, midi_data, _note_events = predict(
+        str(audio_path), model_or_model_path=model
+    )
+
+    # 推理后立即检查所有权: 失租则不做任何写盘
+    if lease_lost.is_set():
+        stop_heartbeat.set()
+        hb.join(timeout=HEARTBEAT_SEC + 5)
+        print(f"[worker] job {job.id} lease lost during inference; abandoning (no artifacts)",
+              flush=True)
         return
 
-    # --- 3. 产物写入 attempt 隔离目录(评审 §三.3) ---
-    attempt_tag = token.replace("-", "")[:8]
-    attempt_dir = ATTEMPTS_DIR / f"{job.id}.attempt-{attempt_tag}"
+    # --- 2. 不可变 attempt 产物(attempts/{job_id}/{full_lease_token}/) ---
+    attempt_dir = ATTEMPTS_DIR / job.id / token
     attempt_dir.mkdir(parents=True, exist_ok=True)
     attempt_midi = attempt_dir / "out.mid"
+    attempt_doc = attempt_dir / "out.musicir.json"
+    attempt_meta = attempt_dir / "metadata.json"
+
     midi_data.write(str(attempt_midi))
 
     import pretty_midi
@@ -145,36 +160,50 @@ def run_job(job, token: str) -> None:
 
     doc = midi_bytes_to_musicir(attempt_midi.read_bytes(), title=f"Transcription {job.id}")
     doc_json = doc.to_json() if hasattr(doc, "to_json") else json.dumps(doc.to_dict())
-    attempt_doc = attempt_dir / "out.musicir.json"
     attempt_doc.write_text(doc_json, encoding="utf-8")
 
-    # complete(凭证) 恰好一次: result 引用 attempt 路径(不可变、无歧义);
-    # DB 判定赢家后, 只有赢家会走到下面的 canonical 晋升。
-    # complete exactly once with attempt-scoped paths (immutable, unambiguous);
-    # the DB picks the winner — only the winner promotes to canonical paths.
+    # 产物完整性: 回读校验 MIDI 可解析 + 记录 SHA256 与元数据(原子写)
+    import hashlib
+
+    reparsed = pretty_midi.PrettyMIDI(str(attempt_midi))
+    assert len(reparsed.instruments) >= 0  # 可解析性检查(抛错则走 fail 重试)
+    sha_midi = hashlib.sha256(attempt_midi.read_bytes()).hexdigest()
+    attempt_meta.write_text(json.dumps({
+        "job_id": job.id, "lease_token": token, "worker": worker_id,
+        "sha256_midi": sha_midi, "n_notes": len(notes),
+        "model": "basic-pitch icassp_2022 (onnx)",
+    }, ensure_ascii=False), encoding="utf-8")
+
+    # 提交前再次确认所有权(写盘期间心跳线程一直在续租)
+    if lease_lost.is_set():
+        stop_heartbeat.set()
+        hb.join(timeout=HEARTBEAT_SEC + 5)
+        print(f"[worker] job {job.id} lease lost before commit; abandoning", flush=True)
+        return
+
+    # --- 3. 恰好一次 complete; DB 永久引用该 attempt 的不可变产物 ---
     done = queue.complete(job.id, {
         "midi_path": str(attempt_midi),
         "musicir_path": str(attempt_doc),
-        "canonical_midi_path": str(MIDI_DIR / f"{job.id}.mid"),
+        "metadata_path": str(attempt_meta),
+        "sha256_midi": sha_midi,
         "n_notes": len(notes),
         "notes_preview": notes[:64],
         "model": "basic-pitch icassp_2022 (onnx)",
         "engine": "basic_pitch",
-        "attempt": attempt_tag,
     }, lease_token=token)
     if done is None:
+        stop_heartbeat.set()
+        hb.join(timeout=HEARTBEAT_SEC + 5)
         print(f"[worker] job {job.id} complete rejected (stale token); "
-              f"attempt artifacts kept isolated at {attempt_dir.name}", flush=True)
+              f"attempt artifacts remain isolated at {attempt_dir}", flush=True)
         return
 
-    # 原子晋升(同文件系统 os.replace)/ atomic promotion to canonical paths
-    canonical_midi = MIDI_DIR / f"{job.id}.mid"
-    canonical_doc = MIDI_DIR / f"{job.id}.musicir.json"
-    os.replace(attempt_midi, canonical_midi)
-    os.replace(attempt_doc, canonical_doc)
-    attempt_dir.rmdir()
-    print(f"[worker] job {job.id} promoted -> {canonical_midi.name} notes={len(notes)}",
-          flush=True)
+    # 成功: 现在才正常停止心跳(产物不动, DB 引用即最终位置)
+    stop_heartbeat.set()
+    hb.join(timeout=HEARTBEAT_SEC + 5)
+    print(f"[worker] job {job.id} DONE notes={len(notes)} sha={sha_midi[:12]} "
+          f"artifacts={attempt_dir}", flush=True)
 
 
 processed = 0
