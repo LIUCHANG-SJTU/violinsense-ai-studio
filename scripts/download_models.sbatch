@@ -23,24 +23,42 @@ INCOMING="$HOME/violinsense/incoming"
 QWEN_DIR="$INCOMING/Qwen2.5-Omni-7B-AWQ"
 ACE_DIR="$INCOMING/Ace-Step1.5"
 
+# ms-hub: exit 0 = 全部成功, exit 3 = PARTIAL(tracker 记录缺口, 重跑续传);
+# PARTIAL 不中断流程 — 最终 sha256 校验才是权威裁决, 缺文件必然非零退出。
+# ms-hub: 0 = complete, 3 = PARTIAL; only the final sha256 verification decides.
+run_dl() {
+  set +e
+  "$@"
+  local rc=$?
+  set -e
+  if [ "$rc" -ne 0 ] && [ "$rc" -ne 3 ]; then
+    echo "DOWNLOAD_CMD_FAILED rc=$rc"
+    exit "$rc"
+  fi
+  return 0
+}
+
 echo "== [0/4] channel pilot: config.json only =="
-"$MSHUB" download Qwen/Qwen2.5-Omni-7B-AWQ \
+run_dl "$MSHUB" download Qwen/Qwen2.5-Omni-7B-AWQ \
   --local-dir "$QWEN_DIR" \
   --include config.json \
+  --continue-on-error \
   --tracker-path "$INCOMING/.qwen.tracker.json"
 test -s "$QWEN_DIR/config.json" || { echo "PILOT_FAILED: config.json missing"; exit 2; }
 echo "PILOT_OK: $(wc -c < "$QWEN_DIR/config.json") bytes"
 
 echo "== [1/4] Qwen/Qwen2.5-Omni-7B-AWQ full snapshot =="
-"$MSHUB" download Qwen/Qwen2.5-Omni-7B-AWQ \
+run_dl "$MSHUB" download Qwen/Qwen2.5-Omni-7B-AWQ \
   --local-dir "$QWEN_DIR" \
   --max-workers 4 \
+  --continue-on-error \
   --tracker-path "$INCOMING/.qwen.tracker.json"
 
 echo "== [2/4] ACE-Step/Ace-Step1.5 full snapshot =="
-"$MSHUB" download ACE-Step/Ace-Step1.5 \
+run_dl "$MSHUB" download ACE-Step/Ace-Step1.5 \
   --local-dir "$ACE_DIR" \
   --max-workers 4 \
+  --continue-on-error \
   --tracker-path "$INCOMING/.acestep.tracker.json"
 
 echo "== [3/4] du summary =="
