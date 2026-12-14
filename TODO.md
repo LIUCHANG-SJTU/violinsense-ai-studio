@@ -17,7 +17,7 @@ acceptance criteria, verified status. Update in place; no duplicate lists.
 | external/ 18 包入库(SHA256+完整性+许可证) | DONE | `upstream.lock.json` / `assets.lock.json`;ACE-Step 许可证修正为 MIT |
 | PostgreSQL 真库验证 | DONE | 9/9 队列语义 + alembic rc=0;报告 `runs/postgres_verify_report.json` |
 | CPU 全链路集成 | DONE | 14/14;报告 `runs/integration_cpu_report.json` |
-| 前端 tsc lint + 生产构建复验 | WIP | 交付缺口修复中(数据层重建;见 docs 缺口清单);作业 web6 待跑 |
+| 前端 tsc lint + 生产构建复验 | DONE | LINT_RC=0 + BUILD_RC=0(✓ built in 4.49s);修复 3 处交付缺口后达成(数据层误删/gitignore 误伤/band 类型) |
 | Qwen2.5-Omni GPU 冒烟(§5) | WIP | 作业 51350756 a100 排队;验收=加载+7 项能力真实输出 |
 | ACE-Step GPU 冒烟(§4) | WIP | 同上作业;验收=器乐/歌词/风格/seed 复现 + RTF/VRAM 记录 |
 | 交付缺口修复(Gemini V0.4) | WIP | 已修 9 项:PG 队列 idempotency/lifecycle/list_jobs、alembic env.py、pgvector 按需、license 文档、数据层删除、gitignore 误伤、a4_hz 未收字段(待) |
