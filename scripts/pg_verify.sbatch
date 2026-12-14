@@ -23,6 +23,9 @@ PY=/dssg/home/acct-lyannan/cyrus.liu/venvs/vsai/bin/python
 export VSAI_PGBIN="$PGBIN"
 export VSAI_PGDATA="$HOME/violinsense/pgtest-${SLURM_JOB_ID:-manual-$$}"
 export VSAI_PGPORT=$((20000 + SLURM_JOB_ID % 20000))
+# 口令由作业层生成并共享给 python 与 alembic(仅本作业实例有效)
+# Password minted at the job layer, shared by python and the alembic step.
+export VSAI_PGPASSWORD="vt_${SLURM_JOB_ID:-manual}_$(head -c8 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 PG_STOPPED=0
 FINAL_RC=1
 
@@ -44,13 +47,11 @@ FINAL_RC=$?
 echo "VERIFY_RC=$FINAL_RC"
 
 echo "== alembic migration path (same isolated instance, second database) =="
-export DATABASE_URL="postgresql://violinsense_test:unused-via-md5@127.0.0.1:$VSAI_PGPORT/vs_mig_${SLURM_JOB_ID:-manual}"
+export PGPASSWORD="$VSAI_PGPASSWORD"
 MIG_DB="vs_mig_${SLURM_JOB_ID:-manual}"
-# 本作业内临时放开口令用于 alembic 连接; 库随实例销毁
 "$PGBIN/psql" -h 127.0.0.1 -p "$VSAI_PGPORT" -U violinsense_test -d postgres \
   -c "CREATE DATABASE $MIG_DB;" 2>&1 | tail -1
-"$PGBIN/psql" -h 127.0.0.1 -p "$VSAI_PGPORT" -U violinsense_test -d postgres \
-  -c "ALTER USER violinsense_test WITH PASSWORD 'unused-via-md5';" >/dev/null
+export DATABASE_URL="postgresql://violinsense_test:$VSAI_PGPASSWORD@127.0.0.1:$VSAI_PGPORT/$MIG_DB"
 "$HOME/venvs/vsai/bin/alembic" -c backend/alembic.ini upgrade head 2>&1 | head -10
 ALEMBIC_RC=${PIPESTATUS[0]}
 echo "ALEMBIC_RC=$ALEMBIC_RC"

@@ -30,9 +30,11 @@ PGDATA = Path(os.environ.get("VSAI_PGDATA", Path.home() / f"violinsense/pgtest-{
 PGBIN = Path(os.environ.get("VSAI_PGBIN", Path.home() / "miniconda3/envs/excn-pg/bin"))
 PORT = int(os.environ.get("VSAI_PGPORT", "5433"))
 SOCKET_DIR = PGDATA / "sock"
-# 每次运行生成随机口令; trust 仅用于本作业私有实例的本地 initdb 引导, 不入库面
-# Random per-run password; never a fixed credential in any deployable config.
-PASSWORD = f"vt_{secrets.token_hex(12)}"
+# 口令可由 sbatch 层注入(VSAI_PGPASSWORD, 供同作业的 alembic 段复用),
+# 否则本脚本生成随机口令; 任何固定口令都不进入可部署配置。
+# Password may be injected by the sbatch layer (shared with the alembic step);
+# otherwise a random one is generated. No fixed credentials in deployable configs.
+PASSWORD = os.environ.get("VSAI_PGPASSWORD") or f"vt_{secrets.token_hex(12)}"
 DB = f"vs_test_{JOB_ID}"
 USER = "violinsense_test"
 DSN = f"postgresql://{USER}:{PASSWORD}@127.0.0.1:{PORT}/{DB}"
