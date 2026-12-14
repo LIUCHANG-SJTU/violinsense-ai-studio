@@ -46,6 +46,9 @@ acceptance criteria, verified status. Update in place; no duplicate lists.
 
 | 任务 | 状态 | 验收标准 |
 | --- | --- | --- |
+| Transcribe v1.2.1 确定性修复 | DONE | 排列不变性(720排列)/决策完整性/快速重复/真八度保留 6/6 测试锁定 |
+| 6 管线诚实对照(新 LOCKED2) | DONE | B_tuned(0.5, VALIDATION搜索)=1.0 最优; D 结构化 0.777(+0.007) — 合成数据振幅耦合使阈值充分; V1.3 频谱证据需在振幅解耦数据上证明 |
+| V1.3 VAGI 频谱融合 | PLANNED | NNLS 谐波模板拟合 + 残差改善证据; 需振幅解耦 fixture 或真实录音 |
 | ViolinSense-Transcribe V1.2 | DONE(协议修正+对照) | **V1.1 指标作废**(mir_eval 需 Hz 而非 MIDI 编号+琶音 GT 错误); 修正协议 LOCKED TEST: D onsetF1=0.968 vs A=0.763(+20.5点), FP 2 vs 16, R=1.0; C 朴素 FN=4 实证误删真音; 7 项协议回归测试; 遗留=2 个 FP 需频谱证据(v1.3) |
 | Benchmark 优先(ViolinSense-Bench) | PLANNED | 真实演奏错误标注;禁止合成数据冒充泛化 |
 | 轻量模型(蒸馏/LoRA) | BLOCKED | 等 P0 GPU 冒烟 + benchmark 数据;不从零预训练大模型 |
