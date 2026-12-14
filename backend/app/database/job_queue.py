@@ -336,6 +336,24 @@ class PostgresJobQueue:
             conn.commit()
         return updated
 
+    def list_jobs(self, limit: int = 50) -> list[JobRecord]:
+        # 与内存实现语义一致: 按 created_at 倒序分页列出(GET /api/v1/jobs 依赖)。
+        # Mirrors the in-memory ordering; GET /api/v1/jobs depends on this.
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    f"""
+                    SELECT {self._RETURNING_COLS}
+                    FROM inference_jobs
+                    ORDER BY created_at DESC
+                    LIMIT %s
+                    """,
+                    (int(limit),),
+                )
+                rows = cur.fetchall()
+            conn.commit()
+        return [self._row_to_record(row) for row in rows]
+
     def complete(self, job_id: str, result: dict[str, Any]) -> Optional[JobRecord]:
         with self._connect() as conn:
             with conn.cursor() as cur:
