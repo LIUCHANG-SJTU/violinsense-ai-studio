@@ -57,8 +57,10 @@ def pg(sql: str, db: str = "postgres") -> subprocess.CompletedProcess:
 
 # --- 1. initdb + start (job-private) -----------------------------------------
 if not (PGDATA / "PG_VERSION").exists():
-    pwfile = PGDATA / ".initpw"
-    PGDATA.mkdir(parents=True, exist_ok=True)
+    # initdb 要求数据目录为空 → 口令文件必须放在 PGDATA 之外
+    # initdb requires an EMPTY data dir → keep the password file outside it.
+    PGDATA.parent.mkdir(parents=True, exist_ok=True)
+    pwfile = PGDATA.parent / f".initpw-{JOB_ID}"
     pwfile.write_text(PASSWORD + "\n")
     r = run([str(PGBIN / "initdb"), "-D", str(PGDATA), "-U", USER, "--auth=md5",
              f"--pwfile={pwfile}", "-E", "UTF8"])

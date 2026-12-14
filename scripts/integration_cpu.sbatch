@@ -36,18 +36,23 @@ trap cleanup EXIT
 
 echo "== start postgres (job-private) =="
 PW=""
-if [ ! -f "$PGDATA/PG_VERSION" ]; then
+# initdb 要求空目录 → 口令文件放 PGDATA 外(否则 initdb 拒绝执行)
+# initdb needs an empty data dir → pwfile lives OUTSIDE PGDATA.
+PWFILE="/tmp/.vsinitpw-${SLURM_JOB_ID:-manual-$$}"
+setup_initdb() {
+  rm -rf "$PGDATA"
   mkdir -p "$PGDATA"
-  PWFILE="$PGDATA/.initpw"
-  PW="ip_${SLURM_JOB_ID}_$(head -c8 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+  PW="ip_${SLURM_JOB_ID:-manual}_$(head -c8 /dev/urandom | od -An -tx1 | tr -d ' \n')"
   echo "$PW" > "$PWFILE"
   "$PGBIN/initdb" -D "$PGDATA" -U violinsense_test --auth=md5 --pwfile="$PWFILE" -E UTF8 >/dev/null
   rm -f "$PWFILE"
-else
+}
+if [ -f "$PGDATA/PG_VERSION" ]; then
   # 复用实例无法恢复随机口令 → 直接重建(测试实例无保留价值)
-  rm -rf "$PGDATA"; mkdir -p "$PGDATA"
-  PWFILE="$PGDATA/.initpw"
-  PW="ip_${SLURM_JOB_ID}_$(head -c8 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+  setup_initdb
+else
+  mkdir -p "$PGDATA"
+  PW="ip_${SLURM_JOB_ID:-manual}_$(head -c8 /dev/urandom | od -An -tx1 | tr -d ' \n')"
   echo "$PW" > "$PWFILE"
   "$PGBIN/initdb" -D "$PGDATA" -U violinsense_test --auth=md5 --pwfile="$PWFILE" -E UTF8 >/dev/null
   rm -f "$PWFILE"
