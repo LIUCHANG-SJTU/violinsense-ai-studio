@@ -26,8 +26,15 @@ acceptance criteria, verified status. Update in place; no duplicate lists.
 
 | 任务 | 状态 | 验收标准 |
 | --- | --- | --- |
+| 6.1 Basic Pitch 接入 | DONE | 适配器测试 4/4: 单音 A4→MIDI 69 精确、三和弦 60/64/67 全检出(谐波伪影 48/76/79 如实记录待滤)、MIDI→MusicIR roundtrip;产物 runs/basic_pitch_adapter/ |
+| 6.2 torchcrepe 基线 | DONE | 与 YIN/pYIN 三方对比 12/12(research A 表);tiny/full 权重随源码自带 |
+| 环境版本锁定 | DONE | environments.lock/ 四环境快照 + README 约束说明 |
+| 增量迁移 0002 | DONE(测试随 PG 作业) | 旧库补列+索引幂等;stub op 验证真实迁移 SQL |
+| 6.4 Matchmaker/Partitura 基线 | PLANNED | 正常/变速/停顿/错音场景;输出接 MusicIR 时间坐标 |
+| 6.6 FluidSynth + GeneralUser GS | PLANNED | SoundFont 确定性 MIDI 播放(许可证已审计 LGPL) |
+| 6.5 Audiveris 图片→MusicXML | PLANNED | 独立进程适配器(AGPL, 不进程内链接) |
 | 浏览器端到端联调(SSH 转发) | PLANNED | 上传→分析→反馈;生成→作品库;要求真实浏览器操作记录 |
-| ViolinSense-Expression 基线 | PLANNED | 对比 librosa pyin/torchcrepe;数据集+指标+消融先定义后跑 |
+| ViolinSense-Expression 基线 | WIP | 合成信号三方对比 DONE(12/12);待真实演奏数据集+盲测协议 |
 | ViolinSense-Align(Matchmaker 基线) | PLANNED | 复现 matchmaker-main;因果性/跳进/暂停场景化评测 |
 | ViolinSense-Arrange 可演奏性 | PLANNED | Viterbi 指法基线 vs 贪心;GuitarSet 验证 |
 | ViolinSense-Ensemble 自适应伴奏 | PLANNED | 以 safety_pause/不确定性为验收点 |

@@ -1,0 +1,28 @@
+{
+ "checks": [
+  {
+   "name": "import_basic_pitch",
+   "ok": true,
+   "detail": "model_path=nmp.onnx"
+  },
+  {
+   "name": "solo_a4_detected",
+   "ok": true,
+   "detail": "notes=[69] wav=a4_solo.wav inference=4.36s"
+  },
+  {
+   "name": "chord_polyphony_detected",
+   "ok": true,
+   "detail": "expected={60,64,67} got=[48, 60, 64, 67, 76, 79] hits=[60, 64, 67]"
+  },
+  {
+   "name": "midi_to_musicir_roundtrip",
+   "ok": true,
+   "detail": "events=6 mids=[48, 60, 64, 67, 76, 79]"
+  }
+ ],
+ "ok": true,
+ "runtime_sec": {
+  "solo": 4.36
+ }
+}
