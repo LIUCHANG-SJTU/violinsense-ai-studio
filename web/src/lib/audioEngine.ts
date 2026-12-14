@@ -1,4 +1,4 @@
-import type { Analysis, PitchPoint, RecordingType } from '../data/types'
+import type { Analysis, AnalysisBand, PitchPoint, RecordingType } from '../data/types'
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 const STEP_SEMI: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
@@ -207,7 +207,7 @@ export function analyzeAudioBuffer(params: {
 
   let en = ''
   let zh = ''
-  let band = 'no_pitch'
+  let band: AnalysisBand = 'no_pitch'
   if (medCents === null || voicedRatio < 0.08) {
     en = 'No stable pitched signal detected. Check microphone distance or try a clearer solo take.'
     zh = '未检测到稳定音高信号。请检查麦克风距离或上传更清晰的单乐器录音。'
