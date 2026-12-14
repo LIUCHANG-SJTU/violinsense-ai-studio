@@ -56,7 +56,10 @@ if r.returncode != 0 and "already running" not in r.stdout + r.stderr:
     sys.exit(2)
 time.sleep(2)
 
-# --- 2. database + schema ----------------------------------------------------
+# --- 2. database + schema (每轮强制重建, 消除跨作业遗留状态) -------------------
+# Force-recreate the database: PGDATA persists across Slurm jobs and stale
+# orphan jobs from earlier rounds would otherwise pollute FIFO-based tests.
+pg(f"DROP DATABASE IF EXISTS {DB} WITH (FORCE);")
 r = run([str(PGBIN / "createdb"), "-h", "127.0.0.1", "-p", str(PORT), "-U", USER, DB])
 r2 = pg(f"ALTER USER {USER} WITH PASSWORD '{PASSWORD}';")
 schema = (REPO / "backend/app/database/schema.sql").read_text()

@@ -27,7 +27,8 @@ echo "== alembic migration path (Option B, on second database) =="
 export DATABASE_URL="postgresql://violinsense:violinsense_local@127.0.0.1:5433/violinsense_mig"
 "$HOME/miniconda3/envs/excn-pg/bin/createdb" -h 127.0.0.1 -p 5433 -U violinsense violinsense_mig 2>/dev/null
 # alembic.ini 的 script_location 相对仓库根 — 必须从根目录 -c 指定
-"$HOME/venvs/vsai/bin/alembic" -c backend/alembic.ini upgrade head 2>&1 | tail -3
+"$HOME/venvs/vsai/bin/alembic" -c backend/alembic.ini upgrade head 2>&1 | head -15
+echo "ALEMBIC_RC=${PIPESTATUS[0]}"
 
 echo "== stop postgres =="
 "$HOME/miniconda3/envs/excn-pg/bin/pg_ctl" -D "$HOME/violinsense/pgdata" stop 2>&1 | tail -1
