@@ -1,0 +1,40 @@
+{
+ "checks": [
+  {
+   "name": "legacy_db_created",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "legacy_table_created",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "historical_row_inserted",
+   "ok": true,
+   "detail": "id                  \n--------------------------------------\n"
+  },
+  {
+   "name": "alembic_stamp_0001",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "alembic_upgrade_head",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "historical_row_preserved",
+   "ok": true,
+   "detail": "id                  |        p        | idempotency_key | lease_token \n--------------------------------------+-----------------+-----------------+-------------\n"
+  },
+  {
+   "name": "migrated_table_full_semantics",
+   "ok": true,
+   "detail": "claim_token=True complete=True"
+  }
+ ],
+ "ok": true
+}

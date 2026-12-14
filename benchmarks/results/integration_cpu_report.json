@@ -1,0 +1,115 @@
+{
+ "base": "http://127.0.0.1:8000",
+ "checks": [
+  {
+   "name": "health_200",
+   "ok": true,
+   "detail": "{\"status\":\"ok\",\"version\":\"0.4.0\",\"engines\":[\"librosa.pyin\",\"librosa.yin\",\"numpy_yin\"]}"
+  },
+  {
+   "name": "health_version_040",
+   "ok": true,
+   "detail": "0.4.0"
+  },
+  {
+   "name": "models_200",
+   "ok": true,
+   "detail": "{\"backend_version\":\"0.4.0\",\"engines\":[{\"name\":\"librosa.pyin\",\"available\":true,\"detail\":\"pitch track, summary, vibrato de"
+  },
+  {
+   "name": "analysis_200",
+   "ok": true,
+   "detail": "{\"analysis_id\":\"6adeeb5a090c4fe6\",\"analysis\":{\"sample_id\":\"upload_6adeeb5a090c4fe6\",\"title\":\"Integration A4\",\"engine\":\"librosa.pyin\",\"recording_type\":"
+  },
+  {
+   "name": "analysis_real_pitch",
+   "ok": true,
+   "detail": "median_cents=0.020156708658395164 engine=librosa.pyin"
+  },
+  {
+   "name": "analysis_band",
+   "ok": true,
+   "detail": "excellent"
+  },
+  {
+   "name": "analysis_persisted_retrievable",
+   "ok": true,
+   "detail": "6adeeb5a090c4fe6"
+  },
+  {
+   "name": "generation_enqueue",
+   "ok": true,
+   "detail": "{\"job_id\":\"6519ab75-aea4-4d0b-9ac4-ebc2974ceae6\",\"status\":\"queued\",\"gpu_worker_ready\":false,\"honest_notice\":\"Queued in PostgreSQL/local queue, but ACE"
+  },
+  {
+   "name": "generation_idempotent_api_2nd_200",
+   "ok": true,
+   "detail": "second idempotent POST must also be 200, got 200: {\"job_id\":\"6519ab75-aea4-4d0b-9ac4-ebc2974ceae6\",\"status\":\"queued\",\"gpu_worker_ready\":false,\"honest_notice\":\"Queued in P"
+  },
+  {
+   "name": "generation_idempotent_api",
+   "ok": true,
+   "detail": "6519ab75-aea4-4d0b-9ac4-ebc2974ceae6==6519ab75-aea4-4d0b-9ac4-ebc2974ceae6 notice=Queued in PostgreSQL/local queue, but ACE-Step 1.5 GPU weigh"
+  },
+  {
+   "name": "generation_honest_no_gpu_flag",
+   "ok": true,
+   "detail": "gpu_worker_ready=False"
+  },
+  {
+   "name": "generation_honest_queued",
+   "ok": true,
+   "detail": "job.status='queued'"
+  },
+  {
+   "name": "generation_no_fabricated_audio",
+   "ok": true,
+   "detail": "leak={\"job_id\": \"6519ab75-aea4-4d0b-9ac4-ebc2974ceae6\", \"status\": \"queued\", \"gpu_worker_ready\": false, \"honest_notice\": \"queued in postgresql/local queue, "
+  },
+  {
+   "name": "jobs_list",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "name": "job_cancel",
+   "ok": true,
+   "detail": "{\"job\":{\"id\":\"6519ab75-aea4-4d0b-9ac4-ebc2974ceae6\",\"job_type\":\"generation\",\"status\":\"cancelled\",\"pr"
+  },
+  {
+   "name": "idempotency_after_cancel_new_job",
+   "ok": true,
+   "detail": "new=51ef3385-84ab-4b07-a129-a208d152d82d old=6519ab75-aea4-4d0b-9ac4-ebc2974ceae6"
+  },
+  {
+   "name": "maestro_feedback_200",
+   "ok": true,
+   "detail": "{\"provider_used\":\"deterministic-maestro\",\"requested_provider\":\"auto\",\"instrument\":\"violin\",\"question\":\"学生的音准怎么样?\",\"citations\":[{\"metric\":\"mean_cents_e"
+  },
+  {
+   "name": "maestro_provider_disclosed",
+   "ok": true,
+   "detail": "provider=deterministic-maestro"
+  },
+  {
+   "name": "maestro_reply_nonempty",
+   "ok": true,
+   "detail": "A4 整体偏高 +12.3 音分；建议放松左手按弦压力，并配合空弦持续音校准。 检测到自然揉弦：频率 5.6 Hz，幅度 ±31 音分，处于标准小提琴歌唱性区间"
+  },
+  {
+   "name": "maestro_uses_evidence",
+   "ok": true,
+   "detail": "reply_has_number=True full=A4 整体偏高 +12.3 音分；建议放松左手按弦压力，并配合空弦持续音校准。 检测到自然揉弦：频率 5.6 Hz，幅度 ±31 音分，处于标准小提琴歌唱性区间。Pitch center tends sharp by +12.3 cents"
+  },
+  {
+   "name": "maestro_grounded_field",
+   "ok": true,
+   "detail": "{'provider_used': 'deterministic-maestro', 'requested_provider': 'auto', 'instrument': 'violin', 'question': '学生的音准怎么样?'"
+  }
+ ],
+ "ok": true,
+ "counts": {
+  "pass": 21,
+  "fail": 0
+ }
+}

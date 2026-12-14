@@ -1,0 +1,68 @@
+{
+ "dsn_host": "127.0.0.1",
+ "port": 34381,
+ "job_id": "51354381",
+ "tests": [
+  {
+   "name": "schema_applied",
+   "ok": true,
+   "detail": "ok"
+  },
+  {
+   "name": "tables_present",
+   "ok": true,
+   "detail": "raw='                     List of tables\\n Schema |        Name        | Type  |      Owner       \\n--------+------------------'"
+  },
+  {
+   "name": "idempotency_same_payload",
+   "ok": true,
+   "detail": "b6ff037c-fc83-440a-be8f-65496a22f50c==b6ff037c-fc83-440a-be8f-65496a22f50c"
+  },
+  {
+   "name": "idempotency_payload_conflict_rejected",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "concurrent_claim_unique",
+   "ok": true,
+   "detail": "6 claimed, unique=6"
+  },
+  {
+   "name": "heartbeat_with_token",
+   "ok": true,
+   "detail": "ok=True wrong_token_rejected=True"
+  },
+  {
+   "name": "complete_then_no_overwrite",
+   "ok": true,
+   "detail": "status=succeeded late=rejected"
+  },
+  {
+   "name": "cancel",
+   "ok": true,
+   "detail": "cancelled"
+  },
+  {
+   "name": "cancel_protects_from_complete",
+   "ok": true,
+   "detail": "complete on cancelled job must be rejected"
+  },
+  {
+   "name": "lease_expiry_takeover_rejects_stale_submit",
+   "ok": true,
+   "detail": "took_over=True late_A_rejected=True final=from-worker-B"
+  },
+  {
+   "name": "retry_to_dead_letter",
+   "ok": true,
+   "detail": "status=dead_letter attempts=2"
+  },
+  {
+   "name": "legacy_db_incremental_migration",
+   "ok": true,
+   "detail": "applied=True claim=True complete=True"
+  }
+ ],
+ "ok": true
+}

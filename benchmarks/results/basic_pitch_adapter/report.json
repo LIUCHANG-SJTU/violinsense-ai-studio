@@ -8,12 +8,22 @@
   {
    "name": "solo_a4_detected",
    "ok": true,
-   "detail": "notes=[69] wav=a4_solo.wav inference=4.36s"
+   "detail": "notes=[69] wav=a4_solo.wav inference=2.35s"
   },
   {
-   "name": "chord_polyphony_detected",
+   "name": "chord_smoke_targets_recalled",
    "ok": true,
-   "detail": "expected={60,64,67} got=[48, 60, 64, 67, 76, 79] hits=[60, 64, 67]"
+   "detail": "tp=3 recall=1.0"
+  },
+  {
+   "name": "chord_accuracy_metrics",
+   "ok": true,
+   "detail": "P=0.5 R=1.0 F1=0.6666666666666666 TP=3 FP=3 FN=0 fp_pitches=[48, 76, 79]"
+  },
+  {
+   "name": "chord_accuracy_gate_f1_ge_0.5",
+   "ok": true,
+   "detail": "f1=0.6666666666666666 onset_errs_ms=[11, 11, 23] offset_errs_ms=[25, 25, 14]"
   },
   {
    "name": "midi_to_musicir_roundtrip",
@@ -21,8 +31,73 @@
    "detail": "events=6 mids=[48, 60, 64, 67, 76, 79]"
   }
  ],
+ "chord_transcription": {
+  "ground_truth_pitches": [
+   60,
+   64,
+   67
+  ],
+  "predicted_pitches": [
+   48,
+   60,
+   64,
+   67,
+   76,
+   79
+  ],
+  "note_events_pred": [
+   [
+    48,
+    0.023,
+    0.164
+   ],
+   [
+    76,
+    0.011,
+    1.427
+   ],
+   [
+    79,
+    0.011,
+    1.439
+   ],
+   [
+    64,
+    0.011,
+    1.475
+   ],
+   [
+    67,
+    0.011,
+    1.475
+   ],
+   [
+    60,
+    0.023,
+    1.486
+   ]
+  ],
+  "precision": 0.5,
+  "recall": 1.0,
+  "f1": 0.6666666666666666,
+  "true_positives": 3,
+  "false_positives": 3,
+  "false_negatives": 0,
+  "onset_abs_err_ms": [
+   11.0,
+   11.0,
+   23.0
+  ],
+  "offset_abs_err_ms": [
+   25.0,
+   25.0,
+   14.0
+  ],
+  "inference_sec": 1.53
+ },
  "ok": true,
  "runtime_sec": {
-  "solo": 4.36
+  "solo": 2.35,
+  "chord": 1.53
  }
 }

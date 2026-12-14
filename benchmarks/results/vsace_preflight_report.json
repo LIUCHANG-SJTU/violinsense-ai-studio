@@ -1,0 +1,45 @@
+{
+ "checks": [
+  {
+   "name": "pip_check",
+   "ok": true,
+   "detail": "No broken requirements found.\n"
+  },
+  {
+   "name": "core_imports_and_versions",
+   "ok": true,
+   "detail": "python=3.11.16 torch=2.5.1+cu121 torchaudio=2.5.1+cu121 transformers=4.57.1 diffusers=0.39.0"
+  },
+  {
+   "name": "official_pipeline_import",
+   "ok": true,
+   "detail": "acestep.handler/llm_inference/inference"
+  },
+  {
+   "name": "dit_config_load",
+   "ok": true,
+   "detail": "arch=['AceStepConditionGenerationModel'] is_turbo=True"
+  },
+  {
+   "name": "lm_tokenizer_load",
+   "ok": true,
+   "detail": "vocab=151643"
+  },
+  {
+   "name": "model_files_local",
+   "ok": true,
+   "detail": "missing=none"
+  },
+  {
+   "name": "pipeline_init_signatures",
+   "ok": true,
+   "detail": "ok=True"
+  },
+  {
+   "name": "torch_cpu_math",
+   "ok": true,
+   "detail": "2.5.1+cu121"
+  }
+ ],
+ "ok": true
+}

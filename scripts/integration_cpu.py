@@ -17,7 +17,7 @@ import httpx
 
 BASE = os.environ.get("VSAI_API_BASE", "http://127.0.0.1:8000")
 REPO = Path(__file__).resolve().parents[1]
-SINE_WAV = Path.home() / "violinsense/violinsense-ai-studio-main/runs/violinsense_a0_a3_sine_smoke/a4_440_sine.wav"
+SINE_WAV = REPO / "backend/tests/fixtures/a4_440_sine.wav"
 OUT = Path(os.environ.get("INT_REPORT", REPO / "runs/integration_cpu_report.json"))
 
 report: dict = {"base": BASE, "checks": []}

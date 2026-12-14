@@ -22,7 +22,7 @@ required: list[dict] = []      # REQUIRED: 任一失败 → 整体失败
 inherited: list[dict] = []     # INHERITED: 底座遗留抱怨, 单独披露
 optional: list[dict] = []      # OPTIONAL: 可选功能
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
 def rec(bucket: list[dict], name: str, ok: bool, detail: str = "") -> bool:

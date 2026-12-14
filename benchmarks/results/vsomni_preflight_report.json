@@ -1,0 +1,45 @@
+{
+ "required": [
+  {
+   "name": "omni_stack_import",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tokenizer_config_processor_load",
+   "ok": true,
+   "detail": "vocab=151643 arch=['Qwen2_5OmniForConditionalGeneration']"
+  },
+  {
+   "name": "audio_preprocessing_smoke",
+   "ok": true,
+   "detail": "['input_ids', 'attention_mask', 'feature_attention_mask', 'input_features']"
+  },
+  {
+   "name": "image_preprocessing_smoke",
+   "ok": true,
+   "detail": "['input_ids', 'attention_mask', 'pixel_values', 'image_grid_thw']"
+  }
+ ],
+ "inherited": [
+  {
+   "name": "lxml_import",
+   "ok": true,
+   "detail": "importable — no effect on inference path"
+  },
+  {
+   "name": "hf_hub_import",
+   "ok": true,
+   "detail": "version=0.36.2 (datasets 想要 >=1.31, 但 Omni 不用 datasets)"
+  }
+ ],
+ "optional": [
+  {
+   "name": "autoawq_import",
+   "ok": false,
+   "detail": "ImportError: cannot import name 'BucketNotFoundError' from 'huggingface_hub.errors' (/dssg/home/acct-lyannan/cyrus.liu/venvs/vsomni/l — transformers 4.57 加载 AWQ 权重时如需该内核, GPU 冒烟将给出真实错误, 届时按官方版本范围修复"
+  }
+ ],
+ "ok": true,
+ "note": "CPU preflight only — does not substitute for real GPU inference"
+}

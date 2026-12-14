@@ -21,7 +21,7 @@ import torch
 MODEL_PATH = Path(os.environ.get("QWEN_OMNI_MODEL_PATH", Path.home() / "violinsense/incoming/Qwen2.5-Omni-7B-AWQ"))
 OUT_DIR = Path(os.environ.get("SMOKE_OUT_DIR", Path.cwd() / "runs" / "omni_smoke"))
 OUT_DIR.mkdir(parents=True, exist_ok=True)
-SINE_WAV = Path.home() / "violinsense/violinsense-ai-studio-main/runs/violinsense_a0_a3_sine_smoke/a4_440_sine.wav"
+SINE_WAV = REPO / "backend/tests/fixtures/a4_440_sine.wav"
 
 report: dict = {"model": str(MODEL_PATH), "tests": []}
 
