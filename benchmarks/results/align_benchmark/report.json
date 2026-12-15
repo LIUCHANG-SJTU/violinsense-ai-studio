@@ -1,0 +1,952 @@
+{
+ "protocol": "synthetic unique-pitch melodies; 9 scenarios x 3 seeds; causal event-driven; no real-performance claim",
+ "per_row": [
+  {
+   "follower": "V04_greedy",
+   "scenario": "normal",
+   "seed": 1,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 16
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "normal",
+   "seed": 1,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.067,
+   "n_events": 16
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "normal",
+   "seed": 1,
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.018,
+   "n_events": 16
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "accel",
+   "seed": 1,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.137,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 16
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "accel",
+   "seed": 1,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.137,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.066,
+   "n_events": 16
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "accel",
+   "seed": 1,
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.018,
+   "n_events": 16
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "ritard",
+   "seed": 1,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.137,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 16
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "ritard",
+   "seed": 1,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.137,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.065,
+   "n_events": 16
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "ritard",
+   "seed": 1,
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.017,
+   "n_events": 16
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "abrupt_tempo",
+   "seed": 1,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.281,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 16
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "abrupt_tempo",
+   "seed": 1,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.281,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.064,
+   "n_events": 16
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "abrupt_tempo",
+   "seed": 1,
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.017,
+   "n_events": 16
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "wrong_notes",
+   "seed": 1,
+   "beat_mae": 0.071,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 16
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "wrong_notes",
+   "seed": 1,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.064,
+   "n_events": 16
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "wrong_notes",
+   "seed": 1,
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.017,
+   "n_events": 16
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "missing",
+   "seed": 1,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.05,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 14
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "missing",
+   "seed": 1,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.058,
+   "n_events": 14
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "missing",
+   "seed": 1,
+   "beat_mae": 1.0,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.023,
+   "n_events": 14
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "long_pause",
+   "seed": 1,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 16
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "long_pause",
+   "seed": 1,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.063,
+   "n_events": 16
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "long_pause",
+   "seed": 1,
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.023,
+   "n_events": 16
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "repeat",
+   "seed": 1,
+   "beat_mae": 3.0,
+   "tempo_mae": 0.191,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 16
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "repeat",
+   "seed": 1,
+   "beat_mae": 4.562,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.043,
+   "n_events": 16
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "repeat",
+   "seed": 1,
+   "beat_mae": 11.938,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.018,
+   "n_events": 16
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "jump",
+   "seed": 1,
+   "beat_mae": 3.6,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 10
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "jump",
+   "seed": 1,
+   "beat_mae": 5.7,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.032,
+   "n_events": 10
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "jump",
+   "seed": 1,
+   "beat_mae": 7.2,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.018,
+   "n_events": 10
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "normal",
+   "seed": 2,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 16
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "normal",
+   "seed": 2,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.064,
+   "n_events": 16
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "normal",
+   "seed": 2,
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.018,
+   "n_events": 16
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "accel",
+   "seed": 2,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.137,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 16
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "accel",
+   "seed": 2,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.137,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.063,
+   "n_events": 16
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "accel",
+   "seed": 2,
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.017,
+   "n_events": 16
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "ritard",
+   "seed": 2,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.137,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 16
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "ritard",
+   "seed": 2,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.137,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.063,
+   "n_events": 16
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "ritard",
+   "seed": 2,
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.017,
+   "n_events": 16
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "abrupt_tempo",
+   "seed": 2,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.281,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 16
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "abrupt_tempo",
+   "seed": 2,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.281,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.063,
+   "n_events": 16
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "abrupt_tempo",
+   "seed": 2,
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.017,
+   "n_events": 16
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "wrong_notes",
+   "seed": 2,
+   "beat_mae": 0.143,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 16
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "wrong_notes",
+   "seed": 2,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.063,
+   "n_events": 16
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "wrong_notes",
+   "seed": 2,
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.019,
+   "n_events": 16
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "missing",
+   "seed": 2,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.13,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 14
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "missing",
+   "seed": 2,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.058,
+   "n_events": 14
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "missing",
+   "seed": 2,
+   "beat_mae": 0.5,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.023,
+   "n_events": 14
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "long_pause",
+   "seed": 2,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 16
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "long_pause",
+   "seed": 2,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.063,
+   "n_events": 16
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "long_pause",
+   "seed": 2,
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.017,
+   "n_events": 16
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "repeat",
+   "seed": 2,
+   "beat_mae": 3.0,
+   "tempo_mae": 0.191,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 16
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "repeat",
+   "seed": 2,
+   "beat_mae": 4.562,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.043,
+   "n_events": 16
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "repeat",
+   "seed": 2,
+   "beat_mae": 11.938,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.023,
+   "n_events": 16
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "jump",
+   "seed": 2,
+   "beat_mae": 3.6,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.005,
+   "n_events": 10
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "jump",
+   "seed": 2,
+   "beat_mae": 5.7,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.036,
+   "n_events": 10
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "jump",
+   "seed": 2,
+   "beat_mae": 7.2,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.018,
+   "n_events": 10
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "normal",
+   "seed": 3,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 16
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "normal",
+   "seed": 3,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.063,
+   "n_events": 16
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "normal",
+   "seed": 3,
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.017,
+   "n_events": 16
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "accel",
+   "seed": 3,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.137,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 16
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "accel",
+   "seed": 3,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.137,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.062,
+   "n_events": 16
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "accel",
+   "seed": 3,
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.017,
+   "n_events": 16
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "ritard",
+   "seed": 3,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.137,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 16
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "ritard",
+   "seed": 3,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.137,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.063,
+   "n_events": 16
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "ritard",
+   "seed": 3,
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.017,
+   "n_events": 16
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "abrupt_tempo",
+   "seed": 3,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.281,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 16
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "abrupt_tempo",
+   "seed": 3,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.281,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.063,
+   "n_events": 16
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "abrupt_tempo",
+   "seed": 3,
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.017,
+   "n_events": 16
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "wrong_notes",
+   "seed": 3,
+   "beat_mae": 0.143,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 16
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "wrong_notes",
+   "seed": 3,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.063,
+   "n_events": 16
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "wrong_notes",
+   "seed": 3,
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.017,
+   "n_events": 16
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "missing",
+   "seed": 3,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.162,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 14
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "missing",
+   "seed": 3,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.059,
+   "n_events": 14
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "missing",
+   "seed": 3,
+   "beat_mae": 0.286,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.018,
+   "n_events": 14
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "long_pause",
+   "seed": 3,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 16
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "long_pause",
+   "seed": 3,
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.063,
+   "n_events": 16
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "long_pause",
+   "seed": 3,
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.018,
+   "n_events": 16
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "repeat",
+   "seed": 3,
+   "beat_mae": 3.0,
+   "tempo_mae": 0.191,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 16
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "repeat",
+   "seed": 3,
+   "beat_mae": 4.562,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.044,
+   "n_events": 16
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "repeat",
+   "seed": 3,
+   "beat_mae": 11.938,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.021,
+   "n_events": 16
+  },
+  {
+   "follower": "V04_greedy",
+   "scenario": "jump",
+   "seed": 3,
+   "beat_mae": 3.6,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.004,
+   "n_events": 10
+  },
+  {
+   "follower": "V2_beam",
+   "scenario": "jump",
+   "seed": 3,
+   "beat_mae": 5.7,
+   "tempo_mae": 0.0,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.033,
+   "n_events": 10
+  },
+  {
+   "follower": "online_dtw",
+   "scenario": "jump",
+   "seed": 3,
+   "beat_mae": 7.2,
+   "tempo_mae": null,
+   "false_jumps": 0,
+   "p50_latency_ms": 0.018,
+   "n_events": 10
+  }
+ ],
+ "summary": {
+  "V04_greedy/normal": {
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0.0
+  },
+  "V2_beam/normal": {
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0.0
+  },
+  "online_dtw/normal": {
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0.0
+  },
+  "V04_greedy/accel": {
+   "beat_mae": 0.0,
+   "tempo_mae": 0.137,
+   "false_jumps": 0.0
+  },
+  "V2_beam/accel": {
+   "beat_mae": 0.0,
+   "tempo_mae": 0.137,
+   "false_jumps": 0.0
+  },
+  "online_dtw/accel": {
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0.0
+  },
+  "V04_greedy/ritard": {
+   "beat_mae": 0.0,
+   "tempo_mae": 0.137,
+   "false_jumps": 0.0
+  },
+  "V2_beam/ritard": {
+   "beat_mae": 0.0,
+   "tempo_mae": 0.137,
+   "false_jumps": 0.0
+  },
+  "online_dtw/ritard": {
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0.0
+  },
+  "V04_greedy/abrupt_tempo": {
+   "beat_mae": 0.0,
+   "tempo_mae": 0.281,
+   "false_jumps": 0.0
+  },
+  "V2_beam/abrupt_tempo": {
+   "beat_mae": 0.0,
+   "tempo_mae": 0.281,
+   "false_jumps": 0.0
+  },
+  "online_dtw/abrupt_tempo": {
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0.0
+  },
+  "V04_greedy/wrong_notes": {
+   "beat_mae": 0.119,
+   "tempo_mae": 0.0,
+   "false_jumps": 0.0
+  },
+  "V2_beam/wrong_notes": {
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0.0
+  },
+  "online_dtw/wrong_notes": {
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0.0
+  },
+  "V04_greedy/missing": {
+   "beat_mae": 0.0,
+   "tempo_mae": 0.114,
+   "false_jumps": 0.0
+  },
+  "V2_beam/missing": {
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0.0
+  },
+  "online_dtw/missing": {
+   "beat_mae": 0.5953333333333334,
+   "tempo_mae": null,
+   "false_jumps": 0.0
+  },
+  "V04_greedy/long_pause": {
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0.0
+  },
+  "V2_beam/long_pause": {
+   "beat_mae": 0.0,
+   "tempo_mae": 0.0,
+   "false_jumps": 0.0
+  },
+  "online_dtw/long_pause": {
+   "beat_mae": 0.0,
+   "tempo_mae": null,
+   "false_jumps": 0.0
+  },
+  "V04_greedy/repeat": {
+   "beat_mae": 3.0,
+   "tempo_mae": 0.19099999999999998,
+   "false_jumps": 0.0
+  },
+  "V2_beam/repeat": {
+   "beat_mae": 4.562,
+   "tempo_mae": 0.0,
+   "false_jumps": 0.0
+  },
+  "online_dtw/repeat": {
+   "beat_mae": 11.938,
+   "tempo_mae": null,
+   "false_jumps": 0.0
+  },
+  "V04_greedy/jump": {
+   "beat_mae": 3.6,
+   "tempo_mae": 0.0,
+   "false_jumps": 0.0
+  },
+  "V2_beam/jump": {
+   "beat_mae": 5.7,
+   "tempo_mae": 0.0,
+   "false_jumps": 0.0
+  },
+  "online_dtw/jump": {
+   "beat_mae": 7.2,
+   "tempo_mae": null,
+   "false_jumps": 0.0
+  }
+ }
+}
