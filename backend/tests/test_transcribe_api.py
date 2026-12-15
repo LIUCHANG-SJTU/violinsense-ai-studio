@@ -26,6 +26,13 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 @pytest.fixture()
 def client(monkeypatch, tmp_path):
+    # 隔离: config 数据目录重绑至 tmp_path — 端点校验(config.DATA_DIR)与
+    # 测试产物同源, 不触正式数据。Isolation: rebind config dirs to tmp_path.
+    from backend.app import config
+
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(config, "AUDIO_DIR", tmp_path / "audio")
+    monkeypatch.setattr(config, "ANALYSES_DIR", tmp_path / "analyses")
     monkeypatch.setenv("VIOLINSENSE_DATA_DIR", str(tmp_path))
     monkeypatch.delenv("DATABASE_URL", raising=False)
     from backend.app.main import app
