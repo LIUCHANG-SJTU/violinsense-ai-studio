@@ -42,20 +42,17 @@ try:
 
     dit = AceStepHandler()
     llm = LLMHandler()
+    # 单次初始化: config_path + vae_checkpoint 一起传入(双重调用会让
+    # 第二次覆盖第一次的解析结果并触发 hub 下载回退 — 实证)。
+    # Single init call: both together avoids the double-call hub-download
+    # fallback (empirically observed in V1.2 round).
     info, ok = dit.initialize_service(
         project_root=str(ACE_REPO),
         config_path=str(MODEL_ROOT / "acestep-v15-turbo"),
+        vae_checkpoint=str(MODEL_ROOT / "vae"),
         device="cuda",
         offload_to_cpu=False,
     )
-    vae_path = MODEL_ROOT / "vae"
-    if vae_path.exists():
-        dit.initialize_service(
-            project_root=str(ACE_REPO),
-            config_path=str(MODEL_ROOT / "acestep-v15-turbo"),
-            vae_checkpoint=str(vae_path),
-            device="cuda",
-        )
     llm.initialize(
         checkpoint_dir=str(MODEL_ROOT),
         lm_model_path="acestep-5Hz-lm-1.7B",

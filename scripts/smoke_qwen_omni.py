@@ -18,6 +18,7 @@ from pathlib import Path
 
 import torch
 
+REPO = Path(__file__).resolve().parents[1]
 MODEL_PATH = Path(os.environ.get("QWEN_OMNI_MODEL_PATH", Path.home() / "violinsense/incoming/Qwen2.5-Omni-7B-AWQ"))
 OUT_DIR = Path(os.environ.get("SMOKE_OUT_DIR", Path.cwd() / "runs" / "omni_smoke"))
 OUT_DIR.mkdir(parents=True, exist_ok=True)
