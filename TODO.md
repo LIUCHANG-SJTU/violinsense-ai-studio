@@ -42,7 +42,7 @@ acceptance criteria, verified status. Update in place; no duplicate lists.
 | Align V2 多假设束搜索 | DONE(V2.1 正确性轮, 20/20) | **旧 repeat 数值(4.56/3.0/5.7)标 INVALID** — 当时 GT 越界[16..23]+速度冻结缺陷, 不可比。V2.1(job 51394614): P0-1..P0-4 全修, 修正评价器后 repeat V2 0.200 vs V04 2.250; tempo MAE 全场景≤0.075, repeat/jump 污染消除(0.006/0.000); jump V2 3.6 = resync_after_wrong=6 结构性滞后 → V2.2 解决 |
 | Align V2.2 自适应重定位 | WIP | Uncertainty-Guided Adaptive Relocalization(音高倒排索引+证据债确认+联合排序); 边界回归含 6音跳跃默认参数重同步+单错音不跳; 8臂消融(含修正贪心/V2.1调参/标准DTW) 见 Benchmark V2 |
 | Align Benchmark V2 多曲目 | WIP | 7 乐面(重复音符/重复旋律/同音异节奏/混音符值含休止/不规则节拍)×13场景×3种子; 真值=真实 onset_beats; DEV/VAL/TEST 曲目级划分; 指标含 Acc@0.1/0.3/0.5、重定位成功率、恢复时间、停顿漂移、错误跳转率; Matchmaker HMM=BLOCKED(仓库无实现, 不复用论文成绩); 真实乐谱臂=partitura 官方 assets(1.9.1 就绪)待接入 |
-| 6.6 FluidSynth + GeneralUser GS | WIP | 源码用户级构建(cmake, 无 sudo)+pyfluidsynth 渲染走 get_samples/wave(无 sndfile 依赖); **注意: home 深度8 内未找到 .sf2 — 探测作业如实上报, 缺失则需补下载或用户提供** |
+| 6.6 FluidSynth + GeneralUser GS | DONE(适配器级) | libfluidsynth 2.6.4 用户级构建(~/.local/lib64, 无 sudo, 禁音频驱动); 渲染走 pyfluidsynth get_samples+wave(无 sndfile 依赖); **sf2 原 home 缺失 — 经 gh api 从 mrbumpy409/GeneralUser-GS 取回(32MB, RIFF 头校验+大小一致, 存 assets/soundfonts/ 不进 git)**; 适配器 engines/synthesis/fluidsynth_adapter.py: 多声部 GM program/力度/时值/BPM/合奏混音/逐字节确定性, 4/4 测试(51396442); 三乐器+合奏演示 28音符 10.8s peak=2720(rms 512); 尾音截断 tail_sec 限制如实记录 |
 | ViolinSense-Arrange 可演奏性 | PLANNED | Viterbi 指法基线 vs 贪心;GuitarSet 验证 |
 | ViolinSense-Ensemble 自适应伴奏 | PLANNED | 以 safety_pause/不确定性为验收点 |
 
