@@ -1,9 +1,6 @@
 import type { Analysis, JobRecord, RecordingType, SampleManifest } from './types'
-import type {
-    BackendHealth,
-    BackendModelsResponse,
-    TranscriptionJobView,
-} from './types'
+import type { BackendHealth, BackendModelsResponse } from './types'
+import { parseTranscriptionJobResponse } from './transcriptionParser'
 
 const BASE = import.meta.env.BASE_URL
 
@@ -273,8 +270,7 @@ export async function fetchTranscriptionJob(
   try {
     const res = await fetch(`${apiBase}/api/v1/transcription/${jobId}`)
     if (!res.ok) return null
-    const body = (await res.json()) as { job?: TranscriptionJobView }
-    return body.job ?? null
+    return parseTranscriptionJobResponse(await res.json())
   } catch {
     return null
   }

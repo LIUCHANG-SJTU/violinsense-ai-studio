@@ -159,6 +159,24 @@ def run_job(job, token: str) -> None:
     from musicir.converters.midi import midi_bytes_to_musicir
 
     doc = midi_bytes_to_musicir(attempt_midi.read_bytes(), title=f"Transcription {job.id}")
+    # 乐器元数据(P1-1): 显式乐器写入 part.instrument; auto 模式如实标注
+    # (Basic Pitch 不做乐器分类, MIDI 默认 piano 为中性占位, 可在编辑器修改)。
+    # Instrument metadata (P1-1): explicit user instrument is written into the
+    # MusicIR part; auto is honestly labeled — BP has no instrument classifier,
+    # MIDI default piano is a neutral placeholder editable in ScoreStudio.
+    user_instrument = str(payload.get("instrument", "auto"))
+    if user_instrument in ("violin", "piano", "guitar"):
+        for part in doc.parts:
+            part.instrument = user_instrument
+    from datetime import datetime
+
+    # revisions 挂在 provenance 下(models.py:114 Provenance.revisions)
+    doc.provenance.revisions.append({
+        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "summary": (f"instrument: {user_instrument}"
+                    + (" (auto default; BP has no classifier)"
+                       if user_instrument == "auto" else "")),
+    })
     doc_json = doc.to_json() if hasattr(doc, "to_json") else json.dumps(doc.to_dict())
     attempt_doc.write_text(doc_json, encoding="utf-8")
 

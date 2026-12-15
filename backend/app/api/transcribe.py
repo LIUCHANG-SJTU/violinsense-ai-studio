@@ -9,6 +9,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from typing import Literal
+
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
@@ -31,7 +33,7 @@ _MAGIC = (  # 真实格式嗅探(前 12 字节) — 不信任客户端扩展名
 @router.post("/transcribe")
 def transcribe(
     file: UploadFile = File(...),
-    instrument: str = Form(default="auto"),
+    instrument: Literal["auto", "violin", "piano", "guitar"] = Form(default="auto"),
     idempotency_key: str | None = Form(default=None, max_length=128),
 ) -> dict:
     """上传音频入队转录。返回 job_id 与诚实的 worker 状态提示。
@@ -168,7 +170,14 @@ def transcription_midi(job_id: str) -> FileResponse:
             status_code=409,
             detail=f"job status is '{body.get('status')}'; MIDI available only when succeeded",
         )
+    if body.get("job_type") != "transcription":
+        raise HTTPException(status_code=409, detail="job is not a transcription")
     midi_path = Path(str((body.get("result") or {}).get("midi_path", "")))
+    # 受控产物目录校验(P0-§三): 只允许 Worker 的 attempts 目录内文件
+    controlled = (Path(os.environ.get("VIOLINSENSE_DATA_DIR",
+                  Path(__file__).resolve().parents[3] / "data")) / "midi").resolve()
+    if not str(midi_path.resolve()).startswith(str(controlled.resolve())):
+        raise HTTPException(status_code=403, detail="artifact path outside controlled directory")
     if not midi_path.is_file():
         raise HTTPException(status_code=410, detail="midi artifact missing on disk")
     return FileResponse(

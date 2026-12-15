@@ -354,7 +354,7 @@ export function ScoreStudio() {
         </div>
 
         {/* Audio to Score / 音频转谱(V0.5-A) */}
-        <div className="studio-inset mt-4 rounded-lg border border-outline-variant/30 p-4">
+        <div data-testid="audio-to-score-panel" className="studio-inset mt-4 rounded-lg border border-outline-variant/30 p-4">
           <div className="mb-3 flex items-center gap-2">
             <Icon name="music_note" className="text-[16px]" />
             <h3 className="text-xs font-semibold uppercase tracking-wide">
@@ -367,6 +367,7 @@ export function ScoreStudio() {
               <Icon name="upload_file" className="text-[16px]" />
               <span>{lang === 'zh' ? '选择音频 (WAV/FLAC/OGG)' : 'Choose audio (WAV/FLAC/OGG)'}</span>
               <input
+                data-testid="audio-file-input"
                 type="file"
                 accept=".wav,.flac,.ogg"
                 className="hidden"
@@ -393,6 +394,7 @@ export function ScoreStudio() {
             </select>
             <button
               type="button"
+              data-testid="transcribe-submit"
               className="btn-primary text-xs disabled:opacity-40"
               disabled={!txFile || txBusy || txStatus === 'queued' || txStatus === 'running'}
               onClick={() => void handleTranscribeSubmit()}
@@ -403,6 +405,7 @@ export function ScoreStudio() {
             {(txStatus === 'queued' || txStatus === 'running') && (
               <button
                 type="button"
+                data-testid="tx-cancel"
                 className="btn-secondary text-xs"
                 onClick={() => void handleTranscribeCancel()}
               >
@@ -411,7 +414,7 @@ export function ScoreStudio() {
             )}
           </div>
           {txStatus && (
-            <p className="mt-2 text-xs text-on-surface-variant">
+            <p data-testid="tx-status" className="mt-2 text-xs text-on-surface-variant">
               {lang === 'zh' ? '任务状态' : 'status'}: {txStatus}
               {txJobId ? ` · ${txJobId.slice(0, 8)}…` : ''}
             </p>
@@ -656,6 +659,7 @@ export function ScoreStudio() {
 
         <div className="studio-inset overflow-x-auto rounded-lg p-4">
           <svg
+            data-testid="score-canvas"
             viewBox={`0 0 ${Math.max(760, events.length * 54 + 90)} ${part?.instrument === 'guitar' ? 230 : 145}`}
             className="h-auto w-full min-w-[700px]"
           >
@@ -683,6 +687,8 @@ export function ScoreStudio() {
               return (
                 <g
                   key={e.event_id}
+                  data-testid="note-event"
+                  data-pitch={e.midi !== null ? String(e.midi) : undefined}
                   onClick={() => {
                     setSelectedEventId(e.event_id)
                     if (e.kind === 'note' && e.midi !== null) {
