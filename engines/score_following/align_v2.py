@@ -90,6 +90,7 @@ class AlignV2Params:
     tempo_band_margin: float = 0.9    # 可信速度比带收缩系数(隐含比出带=结构跳跃, 不入 EMA)
     commit_gate: bool = True          # 提交门控开关(False = V2.2 原始研究口径对照)
     commit_confirm_notes: int = 3     # 非局部位置提交所需连续确认数
+    pending_cost_margin: float = 3.0  # pending 候选可信度边际(相对 best 代价)
 
 
 class BeamSearchFollower:
@@ -329,14 +330,20 @@ class BeamSearchFollower:
                 # - 回奏/跳跃候选(远位+债未清或确认不足)→ 伴奏安全冻结
                 # unconfirmed = 证据债未清 或 连续确认未达门槛
                 def _far_unconfirmed(h: Hypothesis) -> bool:
-                    if self.committed_idx < 0:
+                    # 从未匹配的祖先(lmi=-1)与纯滞后错音路径(streak=0,
+                    # debt=0)不是重定位候选 — 只有带证据债的生成候选或
+                    # 已有≥1次确认的远位假设才算(束 dump 实证 51399817)
+                    if self.committed_idx < 0 or h.last_matched_idx < 0:
                         return False
-                    far = not (self.committed_idx - self.p.lookback
-                               <= h.last_matched_idx
-                               <= self.committed_idx + self.p.lookahead)
+                    forward_local = (self.committed_idx <= h.last_matched_idx
+                                     <= self.committed_idx + self.p.lookahead)
                     unconfirmed = (h.relo_debt > 0
-                                   or h.confirm_streak < self.p.commit_confirm_notes)
-                    return far and unconfirmed
+                                   or 1 <= h.confirm_streak
+                                   < self.p.commit_confirm_notes)
+                    if not ((not forward_local) and unconfirmed):
+                        return False
+                    # 可信度边际: 只统计代价接近 best 的候选
+                    return h.cum_cost <= best.cum_cost + self.p.pending_cost_margin
 
                 self.relo_pending = any(_far_unconfirmed(h) for h in self.beam)
 
@@ -346,10 +353,13 @@ class BeamSearchFollower:
                 and not self.relo_pending and best.relo_debt <= 0):
             state = "finished"
             confidence, uncertainty = 1.0, 0.0
+        elif best.consecutive_wrong >= self.p.safety_pause_wrong_limit:
+            # 安全暂停优先于重定位探索 — 连续失配达阈值时伴奏必须先停
+            state = "safety_pause"
+            confidence, uncertainty = 0.3, 0.7
         elif self.relo_pending:
             state = "relocalizing"
             confidence, uncertainty = 0.5, 0.5
-        elif best.consecutive_wrong >= self.p.safety_pause_wrong_limit:
             state = "safety_pause"
             confidence, uncertainty = 0.3, 0.7
         elif obs_midi is None:

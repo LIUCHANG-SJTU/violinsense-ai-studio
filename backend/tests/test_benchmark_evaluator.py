@@ -58,7 +58,8 @@ def test_dp_dtw_report_real_onsets(notes):
 
 def test_event_alignment_uses_matched_onset_not_transport():
     """finished/transport 的谱尾结束拍位不得混入事件对齐误差(P0.2):
-    V2 末事件 score_beats = 匹配 onset(非 onset+dur)。"""
+    末事件 score_beats = 末音 onset(精确值); transport 钳制在谱尾结束拍位
+    (onset+dur) — 两者显式区分, 各有严格预期值(P0-C: 杜绝空断言)。"""
     from engines.score_following.align_v2 import BeamSearchFollower
 
     notes = _uneven()
@@ -67,9 +68,9 @@ def test_event_alignment_uses_matched_onset_not_transport():
     f = BeamSearchFollower(targets)
     for k, (t, midi) in enumerate(ev):
         out = f.step(t, midi)
-        # 事件对齐口径 = matched onset(score_beats); transport 另列
         assert abs(float(out.score_beats) - tr[k]) <= 0.1, f"event {k}"
-        if k == len(ev) - 1:
-            # transport 在 finished 会钳制到谱尾结束拍位 — 允许不同,
-            # 但事件对齐值不得取 transport(此处显式区分两者)
-            assert out.estimated_beats != out.score_beats or True  # 口径文档化
+    # 末事件: matched = 末音 onset(精确); transport = 谱尾结束拍位(精确钳制)
+    last = targets[-1]
+    assert float(out.score_beats) == last.onset_beats
+    assert out.state == "finished"
+    assert out.estimated_beats == last.onset_beats + last.duration_beats

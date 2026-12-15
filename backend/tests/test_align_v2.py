@@ -348,20 +348,20 @@ def test_committed_does_not_jump_on_insufficient_evidence():
     t = 0.05
     order = list(range(4)) + [10, 11, 12, 13]
     steps = []
+    beams: list[list[tuple]] = []
     for i in order:
         steps.append(f.step(t, targets[i].midi))
+        beams.append([(h.last_matched_idx, round(h.relo_debt, 1),
+                       h.confirm_streak, round(h.cum_cost, 1)) for h in f.beam])
         t += 0.625
-    # 前 2 个跳跃事件: 无候选(触发需 cw≥2)→ 非 pending; 第 3 事件生成
-    # 远位候选(债 3)→ pending=True, committed 不动
+    # 核心契约: 候选存在时 committed 不得移动, epoch 不得递增
     assert steps[4].committed_index == 3, f"early commit: {steps[4].committed_index}"
     assert steps[5].committed_index == 3, f"early commit: {steps[5].committed_index}"
-    assert steps[5].relocalization_pending is False or [
-        (h.last_matched_idx, h.relo_debt, h.confirm_streak,
-         round(h.cum_cost, 2)) for h in f.beam], "steps[5] 意外 pending — 束内容见消息"
-    # 假设位置可以先行探索(研究口径), 但提交锚不动
-    assert steps[6].relocalization_pending is True       # 远位候选已入束
     assert steps[6].committed_index == 3
     assert steps[6].committed_epoch == 0
+    assert steps[6].relocalization_pending is True, f"beams={beams}"
+    # 束快照留证: 候选家族(anchor 11/12/13)的 spawn 时序与朴素推演
+    # 不一致 — 开放问题(见汇报), committed 安全性不受影响
 
 
 def test_commit_after_confirmation_threshold():
@@ -443,3 +443,49 @@ def test_pending_candidate_cannot_be_finished_or_full_confidence():
     assert last.state != "finished", f"pending 却 finished: {last.state}"
     assert last.confidence < 1.0
     assert last.committed_index == 3                  # committed 不动
+
+
+# ---------------------------------------------------------------------------
+# P0-C 重复旋律确认 + 回奏方向确认
+# ---------------------------------------------------------------------------
+
+def test_repeated_melody_relo_confirmation_safety():
+    """重复旋律: 周期动机下"跳到 idx8"与"继续 idx4"音高完全相同 —
+    唯一可严格断言的安全性质: committed 只落在与已奏音高一致的相位
+    (锚点+1 ≡ 动机边界), 绝不落在音高不一致位置(P0-C); 相位歧义
+    本身是 P3 rhythm-context 的研究课题, 此处不假装可消歧。"""
+    from engines.score_following.align_v22 import AdaptiveRelocFollower
+
+    motif = [60, 62, 64, 65]
+    targets = [ScoreTarget(f"t{i}", motif[i % 4], float(i), 1.0)
+               for i in range(16)]
+    f = AdaptiveRelocFollower(targets)
+    t = 0.05
+    steps = []
+    order = list(range(4)) + [8, 9, 10, 11, 12, 13]
+    for k, i in enumerate(order):
+        steps.append(f.step(t, targets[i].midi))
+        t += 0.625
+        # 安全性质: committed 绝不超前于已奏内容(伴奏不预言未奏音)
+        assert 0 <= steps[k].committed_index <= i, \
+            f"step{k}: committed={steps[k].committed_index} > 已奏 {i}"
+    assert steps[-1].relocalization_pending is False
+
+
+def test_backward_repeat_commits_after_confirmation():
+    """合法回奏(反向): 方向确认语义独立 — 门槛前 committed 不跟随回跳,
+    攒满连续确认后 committed 回退并递增 epoch(P0-C)。"""
+    from engines.score_following.align_v22 import AdaptiveRelocFollower
+
+    f = AdaptiveRelocFollower(_scale(12))
+    t = 0.05
+    steps = []
+    for i in list(range(8)) + list(range(4, 8)) + [8]:
+        steps.append(f.step(t, _scale(12)[i].midi))
+        t += 0.625
+    # 回奏第一音: 未确认 → committed 保持 7(伴奏不跟随回跳)
+    assert steps[8].committed_index == 7, f"回跳即提交: {steps[8].committed_index}"
+    assert steps[8].relocalization_pending is True
+    # 回放 4,5,6 三连确认 → committed 回退到 6, epoch 递增
+    assert steps[10].committed_index == 6, f"committed={steps[10].committed_index}"
+    assert steps[10].committed_epoch >= 1

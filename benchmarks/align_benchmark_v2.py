@@ -483,21 +483,31 @@ def validate_generation() -> None:
 # ---------------------------------------------------------------------------
 
 def _run_one(follower, events, truth, tempo_truth, structure, kinds=None) -> dict:
-    """P0.2 口径:
-    - 事件对齐误差用 matched onset(score_beats/onset_beats), 不用 transport
-    - transport(estimated_beats)仅在 tracking 态单独评价(无该字段=如实缺省)
-    - 错误跳转 = 位移差 |Δpred−Δtruth|>1.0, 另计方向错误
-    - 恢复双判据: 首次命中 + 稳定恢复(连续3可归因事件达标), 位置口径取
-      committed_beats(伴奏真实所见; 无该字段的臂回退 matched onset)
-    - kinds("wrong"/"insert")事件不进主 MAE; 错音按意图位置单列
+    """P0-D 产品口径:
+    - hypothesis_mae: matched onset(最佳假设锚点, 研究口径)
+    - committed_mae: committed_beats(伴奏唯一合法锚点, 产品口径); 无门控
+      字段的臂回退 matched(如实同值)
+    - transport_mae: estimated_beats(tracking 态单独)
+    - false_hypothesis_jumps / false_committed_jumps: 位移差 |Δpred−Δtruth|>1.0
+    - relocalization_commit_delay_notes: 结构事件起 committed 首次命中音符数
+    - pending_duration_sec / safety_pause_rate: 门控状态(无字段臂=缺省)
+    - 恢复双判据(首次命中 + 稳定×3)一律 committed 口径
     """
     kinds = kinds or {}
-    errs, transport_errs, tempo_errs, wrong_intent_errs, lats = [], [], [], [], []
-    fpj = wrong_dir = 0
-    prev_matched = None
-    prev_onset = None
+    errs_h: list[float] = []
+    errs_c: list[float] = []
+    transport_errs: list[float] = []
+    tempo_errs: list[float] = []
+    wrong_intent_errs: list[float] = []
+    lats: list[float] = []
+    fpj_h = fpj_c = wrong_dir = 0
+    prev_matched = prev_committed = prev_onset = None
+    prev_t = None
     drift = 0.0
+    pending_sec = 0.0
+    n_safety = n_stateful = 0
     rec_pos: list[float | None] = []
+    has_committed = False
     for k, (t_sec, midi) in enumerate(events):
         t0 = time.perf_counter()
         out = follower.step(t_sec, midi)
@@ -507,16 +517,27 @@ def _run_one(follower, events, truth, tempo_truth, structure, kinds=None) -> dic
             matched = getattr(out, "onset_beats", 0.0)
         matched = float(matched)
         transport = getattr(out, "estimated_beats", None)   # 缺失=如实缺省
-        # 恢复口径位置: committed 优先(伴奏真实所见)
-        rpos = getattr(out, "committed_beats", None)
-        if rpos is None or getattr(out, "committed_index", -1) < 0:
-            rpos = matched
-        rec_pos.append(float(rpos))
+        committed_idx = getattr(out, "committed_index", None)
+        if committed_idx is not None:
+            has_committed = True
+        committed = float(getattr(out, "committed_beats", matched)) \
+            if (committed_idx is None or committed_idx >= 0) else float(matched)
+        rec_pos.append(committed)
+        state = getattr(out, "state", None)
+        if state == "safety_pause":
+            n_safety += 1
+        if state is not None:
+            n_stateful += 1
+        pend = getattr(out, "relocalization_pending", None)
+        if pend and prev_t is not None:
+            pending_sec += max(0.0, t_sec - prev_t)
+        prev_t = t_sec
         if midi is None:
-            tr_est = transport if transport is not None else matched
+            tr_est = transport if transport is not None else committed
             if prev_matched is not None:
                 drift += abs(tr_est - prev_matched)
             prev_matched = matched
+            prev_committed = committed
             continue
         onset = truth[k]
         kind = kinds.get(k)
@@ -525,35 +546,44 @@ def _run_one(follower, events, truth, tempo_truth, structure, kinds=None) -> dic
             tempo_errs.append(abs(tr - tempo_truth[k]))
         if onset is None:
             prev_matched = None
+            prev_committed = None
             continue
         if kind == "wrong":
             # 错音替换: 保留意图位置 — 评价跟随器相对意图的位置
             wrong_intent_errs.append(abs(matched - onset))
             prev_matched = matched
+            prev_committed = committed
             prev_onset = onset
             continue
         if kind == "insert":
             prev_matched = None      # 插入音: 增量判据重置, 不进任何误差
+            prev_committed = None
             continue
-        errs.append(abs(matched - onset))
-        if transport is not None and getattr(out, "state", "tracking") == "tracking":
+        errs_h.append(abs(matched - onset))
+        errs_c.append(abs(committed - onset))
+        if transport is not None and (state or "tracking") == "tracking":
             transport_errs.append(abs(transport - onset))
         if prev_matched is not None:
-            d_pred = matched - prev_matched
             d_true = onset - prev_onset
-            if abs(d_pred - d_true) > 1.0:
-                fpj += 1             # 位移错误(覆盖方向与距离)
-            if abs(d_pred) > 1.0 and abs(d_true) <= 0.5 and (d_pred > 0) != (d_true > 0):
+            if abs((matched - prev_matched) - d_true) > 1.0:
+                fpj_h += 1           # 位移错误(覆盖方向与距离)
+            if abs((committed - prev_committed) - d_true) > 1.0:
+                fpj_c += 1
+            if abs(matched - prev_matched) > 1.0 and abs(d_true) <= 0.5 \
+                    and ((matched - prev_matched) > 0) != (d_true > 0):
                 wrong_dir += 1
         prev_matched = matched
+        prev_committed = committed
         prev_onset = onset
 
-    # 恢复双判据(committed 口径)
+    # 恢复双判据 + 重定位提交延迟(committed 口径)
     recovery = {}
+    commit_delays: list[int | None] = []
     for s_idx in structure:
         first = None
         stable = None
         run = 0
+        delay = None
         for kk in range(s_idx, len(events)):
             if truth[kk] is None or kinds.get(kk) or rec_pos[kk] is None:
                 continue
@@ -561,6 +591,7 @@ def _run_one(follower, events, truth, tempo_truth, structure, kinds=None) -> dic
                 if first is None:
                     first = {"notes": kk - s_idx,
                              "time_sec": round(events[kk][0] - events[s_idx][0], 3)}
+                    delay = kk - s_idx
                 run += 1
                 if run >= 3:
                     stable = dict(first, stable_sec=round(
@@ -569,19 +600,27 @@ def _run_one(follower, events, truth, tempo_truth, structure, kinds=None) -> dic
             else:
                 run = 0
         recovery[s_idx] = {"first": first, "stable": stable}
+        commit_delays.append(delay)
 
     return {
-        "n_errs": len(errs),
-        "beat_mae": round(float(np.mean(errs)), 4) if errs else None,
-        "median_err": round(float(np.median(errs)), 4) if errs else None,
-        "acc_01": round(float(np.mean([e <= 0.1 for e in errs])), 3) if errs else None,
-        "acc_03": round(float(np.mean([e <= 0.3 for e in errs])), 3) if errs else None,
-        "acc_05": round(float(np.mean([e <= 0.5 for e in errs])), 3) if errs else None,
+        "n_errs": len(errs_c),
+        "hypothesis_mae": round(float(np.mean(errs_h)), 4) if errs_h else None,
+        "committed_mae": round(float(np.mean(errs_c)), 4) if errs_c else None,
+        "median_err": round(float(np.median(errs_c)), 4) if errs_c else None,
+        "acc_01": round(float(np.mean([e <= 0.1 for e in errs_c])), 3) if errs_c else None,
+        "acc_03": round(float(np.mean([e <= 0.3 for e in errs_c])), 3) if errs_c else None,
+        "acc_05": round(float(np.mean([e <= 0.5 for e in errs_c])), 3) if errs_c else None,
         "transport_mae": round(float(np.mean(transport_errs)), 4) if transport_errs else None,
         "wrong_intent_mae": round(float(np.mean(wrong_intent_errs)), 4) if wrong_intent_errs else None,
         "tempo_mae": round(float(np.mean(tempo_errs)), 4) if tempo_errs else None,
-        "false_jumps": fpj,
+        "false_hypothesis_jumps": fpj_h,
+        "false_committed_jumps": fpj_c,
         "wrong_direction_jumps": wrong_dir,
+        "relocalization_commit_delay_notes": (
+            round(float(np.mean([d for d in commit_delays if d is not None])), 3)
+            if any(d is not None for d in commit_delays) else None),
+        "pending_duration_sec": round(pending_sec, 3) if has_committed else None,
+        "safety_pause_rate": round(n_safety / n_stateful, 4) if n_stateful else None,
         "pause_drift_beats": round(drift, 4),
         "recovery": recovery,
         "p50_ms": round(float(np.percentile(lats, 50)), 3),
@@ -622,17 +661,40 @@ def _report(rows: list[dict]) -> None:
 
     for split in SPLITS:
         sub = [r for r in rows if r["split"] == split]
-        print(f"\n==== BEAT MAE [{split}] (mean over pieces×seeds) ====")
+        print(f"\n==== COMMITTED MAE [{split}] (伴奏口径, mean over pieces×seeds) ====")
         print(f"{'scenario':20}" + "".join(f"{a[:14]:>16}" for a in arms_order))
         for sname in SCENARIOS:
             line = f"{sname:20}"
             for a in arms_order:
-                vals = [r["beat_mae"] for r in sub
+                vals = [r["committed_mae"] for r in sub
                         if r["arm"] == a and r["scenario"] == sname
-                        and r["beat_mae"] is not None]
+                        and r["committed_mae"] is not None]
                 v = sum(vals) / len(vals) if vals else float("nan")
                 line += f"{v:>16.3f}"
             print(line)
+
+    sub = [r for r in rows if r["split"] == "TEST"]
+    print("\n==== HYPOTHESIS MAE [TEST] (研究口径) ====")
+    print(f"{'scenario':20}" + "".join(f"{a[:14]:>16}" for a in arms_order))
+    for sname in SCENARIOS:
+        line = f"{sname:20}"
+        for a in arms_order:
+            vals = [r["hypothesis_mae"] for r in sub
+                    if r["arm"] == a and r["scenario"] == sname
+                    and r["hypothesis_mae"] is not None]
+            v = sum(vals) / len(vals) if vals else float("nan")
+            line += f"{v:>16.3f}"
+        print(line)
+
+    print("\n==== PENDING 时长(s) / 提交延迟(音符, 结构事件) [ALL] ====")
+    for a in arms_order:
+        pv = [r["pending_duration_sec"] for r in rows
+              if r["arm"] == a and r.get("pending_duration_sec") is not None]
+        dv = [r["relocalization_commit_delay_notes"] for r in rows
+              if r["arm"] == a and r.get("relocalization_commit_delay_notes") is not None]
+        ps = sum(pv) / len(pv) if pv else float("nan")
+        dm = sum(dv) / len(dv) if dv else float("nan")
+        print(f"{a:26} pending={ps:.2f}s delay={dm:.2f}")
 
     print("\n==== TEMPO MAE [ALL SPLITS] (tempo-reporting arms) ====")
     tempo_scen = ["normal", "accel", "ritard", "tempo_step", "repeat", "jump_long"]
@@ -676,9 +738,11 @@ def _report(rows: list[dict]) -> None:
         if vals:
             print(f"{a:26} {sum(vals) / len(vals):.4f}")
 
-    print("\n==== FALSE JUMPS (sum over all trials) ====")
+    print("\n==== FALSE JUMPS (sum: committed / hypothesis) ====")
     for a in arms_order:
-        print(f"{a:26} {sum(r['false_jumps'] for r in rows if r['arm'] == a)}")
+        fc = sum(r["false_committed_jumps"] for r in rows if r["arm"] == a)
+        fh = sum(r["false_hypothesis_jumps"] for r in rows if r["arm"] == a)
+        print(f"{a:26} committed={fc} hypothesis={fh}")
 
     print("\n==== LATENCY (ms, all trials) ====")
     for a in arms_order:
@@ -687,12 +751,17 @@ def _report(rows: list[dict]) -> None:
         print(f"{a:26} p50={float(np.mean(p50s)):.3f} p95max={max(p95s):.3f}")
 
     report = {
-        "protocol": "Benchmark V2 (P0.2 coordinates): 7 pieces × 14 scenarios "
-                    "× 3 seeds × 8 arms; piece-level DEV/VAL/TEST split; "
-                    "event-aligned errors use MATCHED onset_beats; transport "
-                    "evaluated separately (tracking only); recovery on "
-                    "committed position with first-hit + stable(×3) criteria; "
+        "protocol": "Benchmark V2 (P0-D product metrics): 7 pieces × 14 "
+                    "scenarios × 3 seeds × 8 arms; piece-level DEV/VAL/TEST "
+                    "split; committed_mae = accompanist-facing primary metric; "
+                    "hypothesis_mae = research metric (matched onset); "
+                    "transport separate; recovery first-hit + stable(×3) on "
+                    "committed; commit-delay/pending/safety-rate per arm; "
                     "synthetic performances; no real-performance claim",
+        "historical_note": "rows in ≤add87f5 runs used beat_mae=score_beats "
+                           "(hypothesis) only — retained as historical "
+                           "baseline; do not compare against P0-D committed "
+                           "metrics",
         "evaluator_note": "≤2e4cb63 runs: DP/DTW rows used NOTE INDEX as "
                           "beats and V2 finished-end transport mixed into "
                           "event errors — INVALID for those cross-arm "
