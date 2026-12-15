@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse
 
 from ..database.job_queue import get_job_queue
 from ..services import storage
+from .. import config
 
 router = APIRouter(tags=["transcription"])
 
@@ -130,7 +131,12 @@ def _public_job_view(body: dict) -> dict:
 def _load_musicir_document(job_body: dict) -> dict:
     """读取并经 MusicIRDocument 校验/规范化的转录文档(结构不匹配显式报错)。"""
     result = job_body.get("result") or {}
+    controlled = (config.DATA_DIR / "midi" / "attempts").resolve()
     doc_path = Path(str(result.get("musicir_path", "")))
+    try:
+        doc_path.resolve().relative_to(controlled)
+    except (ValueError, OSError):
+        raise HTTPException(status_code=403, detail="artifact path outside controlled directory")
     if not doc_path.is_file():
         raise HTTPException(status_code=410, detail="musicir artifact missing on disk")
     from musicir.models import MusicIRDocument
@@ -172,14 +178,17 @@ def transcription_midi(job_id: str) -> FileResponse:
         )
     if body.get("job_type") != "transcription":
         raise HTTPException(status_code=409, detail="job is not a transcription")
+    # 统一使用 config.DATA_DIR(不重复解析环境变量); resolve() + is_relative_to()
+    # 严格边界 — 字符串 startswith 会放过 /data/midi_other 这类相似前缀。
+    # Single config source: config.DATA_DIR; resolve() + is_relative_to() —
+    # string startswith would wrongly accept sibling dirs like midi_other.
+    controlled = (config.DATA_DIR / "midi" / "attempts").resolve()
     midi_path = Path(str((body.get("result") or {}).get("midi_path", "")))
-    # 受控产物目录校验(P0-§三): 只允许 Worker 的 attempts 目录内文件
-    controlled = (Path(os.environ.get("VIOLINSENSE_DATA_DIR",
-                  Path(__file__).resolve().parents[3] / "data")) / "midi").resolve()
-    if not str(midi_path.resolve()).startswith(str(controlled.resolve())):
+    try:
+        resolved = midi_path.resolve()
+        resolved.relative_to(controlled)
+    except (ValueError, OSError):
         raise HTTPException(status_code=403, detail="artifact path outside controlled directory")
-    if not midi_path.is_file():
+    if not resolved.is_file():
         raise HTTPException(status_code=410, detail="midi artifact missing on disk")
-    return FileResponse(
-        midi_path, media_type="audio/midi", filename=f"{job_id}.mid"
-    )
+    return FileResponse(resolved, media_type="audio/midi", filename=f"{job_id}.mid")

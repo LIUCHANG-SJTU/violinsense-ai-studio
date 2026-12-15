@@ -164,10 +164,16 @@ def run_job(job, token: str) -> None:
     # Instrument metadata (P1-1): explicit user instrument is written into the
     # MusicIR part; auto is honestly labeled — BP has no instrument classifier,
     # MIDI default piano is a neutral placeholder editable in ScoreStudio.
+    # GM Program 映射(P1-1): 显式乐器同步写入 instrument 与 midi_program,
+    # 保证 MIDI 下载、前端播放与重新导出音色一致。
+    # GM program mapping (P1-1): keep instrument and midi_program in sync so
+    # downloaded MIDI, frontend playback and re-export use the same timbre.
+    _GM_PROGRAM = {"piano": 0, "violin": 40, "guitar": 24}
     user_instrument = str(payload.get("instrument", "auto"))
-    if user_instrument in ("violin", "piano", "guitar"):
+    if user_instrument in _GM_PROGRAM:
         for part in doc.parts:
             part.instrument = user_instrument
+            part.midi_program = _GM_PROGRAM[user_instrument]
     from datetime import datetime
 
     # revisions 挂在 provenance 下(models.py:114 Provenance.revisions)
