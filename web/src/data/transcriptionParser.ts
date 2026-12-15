@@ -12,17 +12,29 @@
 import type { TranscriptionJobView } from './types'
 
 export function parseTranscriptionJobResponse(body: unknown): TranscriptionJobView | null {
-  if (typeof body !== 'object' || body === null) return null
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) return null
   const wrapper = body as { job?: unknown }
   const raw = typeof wrapper.job === 'object' && wrapper.job !== null
     ? wrapper.job
     : body
   const rec = raw as Record<string, unknown>
   if (typeof rec['id'] !== 'string' || rec['id'].length === 0) return null
-  if (typeof rec['status'] !== 'string') return null
+  // 状态必须属于合法枚举 — 任意字符串不得经 as 强转混入类型系统
+  const VALID_STATUSES = ['queued', 'running', 'succeeded', 'failed',
+                          'cancelled', 'dead_letter']
+  if (typeof rec['status'] !== 'string'
+      || !VALID_STATUSES.includes(rec['status'])) return null
+  // job_type 必须为 transcription(转谱端点契约 — 队列其他类型走 /jobs)
+  if (rec['job_type'] !== 'transcription') return null
   const result = typeof rec['result'] === 'object' && rec['result'] !== null
     ? rec['result'] as Record<string, unknown>
     : undefined
+  // n_notes 若存在必须为非负整数(P0-3 评审要求)
+  const nNotes = result?.['n_notes']
+  if (nNotes !== undefined && nNotes !== null
+      && (typeof nNotes !== 'number' || !Number.isInteger(nNotes) || nNotes < 0)) {
+    return null
+  }
   return {
     id: rec['id'],
     job_type: typeof rec['job_type'] === 'string' ? rec['job_type'] : 'transcription',
@@ -33,7 +45,7 @@ export function parseTranscriptionJobResponse(body: unknown): TranscriptionJobVi
     result: result === undefined
       ? undefined
       : {
-          n_notes: typeof result['n_notes'] === 'number' ? result['n_notes'] : null,
+          n_notes: typeof nNotes === 'number' ? nNotes : null,
           engine: typeof result['engine'] === 'string' ? result['engine'] : null,
           model: typeof result['model'] === 'string' ? result['model'] : null,
           has_midi: result['has_midi'] === true,

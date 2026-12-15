@@ -4,10 +4,11 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseTranscriptionJobResponse } from './transcriptionParser.compiled.mjs'
+import { parseTranscriptionJobResponse } from '../.test-tmp/transcriptionParser.js'
 
 const flat = {
   id: 'abc123',
+  job_type: 'transcription',
   status: 'succeeded',
   result: { n_notes: 5, engine: 'basic_pitch', has_midi: true, midi_url: '/api/v1/transcription/abc123/midi' },
   musicir: { parts: [{ events: [] }] },
@@ -36,4 +37,21 @@ test('garbage input returns null', () => {
 test('missing id or status returns null', () => {
   assert.equal(parseTranscriptionJobResponse({ status: 'queued' }), null)
   assert.equal(parseTranscriptionJobResponse({ id: 'x' }), null)
+})
+
+
+test('illegal status value returns null', () => {
+  const bad = { ...flat, status: 'PENDING_FOREVER' }
+  assert.equal(parseTranscriptionJobResponse(bad), null)
+})
+
+test('negative or fractional n_notes returns null', () => {
+  assert.equal(parseTranscriptionJobResponse(
+    { ...flat, result: { n_notes: -3 } }), null)
+  assert.equal(parseTranscriptionJobResponse(
+    { ...flat, result: { n_notes: 2.5 } }), null)
+})
+
+test('missing job_type returns null', () => {
+  assert.equal(parseTranscriptionJobResponse({ id: 'x', status: 'queued' }), null)
 })

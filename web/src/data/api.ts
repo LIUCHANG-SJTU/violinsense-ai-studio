@@ -1,5 +1,9 @@
 import type { Analysis, JobRecord, RecordingType, SampleManifest } from './types'
-import type { BackendHealth, BackendModelsResponse } from './types'
+import type {
+    BackendHealth,
+    BackendModelsResponse,
+    TranscriptionJobView,
+} from './types'
 import { parseTranscriptionJobResponse } from './transcriptionParser'
 
 const BASE = import.meta.env.BASE_URL
