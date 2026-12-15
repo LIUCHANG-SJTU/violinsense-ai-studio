@@ -122,18 +122,26 @@ MAX_EVENTS = 20000   # 资源上限: 超限直接拒绝(评审 P0.3)
 def render_events_to_wav(events: list[SynthEvent], sample_rate: int = 22050,
                          sf2_path: str | None = None, release_sec: float = 1.2,
                          gain: float = 0.8) -> bytes:
-    """统一时间轴事件渲染(P0.3): 单一 Synth 实例 + 全局采样时钟。
+    """统一时间轴事件渲染(P0-A 修正): 全程 frame 单位。
 
-    在相邻事件之间 get_samples 推进时钟 → Note Off 严格落在其事件时刻,
-    踏板/多通道控制器/声部交互在共享合成器内真实生效; 末尾统一渲染
-    release 尾音。同通道同音高重叠采用 retrigger 策略(新 Note On 前自动
-    补 Note Off, 明示语义)。离线渲染不调用 start() — 免音频驱动初始化
-    (get_samples 直通 write_s16, 不依赖 audio_driver)。
+    pyfluidsynth 1.4.0 契约(实证 fluidsynth.py get_samples): n = 音频
+    帧数, 立体声返回 2*n 个 int16。旧实现传入交错样本数 → 合成器时钟
+    2 倍速、内容被压缩截断(评审抓出; 旧包络测试阈值过松未捕获 —
+    duration 正确 ≠ 时序正确)。现在: cursor 全程 frames, 每次
+    get_samples(n_frames) 断言返回恰 2*n_frames 样本, 缓冲区赋值只在
+    写入阶段换算交错下标。事件严格按全局采样时间执行; 末尾先释放全部
+    active 音符与踏板, 再渲染 release 尾音。离线渲染不调 start()。
     """
     if not events:
         raise ValueError("empty event list")
     if len(events) > MAX_EVENTS:
         raise ValueError(f"event count {len(events)} exceeds limit {MAX_EVENTS}")
+    if not 8000 <= int(sample_rate) <= 96000:
+        raise ValueError(f"sample_rate out of [8000,96000]: {sample_rate}")
+    if not 0 < float(gain) <= 1.0:
+        raise ValueError(f"gain must be in (0,1]: {gain}")
+    if not 0 <= float(release_sec) <= 5.0:
+        raise ValueError(f"release_sec out of [0,5]: {release_sec}")
     _ensure_lib()
     import fluidsynth  # noqa: PLC0415 — 预加载后导入
 
@@ -143,18 +151,17 @@ def render_events_to_wav(events: list[SynthEvent], sample_rate: int = 22050,
 
     # 同刻事件保持输入序(python sort 稳定); 同通道同音高重叠 → retrigger
     seq: list[SynthEvent] = []
-    active: set[tuple[int, int]] = set()
+    active_build: set[tuple[int, int]] = set()
     for e in sorted(events, key=lambda x: x.time_sec):
         if e.kind == "noteon":
-            if (e.channel, e.key) in active:
+            if (e.channel, e.key) in active_build:
                 seq.append(SynthEvent(e.time_sec, "noteoff", e.channel, e.key))
-            active.add((e.channel, e.key))
+            active_build.add((e.channel, e.key))
         elif e.kind == "noteoff":
-            active.discard((e.channel, e.key))
+            active_build.discard((e.channel, e.key))
         seq.append(e)
 
     # 音色卫生: 有音符但无 program 事件的通道 → 时间轴起点补 GM 0
-    # (实证 51398316: 无 program 的通道在本构建下静音)
     note_chans = {e.channel for e in seq if e.kind in ("noteon", "noteoff")}
     prog_chans = {e.channel for e in seq if e.kind == "program"}
     prelude = [SynthEvent(0.0, "program", c, value=0)
@@ -162,37 +169,56 @@ def render_events_to_wav(events: list[SynthEvent], sample_rate: int = 22050,
     if prelude:
         seq = prelude + seq
 
-    frames = int((seq[-1].time_sec + release_sec) * sample_rate) + 128
-    mix = np.zeros(frames * 2, dtype=np.float64)
+    frames_total = int((seq[-1].time_sec + release_sec) * sample_rate) + 64
+    mix = np.zeros(frames_total * 2, dtype=np.float64)
     syn = fluidsynth.Synth(samplerate=sample_rate)
+    cursor_frames = 0
+    active: set[tuple[int, int]] = set()   # 仍在发声的 (channel, key)
+    pedal_down: set[int] = set()           # 踏板踩下的通道
     try:
         if syn.sfload(sf2) == -1:
             raise RuntimeError(f"sfload 失败: {sf2}")
-        cursor = 0   # 已渲染到的交错样本位置
 
-        def _advance(n_interleaved: int) -> None:
-            nonlocal cursor
-            if n_interleaved <= 0:
+        def _advance_to(target_frames: int) -> None:
+            """推进合成器时钟到 target_frames(全程帧单位, 写入才换交错)。"""
+            nonlocal cursor_frames
+            n_frames = target_frames - cursor_frames
+            if n_frames <= 0:
                 return
-            vals = np.frombuffer(bytes(bytearray(syn.get_samples(n_interleaved))),
-                                 dtype=np.int16)
-            end = min(cursor + vals.shape[0], mix.shape[0])
-            if end > cursor:
-                mix[cursor:end] += vals[: end - cursor] / 32768.0
-            cursor += n_interleaved
+            vals = np.asarray(syn.get_samples(n_frames), dtype=np.int16)
+            if vals.size != n_frames * 2:
+                raise RuntimeError(
+                    f"get_samples 契约破坏: 期望 {n_frames * 2} 样本, "
+                    f"实得 {vals.size}(pyfluidsynth API 变更?)")
+            start = cursor_frames * 2
+            end = target_frames * 2
+            mix[start:end] = vals.astype(np.float64) / 32768.0
+            cursor_frames = target_frames
 
         for e in seq:
-            target = int(round(e.time_sec * sample_rate)) * 2
-            _advance(max(0, target - cursor))
+            target_frames = int(round(e.time_sec * sample_rate))
+            _advance_to(min(target_frames, frames_total))
             if e.kind == "program":
                 syn.program_change(e.channel, e.value)
             elif e.kind == "noteon":
                 syn.noteon(e.channel, e.key, e.value)
+                active.add((e.channel, e.key))
             elif e.kind == "noteoff":
                 syn.noteoff(e.channel, e.key)
+                active.discard((e.channel, e.key))
             else:
                 syn.cc(e.channel, e.key, e.value)
-        _advance(int(release_sec * sample_rate) * 2)   # 统一 release 尾音
+                if e.key == 64:
+                    if e.value >= 64:
+                        pedal_down.add(e.channel)
+                    else:
+                        pedal_down.discard(e.channel)
+        # 结束清理(P0-A-9): 未释放音符/踏板 → 显式释放, 尾音含完整 release
+        for chan, key in sorted(active):
+            syn.noteoff(chan, key)
+        for chan in sorted(pedal_down):
+            syn.cc(chan, 64, 0)
+        _advance_to(frames_total)
     finally:
         syn.delete()
 
@@ -228,92 +254,160 @@ def render_to_wav(notes: list[SynthNote], sample_rate: int = 22050,
                                 release_sec=max(tail_sec, 0.4), gain=gain)
 
 
-def events_from_midi_file(path: str) -> list[SynthEvent]:
-    """标准 MIDI 文件(SMF)→ SynthEvent 列表 — 自含解析(零网络/API 依赖;
-    partitura 加载器会尝试 URL 下载, 不用于本地路径, 51398021 实证)。
+MAX_MIDI_EVENTS = 100000   # 解析事件上限(防损坏文件无界分配)
 
-    支持 format 0/1、运行状态、tempo 元事件换算秒; noteon/noteoff/cc/
-    program 全部映射为显式事件, 时长由事件对自然形成。
+
+def events_from_midi_file(path: str) -> list[SynthEvent]:
+    """标准 MIDI 文件(SMF)→ SynthEvent 列表 — 自含解析, 零网络依赖。
+
+    P0-B 修正(评审实证):
+    - _u32 正确读取 p..p+3 四字节(旧版重复 d[p] → >255B chunk 长度错)
+    - 全局 Tempo Map: 先收集全部 tempo 变更, 按 Tick 增量累计秒数
+      (旧版用当前 tempo 重解释此前全部 tick — 变速后时间错)
+    - 同刻优先级: program(0) < cc/noteoff(1) < noteon(2) — Program
+      Change 先于同刻 Note On 生效; 同音高 Off 先于 On, 顺序确定
+    - Format 0/1 支持; SMPTE 时间基准明确拒绝
+    - chunk 长度/文件边界/VLQ/事件数全部设防, 损坏文件快速失败
     """
 
     def _u16(d, p):
         return (d[p] << 8) | d[p + 1]
 
     def _u32(d, p):
-        return (d[p] << 24) | (d[p] << 16) | (d[p] << 8) | d[p + 3]
+        return (d[p] << 24) | (d[p + 1] << 16) | (d[p + 2] << 8) | d[p + 3]
 
-    def _varlen(d, p):
+    def _varlen(d, p, end):
         v = 0
-        while True:
+        for _ in range(4):              # VLQ 最多 4 字节
+            if p >= end:
+                raise ValueError("VLQ 越界(损坏文件)")
             b = d[p]
             p += 1
             v = (v << 7) | (b & 0x7F)
             if not b & 0x80:
                 return v, p
+        raise ValueError("VLQ 超过 4 字节(损坏文件)")
 
     data = open(path, "rb").read()
-    if data[:4] != b"MThd":
+    if len(data) < 14 or data[:4] != b"MThd":
         raise ValueError("not a Standard MIDI File")
+    fmt = _u16(data, 8)
     ntrks = _u16(data, 10)
-    division = _u16(data, 12) & 0x7FFF
-    if division <= 0:
-        raise ValueError(f"bad MIDI division: {division}")
-    tempo_us = 500000.0        # 缺省 120BPM; tempo 元事件覆盖
-    events: list[SynthEvent] = []
+    division = _u16(data, 12)
+    if division & 0x8000:
+        raise ValueError(f"SMPTE 时间基准不支持: 0x{division:04X}")
+    if division <= 0 or fmt not in (0, 1):
+        raise ValueError(f"不支持的 MIDI: format={fmt}, division={division}")
+
+    # 第一遍: 按 Track 收集原始事件(abs_ticks, priority, seq, event 不带时间)
+    raw: list[tuple[int, int, int, tuple]] = []
+    tempos: list[tuple[int, int]] = []   # (abs_ticks, us_per_beat)
+    n_seen = 0
     pos = 14
-    for _trk in range(ntrks):
+    for trk_i in range(ntrks):
         if pos + 8 > len(data) or data[pos:pos + 4] != b"MTrk":
-            break
-        end = pos + 8 + _u32(data, pos + 4)
+            raise ValueError(f"track {trk_i}: MTrk chunk 缺失或越界")
+        tlen = _u32(data, pos + 4)
+        end = pos + 8 + tlen
+        if end > len(data):
+            raise ValueError(f"track {trk_i}: chunk 长度 {tlen} 越出文件边界")
         p = pos + 8
         ticks = 0
         running = None
         while p < end:
-            delta, p = _varlen(data, p)
+            delta, p = _varlen(data, p, end)
             ticks += delta
+            if p >= end:
+                raise ValueError(f"track {trk_i}: 事件越出 chunk 边界")
             if data[p] & 0x80:
                 status = data[p]
                 p += 1
                 running = status
             else:
-                status = running or 0
+                if running is None:
+                    raise ValueError(f"track {trk_i}: 运行状态缺失")
+                status = running
             etype = status & 0xF0
-            sec = ticks * tempo_us / 1e6 / division
             chan = status & 0x0F
             if etype == 0x90:
+                if p + 2 > end:
+                    raise ValueError("noteon 数据越界")
                 key, vel = data[p], data[p + 1]
                 p += 2
-                if vel > 0:
-                    events.append(SynthEvent(sec, "noteon", chan, key, vel))
-                else:
-                    events.append(SynthEvent(sec, "noteoff", chan, key))
+                kind = "noteon" if vel > 0 else "noteoff"
+                prio = 2 if vel > 0 else 1
+                raw.append((ticks, prio, n_seen, (kind, chan, key, vel)))
             elif etype == 0x80:
-                events.append(SynthEvent(sec, "noteoff", chan, data[p]))
+                if p + 2 > end:
+                    raise ValueError("noteoff 数据越界")
+                raw.append((ticks, 1, n_seen, ("noteoff", chan, data[p], 0)))
                 p += 2
             elif etype == 0xB0:
-                events.append(SynthEvent(sec, "cc", chan, data[p], data[p + 1]))
+                if p + 2 > end:
+                    raise ValueError("cc 数据越界")
+                raw.append((ticks, 1, n_seen, ("cc", chan, data[p], data[p + 1])))
                 p += 2
             elif etype == 0xC0:
-                events.append(SynthEvent(sec, "program", chan, value=data[p]))
+                if p + 1 > end:
+                    raise ValueError("program 数据越界")
+                raw.append((ticks, 0, n_seen, ("program", chan, 0, data[p])))
                 p += 1
             elif etype in (0xA0, 0xE0):
                 p += 2                     # polytouch/pitchbend: 跳过(v1)
             elif status == 0xFF:
+                if p + 1 > end:
+                    raise ValueError("meta 越界")
                 mtype = data[p]
-                mlen, p = _varlen(data, p + 1)
+                mlen, p2 = _varlen(data, p + 1, end)
                 if mtype == 0x51 and mlen == 3:
-                    tempo_us = (data[p] << 16) | (data[p + 1] << 8) | data[p + 2]
-                if mtype == 0x2F:
+                    if p2 + 3 > end:
+                        raise ValueError("tempo 元事件越界")
+                    us = (data[p2] << 16) | (data[p2 + 1] << 8) | data[p2 + 2]
+                    tempos.append((ticks, us))
+                elif mtype == 0x2F:
+                    p = p2 + mlen
                     break                  # track end
-                p += mlen
+                p = p2 + mlen
+                running = None             # meta 事件清除运行状态(SMF 规范)
             elif status in (0xF0, 0xF7):
-                mlen, p = _varlen(data, p)
-                p += mlen
+                mlen, p2 = _varlen(data, p, end)
+                p = p2 + mlen
             else:
-                break                      # 未知状态: 弃本轨剩余(如实截断)
+                raise ValueError(f"track {trk_i}: 未知状态 0x{status:02X}")
+            n_seen += 1
+            if n_seen > MAX_MIDI_EVENTS:
+                raise ValueError(f"事件数超上限 {MAX_MIDI_EVENTS}(损坏文件)")
         pos = end
-    if not events:
-        raise ValueError("no note events parsed from MIDI")
+
+    # 全局 Tempo Map: 按 Tick 排序去重(同 tick 取后者), 缺省 120BPM 起始
+    tempos.sort()
+    tempo_map: list[tuple[int, float]] = []   # (tick, us_per_beat)
+    for t, us in tempos:
+        if tempo_map and tempo_map[-1][0] == t:
+            tempo_map[-1] = (t, float(us))
+        else:
+            tempo_map.append((t, float(us)))
+    if not tempo_map or tempo_map[0][0] > 0:
+        tempo_map.insert(0, (0, 500000.0))
+
+    def tick_to_sec(tick: int) -> float:
+        sec = 0.0
+        for i, (t0, us0) in enumerate(tempo_map):
+            t1 = tempo_map[i + 1][0] if i + 1 < len(tempo_map) else tick
+            seg_end = min(tick, t1)
+            if seg_end > t0:
+                sec += (seg_end - t0) * us0 / 1e6 / division
+            if tick <= t1:
+                break
+        return sec
+
+    # 合并 + 确定性排序(同刻按优先级 → 输入序), 再换算秒
+    raw.sort(key=lambda r: (r[0], r[1], r[2]))
+    events: list[SynthEvent] = []
+    for ticks, _prio, _i, (kind, chan, key, value) in raw:
+        events.append(SynthEvent(tick_to_sec(ticks), kind, chan, key, value))
+    if not any(e.kind in ("noteon", "noteoff") for e in events):
+        raise ValueError("MIDI 中无音符事件")
     return events
 
 

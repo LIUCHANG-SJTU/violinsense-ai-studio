@@ -259,3 +259,156 @@ def test_musicir_adapter_duck_typing():
     assert by_kind[1].channel == 1 and by_kind[1].value == 70
     with pytest.raises(ValueError):
         events_from_musicir(SimpleNamespace(notes=[]))
+
+
+# ---------------------------------------------------------------------------
+# P0-A 帧单位时钟(旧 2× 压缩时钟必败的回归) + 输入校验
+# ---------------------------------------------------------------------------
+
+@pytest.mark.skipif(not RENDER_READY, reason="需要 libfluidsynth + GeneralUser-GS.sf2")
+def test_frame_clock_sequential_notes_exact_gap():
+    """两连音同音高(0.5-0.7 与 1.2-1.4): 间隙(1.0-1.15)必须静音,
+    第二音起点(1.25-1.35)必须有声 — 旧交错单位时钟会把内容 2× 压缩,
+    间隙被污染(评审 P0-A 回归)。"""
+    events = [SynthEvent(0.5, "program", 0, value=0),
+              SynthEvent(0.5, "noteon", 0, 60, 90),
+              SynthEvent(0.7, "noteoff", 0, 60),
+              SynthEvent(1.2, "noteon", 0, 60, 90),
+              SynthEvent(1.4, "noteoff", 0, 60)]
+    wav = render_events_to_wav(events, sf2_path=SF2, release_sec=0.5)
+    gap = _window_rms(wav, 1.00, 1.14)
+    second = _window_rms(wav, 1.25, 1.38)
+    first = _window_rms(wav, 0.52, 0.68)
+    assert gap < first * 0.05, f"间隙泄漏 gap={gap} vs first={first}(时钟 2× 压缩?)"
+    assert second >= first * 0.3, f"第二音缺失 second={second} vs first={first}"
+    import io as _io
+    import wave as _wave
+
+    with _wave.open(_io.BytesIO(wav)) as w:
+        dur = w.getnframes() / w.getframerate()
+    # 末事件 1.4s + release 0.5s — 帧单位下时长精确
+    assert 1.38 <= dur <= 1.98, f"时长={dur}"
+
+
+def test_render_input_validation():
+    notes = [SynthNote(0, 0, 60, 0.0, 0.5)] if RENDER_READY else []
+    with pytest.raises(ValueError):
+        render_events_to_wav([], sf2_path=SF2)
+    if not RENDER_READY:
+        return
+    with pytest.raises(ValueError):
+        render_events_to_wav([SynthEvent(0.0, "noteon", 0, 60, 80)],
+                             sample_rate=4000, sf2_path=SF2)
+    with pytest.raises(ValueError):
+        render_events_to_wav([SynthEvent(0.0, "noteon", 0, 60, 80)],
+                             gain=1.5, sf2_path=SF2)
+    with pytest.raises(ValueError):
+        render_events_to_wav([SynthEvent(0.0, "noteon", 0, 60, 80)],
+                             release_sec=9.0, sf2_path=SF2)
+
+
+# ---------------------------------------------------------------------------
+# P0-B SMF 解析 fixture(纯解析, 无需库)
+# ---------------------------------------------------------------------------
+
+def _vlq(n: int) -> bytes:
+    out = [n & 0x7F]
+    n >>= 7
+    while n:
+        out.insert(0, 0x80 | (n & 0x7F))
+        n >>= 7
+    return bytes(out)
+
+
+def _track(body: bytes) -> bytes:
+    return b"MTrk" + len(body).to_bytes(4, "big") + body
+
+
+def _smf(fmt: int, division: int, tracks: list[bytes]) -> bytes:
+    return (b"MThd" + (6).to_bytes(4, "big") + fmt.to_bytes(2, "big")
+            + len(tracks).to_bytes(2, "big") + division.to_bytes(2, "big")
+            + b"".join(tracks))
+
+
+def _noteon_ev(delta: int, chan: int, key: int, vel: int) -> bytes:
+    return _vlq(delta) + bytes([0x90 | chan, key, vel])
+
+
+def _noteoff_ev(delta: int, chan: int, key: int) -> bytes:
+    return _vlq(delta) + bytes([0x80 | chan, key, 0])
+
+
+def _tempo_ev(delta: int, us: int) -> bytes:
+    return _vlq(delta) + bytes([0xFF, 0x51, 0x03,
+                                (us >> 16) & 0xFF, (us >> 8) & 0xFF, us & 0xFF])
+
+
+def test_smf_track_longer_than_255_bytes():
+    """Track chunk >255B: 旧 _u32 重复读 d[p] → 长度错(评审 P0-B 回归)。"""
+    body = b""
+    for i in range(200):                     # 200 对 × ~4-5B ≈ 900B
+        body += _noteon_ev(0 if i else 0, 0, 60 + (i % 5), 80)
+        body += _noteoff_ev(10, 0, 60 + (i % 5))
+    assert len(body) > 255
+    events = events_from_midi_file_bytes(_smf(0, 480, [_track(body)]))
+    noteons = [e for e in events if e.kind == "noteon"]
+    assert len(noteons) == 200
+
+
+def test_smf_multi_tempo_map_exact():
+    """PPQN=480: 前 480 tick @120BPM(0.5s), 后 480 @60BPM(1.0s) —
+    第二整拍(tick 960)必须落在 1.5s(评审 tempo map 回归)。"""
+    body = (_tempo_ev(0, 500000)
+            + _noteon_ev(0, 0, 60, 80)
+            + _tempo_ev(480, 1000000)        # tick 480 → 60BPM
+            + _noteoff_ev(0, 0, 60)
+            + _noteon_ev(480, 0, 62, 80)     # tick 960
+            + _noteoff_ev(480, 0, 62))
+    events = events_from_midi_file_bytes(_smf(0, 480, [_track(body)]))
+    noteons = sorted((e for e in events if e.kind == "noteon"),
+                     key=lambda e: e.time_sec)
+    assert noteons[0].time_sec == pytest.approx(0.0)
+    assert noteons[1].time_sec == pytest.approx(1.5), \
+        f"tempo map 错误: {noteons[1].time_sec}(应 1.5)"
+
+
+def test_smf_format1_multitrack_and_running_status():
+    """Format 1 双轨同刻事件 + 运行状态 + vel=0 noteoff。"""
+    # 运行状态: noteon(0x90) 后省略状态字节的 note-on vel=0 → 等效 noteoff
+    trk0 = _tempo_ev(0, 500000) + _noteon_ev(0, 0, 60, 90) \
+        + _vlq(120) + bytes([60, 0])         # 运行状态 vel=0 → noteoff
+    trk1 = _noteon_ev(0, 1, 67, 80) + _noteoff_ev(120, 1, 67)
+    events = events_from_midi_file_bytes(_smf(1, 480, [_track(trk0), _track(trk1)]))
+    noteons = [e for e in events if e.kind == "noteon"]
+    assert len(noteons) == 2
+    assert {e.channel for e in noteons} == {0, 1}
+    offs = [e for e in events if e.kind == "noteoff"]
+    assert len(offs) == 2                    # 运行状态 vel=0 计为 noteoff
+
+
+def test_smf_rejects_smpte_and_corrupt():
+    smpte = _smf(0, 0xE250, [_track(_noteon_ev(0, 0, 60, 80))])
+    with pytest.raises(ValueError, match="SMPTE"):
+        events_from_midi_file_bytes(smpte)
+    with pytest.raises(ValueError):
+        events_from_midi_file_bytes(b"NOTMIDI" + b"\x00" * 20)
+    # VLQ 越界: 声称长 chunk 但内容截断
+    body = _vlq(0) + bytes([0x90, 60, 80])
+    fake = b"MThd" + (6).to_bytes(4, "big") + (0).to_bytes(2, "big") \
+        + (1).to_bytes(2, "big") + (480).to_bytes(2, "big") \
+        + b"MTrk" + (9999).to_bytes(4, "big") + body
+    with pytest.raises(ValueError):
+        events_from_midi_file_bytes(fake)
+
+
+def events_from_midi_file_bytes(data: bytes):
+    """字节级 fixture 入口: 写入临时文件后复用文件解析器(测试本地 helper)。"""
+    import tempfile
+
+    with tempfile.NamedTemporaryFile(suffix=".mid", delete=False) as fh:
+        fh.write(data)
+        tmp = fh.name
+    try:
+        return events_from_midi_file(tmp)
+    finally:
+        os.unlink(tmp)

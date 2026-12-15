@@ -116,6 +116,7 @@ for bar, root in enumerate((48, 53, 55, 48)):
     piece.append((float(bar * 4), root + 7, 4.0, 2, GM_PROGRAMS["guitar"]))
 notes = notes_from_piece(piece, bpm=96.0)
 wav = render_to_wav(notes, sf2_path=sf2)
+open("/tmp/violinsense_ensemble_demo.wav", "wb").write(wav)
 with wave.open("/tmp/violinsense_ensemble_demo.wav") as w:
     frames, rate = w.getnframes(), w.getframerate()
     data = w.readframes(frames)
