@@ -178,5 +178,158 @@ def test_repeat_and_jump_do_not_pollute_tempo():
     for i in list(range(8)) + list(range(4, 8)) + list(range(10, 16)):
         f.step(t, targets[i].midi)
         t += 0.625
-    # 回退(jump<0)与结构性跳跃(d_beats>1.5)均被排除出速度样本
+    # 回退(jump<0)与结构性跳跃(隐含比出带)均被排除出速度样本
     assert abs(f.tempo_ratio - 1.0) < 0.05, f"tempo polluted: {f.tempo_ratio}"
+
+
+# ---------------------------------------------------------------------------
+# V2.2 / Task 2 边界回归(评审七点)
+# ---------------------------------------------------------------------------
+
+def test_pause_freezes_position_estimate():
+    """评审 Task 2-1: paused 状态连续估计必须冻结在锚点(伴奏不得超前)。
+    注: 全曲奏完后的静默 = finished(终态语义), 停顿须在曲中触发。"""
+    targets = _scale(8)
+    f = BeamSearchFollower(targets)
+    t = 0.1
+    for tgt in targets[:5]:            # 奏到 idx 4(锚点拍位 4.0), 曲中停顿
+        f.step(t, tgt.midi)
+        t += 0.625
+    ests = []
+    for k in range(1, 5):              # 2.2s 停顿内的显式静默观测
+        s = f.step(t + k * 0.55, None)
+        ests.append(s.estimated_beats)
+        assert s.state == "paused"
+    assert all(abs(e - 4.0) < 0.01 for e in ests), f"pause drift: {ests}"
+
+
+def test_safety_pause_freezes_and_finished_clamps():
+    """连续 4 次失配 → safety_pause 估计冻结; finished 估计钳制在谱尾。"""
+    targets = _scale(8)
+    f = BeamSearchFollower(targets)
+    t = 0.1
+    for tgt in targets[:4]:
+        f.step(t, tgt.midi)
+        t += 0.625
+    s = None
+    for _ in range(5):                 # 音高 100 不在乐面(60..81)→ 连续失配
+        s = f.step(t, 100)
+        t += 0.625
+    assert s is not None and s.state == "safety_pause"
+    assert abs(s.estimated_beats - 3.0) < 0.01, f"safety drift: {s.estimated_beats}"
+
+    sc4 = _scale(4)
+    f2 = BeamSearchFollower(sc4)
+    t = 0.1
+    for tgt in sc4:
+        f2.step(t, tgt.midi)
+        t += 0.625
+    fin = f2.step(t + 1.0, None)
+    assert fin.state == "finished"
+    assert abs(fin.estimated_beats - 4.0) < 0.01   # 末音 onset 3 + 时值 1
+
+
+def test_input_validation_rejects_bad_observations():
+    """评审 Task 2-3: 非有限时间/时间倒退/越界音高 → ValueError。"""
+    f = BeamSearchFollower(_scale(4))
+    with pytest.raises(ValueError):
+        f.step(float("nan"), 60)
+    with pytest.raises(ValueError):
+        f.step(float("inf"), 60)
+    f2 = BeamSearchFollower(_scale(4))
+    f2.step(1.0, 60)
+    with pytest.raises(ValueError):
+        f2.step(0.5, 63)               # 时间倒退
+    with pytest.raises(ValueError):
+        f2.step(1.5, -1)
+    with pytest.raises(ValueError):
+        f2.step(1.5, 128)
+
+
+def test_before_first_match_position_is_score_start():
+    """评审 Task 2-7: 未匹配任何音符时位置输出与乐谱起点一致。"""
+    f = BeamSearchFollower(_scale(8))
+    s = f.step(0.5, None)
+    assert s.score_index == 0
+    assert s.estimated_beats == 0.0
+    s2 = f.step(1.0, 100)              # 未匹配音(合法域内, 不在乐面)
+    assert s2.score_index == 0
+    assert s2.estimated_beats == 0.0
+
+
+def test_tempo_band_samples_long_notes_and_adapts():
+    """评审 Task 2-5: 二分音符谱(onset 间距 2 beats)在节奏连续时照常采样 —
+    渐快中速度须上移(旧 1.5 beat 硬窗会完全冻结长音采样, 此为回归对照)。"""
+    targets = [ScoreTarget(f"t{i}", 60 + 3 * i, float(2 * i), 2.0)
+               for i in range(8)]      # 乐谱 onset 间距 = 2 beats
+    f = BeamSearchFollower(targets)
+    t = 0.1
+    for i, tgt in enumerate(targets):
+        dt = 2.0 * 0.625 if i < 4 else 2.0 * 0.47   # 演奏同间距; 后半渐快
+        f.step(t, tgt.midi)
+        t += dt
+    assert f.tempo_ratio > 1.15, f"long-note sampling frozen: {f.tempo_ratio}"
+
+
+def test_dedup_keeps_same_position_different_tempo():
+    """评审 Task 2-4: 同位置不同速度路径不得被无条件合并。"""
+    from dataclasses import replace
+
+    from engines.score_following.align_v2 import Hypothesis
+
+    f = BeamSearchFollower(_scale(6))
+    h1 = Hypothesis(score_index=2, last_matched_idx=1, tempo_ratio=1.0,
+                    last_match_time=0.5, cum_cost=1.0,
+                    consecutive_wrong=0, matched_beats=1.0)
+    h2 = replace(h1, tempo_ratio=1.4, cum_cost=1.2)
+    f.beam = [h1, h2]
+    f.step(1.1, 66)                    # 匹配 idx2 → 同键不同速度后继都须存活
+    buckets = {round(h.tempo_ratio, 2) for h in f.beam
+               if h.score_index == 3 and h.last_matched_idx == 2}
+    assert len(buckets) >= 2, f"tempo paths merged: {buckets}"
+
+
+def test_beam_diagnostics_present():
+    """评审 Task 2-8: 束间距与位置分布诊断字段存在且类型正确。"""
+    f = BeamSearchFollower(_scale(8))
+    s = f.step(0.5, 60)
+    assert isinstance(s.beam_gap, float) and s.beam_gap >= 0.0
+    assert isinstance(s.pos_spread, int) and s.pos_spread >= 0
+
+
+# ---------------------------------------------------------------------------
+# V2.2 自适应重定位行为锁定
+# ---------------------------------------------------------------------------
+
+def test_v22_long_jump_resyncs_without_param_tuning():
+    """V2.2 核心: 默认参数下 6 音跳跃须重同步(V2.1 同参数下做不到 3.6 MAE)。"""
+    from engines.score_following.align_v22 import AdaptiveRelocFollower
+
+    targets = _scale(16)
+    f = AdaptiveRelocFollower(targets)
+    t = 0.05
+    steps = []
+    for i in list(range(4)) + list(range(10, 16)):
+        steps.append(f.step(t, targets[i].midi))
+        t += 0.625
+    # 重定位须落地: 末事件锚定真实位置(15), 且证据债已清(无未确认跳跃)
+    assert steps[-1].score_index == 15, f"final idx={steps[-1].score_index}"
+    assert f.beam[0].relo_debt == 0.0
+    assert f.relo_spawns > 0
+
+
+def test_v22_single_wrong_note_does_not_jump():
+    """评审 V2.2 约束: 单个错音不得触发高置信度大幅跳跃。"""
+    from engines.score_following.align_v22 import AdaptiveRelocFollower
+
+    targets = _scale(12)
+    f = AdaptiveRelocFollower(targets)
+    t = 0.05
+    steps = []
+    for i in range(6):
+        pitch = targets[i].midi + (2 if i == 3 else 0)   # 仅第 4 音错
+        steps.append(f.step(t, pitch))
+        t += 0.625
+    # 末位置必须仍在错音后的正确锚点(idx 5), 无远距跳跃
+    assert steps[-1].score_index == 5, f"jumped on single wrong: {steps[-1].score_index}"
+    assert abs(steps[-1].estimated_beats - 5.0) < 0.1

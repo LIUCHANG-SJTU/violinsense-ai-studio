@@ -41,6 +41,7 @@ class Hypothesis:
     cum_cost: float           # 累计代价(越低越优)
     consecutive_wrong: int
     matched_beats: float      # 最后可靠匹配的乐谱拍位
+    relo_debt: float = 0.0    # 重定位未确认证据债(V2.2 专用; V2.1 恒 0, 语义不变)
 
     def clone(self) -> "Hypothesis":
         return replace(self)
@@ -53,12 +54,14 @@ class BeamStep:
     obs_midi: int | None
     score_index: int          # 连续估计位置(取束最优假设的锚点)
     score_beats: float        # 最后可靠匹配拍位
-    estimated_beats: float    # 连续估计拍位(锚点 + 速度×流逝时间)
+    estimated_beats: float    # 连续估计拍位(锚点 + 速度×流逝时间; 非跟踪态冻结)
     tempo_ratio: float
     state: str
     confidence: float         # 束内相对度量(未校准)
     uncertainty: float
     beam_width: int           # 峰值候选数(诊断)
+    beam_gap: float = 0.0     # 束内第1/2名代价差(未校准诊断, 截断至 2.0)
+    pos_spread: int = 0       # 束内位置候选分布跨度(score_index 差, 诊断)
 
 
 @dataclass
@@ -77,7 +80,7 @@ class AlignV2Params:
     safety_pause_wrong_limit: int = 4
     resync_after_wrong: int = 6       # 连续错音达到该值 → 扩窗重同步
     max_tempo_dt_sec: float = 2.0     # 速度样本的最大观测间隔(超限=暂停类, 不入 EMA)
-    max_tempo_sample_beats: float = 1.5   # 速度样本的最大 beat 距离(结构跳跃不入 EMA)
+    tempo_band_margin: float = 0.9    # 可信速度比带收缩系数(隐含比出带=结构跳跃, 不入 EMA)
 
 
 class BeamSearchFollower:
@@ -108,6 +111,7 @@ class BeamSearchFollower:
         self.beam: list[Hypothesis] = [init]
         self.peak_beam: int = 1
         self.step_count: int = 0
+        self._last_obs_time: float | None = None   # 边界校验用(时间倒退检测)
 
     # -- 内部: 单观测下的假设展开 ----------------------------------------
 
@@ -165,28 +169,41 @@ class BeamSearchFollower:
             succ.matched_beats = t.onset_beats
             succ.consecutive_wrong = 0
 
-            # 速度更新(V2.1 修复): 用旧锚点(上次可靠匹配)→本次匹配目标的
-            # beat 差/实时差计算; 排除条件 — 回退(重奏)不入 EMA、长暂停间隔
-            # 不入 EMA、结构性跳跃(d_beats 过大 = 跳奏/漏拍)不入 EMA、首次
-            # 匹配(无前锚)不产生伪速度。评审要求: repeat/jump 不污染速度。
-            # Tempo update (V2.1): from old anchor → matched target via
-            # beat/time deltas; excluded for backward (repeat), long gaps
-            # (pause), structural jumps (d_beats too large) and first match.
+            # 速度更新(V2.2): 隐含速度比判据 — 期望间隔(d_beats×名义拍长/
+            # 假设速度)与实际观测间隔之比落在可信演奏比带内才入 EMA。
+            # 这统一替代固定 [0.25,1.5] beat 硬窗(Task 2-5): 长音(d_beats=2)
+            # 在节奏连续时照常采样; 结构性跳跃(谱面间距大而实时很短 → 隐含比
+            # 超带)不入 EMA(Task 2-6); 回退(jump<0)/长暂停(dt_obs 上限)/
+            # 首次匹配(无前锚)同前排除。
+            # Tempo update (V2.2): implied-ratio band test replaces the fixed
+            # beat window — long notes sample normally when rhythmically
+            # coherent; structural jumps imply out-of-band ratios and are
+            # excluded; backward/pause/first-match exclusions unchanged.
             if hyp.last_match_time is not None and 0 <= jump <= self.p.lookahead:
                 dt_obs = obs_time - hyp.last_match_time
                 prev_beats = (self.targets[hyp.last_matched_idx].onset_beats
                               if hyp.last_matched_idx >= 0 else 0.0)
                 d_beats = t.onset_beats - prev_beats
-                if (dt_obs >= 0.02 and dt_obs <= self.p.max_tempo_dt_sec
-                        and 0.25 <= d_beats <= self.p.max_tempo_sample_beats):
-                    expected_dt = d_beats * (60.0 / self.nominal_bpm)
-                    inst_ratio = max(self.p.min_tempo_ratio,
-                                     min(self.p.max_tempo_ratio,
-                                         expected_dt / dt_obs))
-                    succ.tempo_ratio = round(
-                        (1 - self.p.tempo_ema_alpha) * hyp.tempo_ratio
-                        + self.p.tempo_ema_alpha * inst_ratio, 4)
+                if (d_beats > 0 and dt_obs >= 0.02
+                        and dt_obs <= self.p.max_tempo_dt_sec):
+                    # EMA 采样值必须不含当前估计(实证 51396011: 分母带
+                    # tempo_ratio 时不动点=√真值, 96/150 收敛到 1.25);
+                    # 当前估计的相干性由绝对比带+跳转门承担。
+                    implied = (d_beats * (60.0 / self.nominal_bpm)) / dt_obs
+                    band_lo = self.p.min_tempo_ratio * self.p.tempo_band_margin
+                    band_hi = self.p.max_tempo_ratio * self.p.tempo_band_margin
+                    if band_lo <= implied <= band_hi:
+                        succ.tempo_ratio = round(
+                            (1 - self.p.tempo_ema_alpha) * hyp.tempo_ratio
+                            + self.p.tempo_ema_alpha
+                            * min(band_hi, max(band_lo, implied)), 4)
             succ.last_match_time = obs_time   # P0-1 关键修复: 更新时间锚点
+            # 重定位证据抵扣(V2.2): 该假设每次音高匹配确认退还 1.0 证据债;
+            # V2.1 中恒为 0 — 无行为变化。
+            if succ.relo_debt > 0:
+                refund = min(1.0, succ.relo_debt)
+                succ.relo_debt -= refund
+                succ.cum_cost -= refund
 
             out.append((succ, 0.0))
 
@@ -200,7 +217,16 @@ class BeamSearchFollower:
             fin = hyp.clone()
             fin.cum_cost += self.p.wrong_note_cost  # 尾部多余观测按错音计
             out.append((fin, self.p.wrong_note_cost))
+
+        # 重定位候选钩子(V2.2): V2.1 默认空实现 — 局部搜索语义完全不变。
+        out.extend(self._relocalization_candidates(hyp, obs_time, obs_midi))
         return out
+
+    def _relocalization_candidates(
+        self, hyp: Hypothesis, obs_time: float, obs_midi: int | None
+    ) -> list[tuple[Hypothesis, float]]:
+        """重定位候选生成钩子(V2.1 默认无; V2.2 覆盖为音高倒排索引扩展)。"""
+        return []
 
     def _finished(self, hyp: Hypothesis) -> bool:
         return hyp.score_index >= len(self.targets)
@@ -214,6 +240,17 @@ class BeamSearchFollower:
 
     def step(self, obs_time_sec: float, obs_midi: int | None) -> BeamStep:
         """消费一个因果观测, 返回对齐输出。只依赖当前与历史输入。"""
+        # 输入边界校验(Task 2-3): 时间必须有限且不倒退, MIDI 音高 0..127。
+        # 静默接受非法输入会污染下游伴奏调度 — 直接抛 ValueError。
+        if not math.isfinite(obs_time_sec):
+            raise ValueError(f"non-finite obs_time_sec: {obs_time_sec}")
+        if (self._last_obs_time is not None
+                and obs_time_sec < self._last_obs_time - 1e-9):
+            raise ValueError(
+                f"obs_time went backwards: {obs_time_sec} < {self._last_obs_time}")
+        if obs_midi is not None and not 0 <= obs_midi <= 127:
+            raise ValueError(f"midi pitch out of [0,127]: {obs_midi}")
+        self._last_obs_time = obs_time_sec
         self.step_count += 1
 
         # 展开: 时间残差在各后继内部直接计入 cum_cost(P0-3 修复 —
@@ -225,10 +262,15 @@ class BeamSearchFollower:
             for succ, _obs_cost in self._expand(hyp, obs_time_sec, obs_midi):
                 successors.append(succ)
 
-        # 去重(同 score_index+last_matched 保留低代价) + 束裁剪
+        # 去重(Task 2-4) + 束裁剪: 键含速度桶 — 同位置但速度路径不同的
+        # 假设不再被无条件合并; 总量仍由 beam_width 约束。
+        # Dedup key includes a tempo bucket: same-position hypotheses with
+        # different tempo paths survive as distinct candidates (beam width
+        # still bounds the total).
         uniq: dict[tuple, Hypothesis] = {}
         for succ in successors:
-            key = (succ.score_index, succ.last_matched_idx, succ.consecutive_wrong)
+            key = (succ.score_index, succ.last_matched_idx,
+                   succ.consecutive_wrong, round(succ.tempo_ratio, 2))
             if key not in uniq or succ.cum_cost < uniq[key].cum_cost:
                 uniq[key] = succ
         pruned = sorted(uniq.values(), key=lambda h: (h.cum_cost, h.score_index))
@@ -256,18 +298,38 @@ class BeamSearchFollower:
             confidence = max(0.5, min(0.95, 0.6 + 0.1 * gap))
             uncertainty = round(1.0 - confidence, 3)
 
-        # 连续估计位置(修复缺陷 5 与 P0-4): 锚点为最后可靠匹配的乐谱位置;
-        # 无可靠匹配(初始静默)时保持乐谱起点 0 — 禁止 targets[-1] 跳末尾
-        # (Python 负索引陷阱, 外部评审实证)。
-        # Continuous estimate: anchored at the last RELIABLE match; before the
-        # first match the estimate stays at the score start (no targets[-1]
-        # negative-index jump to the end — externally reproduced bug).
+        # 连续估计位置(P0-4 与 Task 2-1/2): 锚点为最后可靠匹配的乐谱位置;
+        # 无可靠匹配(初始静默)时保持乐谱起点 0。paused / safety_pause /
+        # finished 状态禁止推进 — 伴奏调度器拿到的位置必须冻结在锚点
+        # (学生停下时 AI 不得继续演奏)。last_match_time 用显式 None 判断
+        # (0.0 是合法时刻, or 链会把它当假值吞掉)。
+        # Continuous estimate: frozen at the anchor whenever the state is not
+        # tracking (pause must NOT let the accompanist run ahead); explicit
+        # None check for last_match_time (0.0 is a legal timestamp).
         if best.last_matched_idx >= 0:
             anchor_beats = self.targets[best.last_matched_idx].onset_beats
-            elapsed = obs_time_sec - (best.last_match_time or obs_time_sec)
-            est_beats = anchor_beats + best.tempo_ratio * self.nominal_bps * max(0.0, elapsed)
+            if best.last_match_time is None:
+                elapsed = 0.0
+            else:
+                elapsed = max(0.0, obs_time_sec - best.last_match_time)
+            if state == "tracking":
+                est_beats = anchor_beats + best.tempo_ratio * self.nominal_bps * elapsed
+            else:
+                est_beats = anchor_beats
         else:
             est_beats = 0.0
+        if state == "finished":
+            est_beats = (self.targets[-1].onset_beats
+                         + self.targets[-1].duration_beats)
+
+        # 束诊断(Task 2-8): confidence 保持未校准标注; 另附第1/2名代价差
+        # 与位置候选分布跨度, 供合奏层做保守等待决策。
+        if len(self.beam) > 1:
+            beam_gap = min(2.0, self.beam[1].cum_cost - best.cum_cost)
+            pos_spread = (max(h.score_index for h in self.beam)
+                          - min(h.score_index for h in self.beam))
+        else:
+            beam_gap, pos_spread = 2.0, 0
 
         return BeamStep(
             obs_time_sec=round(obs_time_sec, 4),
@@ -280,4 +342,6 @@ class BeamSearchFollower:
             confidence=round(confidence, 3),
             uncertainty=uncertainty,
             beam_width=len(self.beam),
+            beam_gap=round(beam_gap, 3),
+            pos_spread=pos_spread,
         )

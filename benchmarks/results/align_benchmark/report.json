@@ -16,10 +16,10 @@
    "follower": "V2_beam",
    "scenario": "normal",
    "seed": 1,
-   "beat_mae": 0.0,
+   "beat_mae": 0.062,
    "tempo_mae": 0.003,
    "false_jumps": 0,
-   "p50_latency_ms": 0.055,
+   "p50_latency_ms": 0.081,
    "n_events": 16
   },
   {
@@ -46,10 +46,10 @@
    "follower": "V2_beam",
    "scenario": "accel",
    "seed": 1,
-   "beat_mae": 0.0,
+   "beat_mae": 0.062,
    "tempo_mae": 0.065,
    "false_jumps": 0,
-   "p50_latency_ms": 0.053,
+   "p50_latency_ms": 0.081,
    "n_events": 16
   },
   {
@@ -59,7 +59,7 @@
    "beat_mae": 0.0,
    "tempo_mae": null,
    "false_jumps": 0,
-   "p50_latency_ms": 0.015,
+   "p50_latency_ms": 0.014,
    "n_events": 16
   },
   {
@@ -76,10 +76,10 @@
    "follower": "V2_beam",
    "scenario": "ritard",
    "seed": 1,
-   "beat_mae": 0.0,
+   "beat_mae": 0.062,
    "tempo_mae": 0.074,
    "false_jumps": 0,
-   "p50_latency_ms": 0.052,
+   "p50_latency_ms": 0.078,
    "n_events": 16
   },
   {
@@ -89,7 +89,7 @@
    "beat_mae": 0.0,
    "tempo_mae": null,
    "false_jumps": 0,
-   "p50_latency_ms": 0.015,
+   "p50_latency_ms": 0.013,
    "n_events": 16
   },
   {
@@ -106,10 +106,10 @@
    "follower": "V2_beam",
    "scenario": "abrupt_tempo",
    "seed": 1,
-   "beat_mae": 0.0,
+   "beat_mae": 0.062,
    "tempo_mae": 0.063,
    "false_jumps": 0,
-   "p50_latency_ms": 0.051,
+   "p50_latency_ms": 0.075,
    "n_events": 16
   },
   {
@@ -119,7 +119,7 @@
    "beat_mae": 0.0,
    "tempo_mae": null,
    "false_jumps": 0,
-   "p50_latency_ms": 0.014,
+   "p50_latency_ms": 0.013,
    "n_events": 16
   },
   {
@@ -136,10 +136,10 @@
    "follower": "V2_beam",
    "scenario": "wrong_notes",
    "seed": 1,
-   "beat_mae": 0.0,
-   "tempo_mae": 0.0,
+   "beat_mae": 0.071,
+   "tempo_mae": 0.044,
    "false_jumps": 0,
-   "p50_latency_ms": 0.05,
+   "p50_latency_ms": 0.071,
    "n_events": 16
   },
   {
@@ -166,10 +166,10 @@
    "follower": "V2_beam",
    "scenario": "missing",
    "seed": 1,
-   "beat_mae": 0.0,
+   "beat_mae": 0.071,
    "tempo_mae": 0.0,
    "false_jumps": 0,
-   "p50_latency_ms": 0.047,
+   "p50_latency_ms": 0.061,
    "n_events": 14
   },
   {
@@ -179,7 +179,7 @@
    "beat_mae": 1.0,
    "tempo_mae": null,
    "false_jumps": 0,
-   "p50_latency_ms": 0.013,
+   "p50_latency_ms": 0.015,
    "n_events": 14
   },
   {
@@ -196,10 +196,10 @@
    "follower": "V2_beam",
    "scenario": "long_pause",
    "seed": 1,
-   "beat_mae": 0.0,
+   "beat_mae": 0.062,
    "tempo_mae": 0.003,
    "false_jumps": 0,
-   "p50_latency_ms": 0.049,
+   "p50_latency_ms": 0.073,
    "n_events": 20
   },
   {
@@ -226,10 +226,10 @@
    "follower": "V2_beam",
    "scenario": "repeat",
    "seed": 1,
-   "beat_mae": 0.2,
+   "beat_mae": 0.25,
    "tempo_mae": 0.005,
    "false_jumps": 0,
-   "p50_latency_ms": 0.054,
+   "p50_latency_ms": 0.075,
    "n_events": 20
   },
   {
@@ -256,10 +256,10 @@
    "follower": "V2_beam",
    "scenario": "jump",
    "seed": 1,
-   "beat_mae": 3.6,
+   "beat_mae": 5.1,
    "tempo_mae": 0.0,
    "false_jumps": 0,
-   "p50_latency_ms": 0.026,
+   "p50_latency_ms": 0.036,
    "n_events": 10
   },
   {
@@ -286,10 +286,10 @@
    "follower": "V2_beam",
    "scenario": "normal",
    "seed": 2,
-   "beat_mae": 0.0,
+   "beat_mae": 0.062,
    "tempo_mae": 0.005,
    "false_jumps": 0,
-   "p50_latency_ms": 0.051,
+   "p50_latency_ms": 0.071,
    "n_events": 16
   },
   {
@@ -299,7 +299,7 @@
    "beat_mae": 0.0,
    "tempo_mae": null,
    "false_jumps": 0,
-   "p50_latency_ms": 0.015,
+   "p50_latency_ms": 0.013,
    "n_events": 16
   },
   {
@@ -316,10 +316,10 @@
    "follower": "V2_beam",
    "scenario": "accel",
    "seed": 2,
-   "beat_mae": 0.0,
+   "beat_mae": 0.062,
    "tempo_mae": 0.063,
    "false_jumps": 0,
-   "p50_latency_ms": 0.051,
+   "p50_latency_ms": 0.076,
    "n_events": 16
   },
   {
@@ -329,7 +329,7 @@
    "beat_mae": 0.0,
    "tempo_mae": null,
    "false_jumps": 0,
-   "p50_latency_ms": 0.015,
+   "p50_latency_ms": 0.013,
    "n_events": 16
   },
   {
@@ -346,10 +346,10 @@
    "follower": "V2_beam",
    "scenario": "ritard",
    "seed": 2,
-   "beat_mae": 0.0,
+   "beat_mae": 0.062,
    "tempo_mae": 0.075,
    "false_jumps": 0,
-   "p50_latency_ms": 0.05,
+   "p50_latency_ms": 0.077,
    "n_events": 16
   },
   {
@@ -376,10 +376,10 @@
    "follower": "V2_beam",
    "scenario": "abrupt_tempo",
    "seed": 2,
-   "beat_mae": 0.0,
+   "beat_mae": 0.062,
    "tempo_mae": 0.062,
    "false_jumps": 0,
-   "p50_latency_ms": 0.051,
+   "p50_latency_ms": 0.071,
    "n_events": 16
   },
   {
@@ -389,7 +389,7 @@
    "beat_mae": 0.0,
    "tempo_mae": null,
    "false_jumps": 0,
-   "p50_latency_ms": 0.015,
+   "p50_latency_ms": 0.013,
    "n_events": 16
   },
   {
@@ -406,10 +406,10 @@
    "follower": "V2_beam",
    "scenario": "wrong_notes",
    "seed": 2,
-   "beat_mae": 0.0,
-   "tempo_mae": 0.0,
+   "beat_mae": 0.071,
+   "tempo_mae": 0.122,
    "false_jumps": 0,
-   "p50_latency_ms": 0.05,
+   "p50_latency_ms": 0.076,
    "n_events": 16
   },
   {
@@ -419,7 +419,7 @@
    "beat_mae": 0.0,
    "tempo_mae": null,
    "false_jumps": 0,
-   "p50_latency_ms": 0.015,
+   "p50_latency_ms": 0.014,
    "n_events": 16
   },
   {
@@ -436,10 +436,10 @@
    "follower": "V2_beam",
    "scenario": "missing",
    "seed": 2,
-   "beat_mae": 0.0,
+   "beat_mae": 0.071,
    "tempo_mae": 0.0,
    "false_jumps": 0,
-   "p50_latency_ms": 0.046,
+   "p50_latency_ms": 0.061,
    "n_events": 14
   },
   {
@@ -449,7 +449,7 @@
    "beat_mae": 0.5,
    "tempo_mae": null,
    "false_jumps": 0,
-   "p50_latency_ms": 0.014,
+   "p50_latency_ms": 0.015,
    "n_events": 14
   },
   {
@@ -466,10 +466,10 @@
    "follower": "V2_beam",
    "scenario": "long_pause",
    "seed": 2,
-   "beat_mae": 0.0,
+   "beat_mae": 0.062,
    "tempo_mae": 0.005,
    "false_jumps": 0,
-   "p50_latency_ms": 0.051,
+   "p50_latency_ms": 0.066,
    "n_events": 20
   },
   {
@@ -479,7 +479,7 @@
    "beat_mae": 0.0,
    "tempo_mae": null,
    "false_jumps": 0,
-   "p50_latency_ms": 0.014,
+   "p50_latency_ms": 0.013,
    "n_events": 20
   },
   {
@@ -496,10 +496,10 @@
    "follower": "V2_beam",
    "scenario": "repeat",
    "seed": 2,
-   "beat_mae": 0.2,
+   "beat_mae": 0.25,
    "tempo_mae": 0.006,
    "false_jumps": 0,
-   "p50_latency_ms": 0.054,
+   "p50_latency_ms": 0.074,
    "n_events": 20
   },
   {
@@ -509,7 +509,7 @@
    "beat_mae": 0.0,
    "tempo_mae": null,
    "false_jumps": 0,
-   "p50_latency_ms": 0.014,
+   "p50_latency_ms": 0.013,
    "n_events": 20
   },
   {
@@ -526,10 +526,10 @@
    "follower": "V2_beam",
    "scenario": "jump",
    "seed": 2,
-   "beat_mae": 3.6,
+   "beat_mae": 5.1,
    "tempo_mae": 0.0,
    "false_jumps": 0,
-   "p50_latency_ms": 0.026,
+   "p50_latency_ms": 0.034,
    "n_events": 10
   },
   {
@@ -539,7 +539,7 @@
    "beat_mae": 7.2,
    "tempo_mae": null,
    "false_jumps": 0,
-   "p50_latency_ms": 0.014,
+   "p50_latency_ms": 0.013,
    "n_events": 10
   },
   {
@@ -556,10 +556,10 @@
    "follower": "V2_beam",
    "scenario": "normal",
    "seed": 3,
-   "beat_mae": 0.0,
+   "beat_mae": 0.062,
    "tempo_mae": 0.006,
    "false_jumps": 0,
-   "p50_latency_ms": 0.051,
+   "p50_latency_ms": 0.076,
    "n_events": 16
   },
   {
@@ -569,7 +569,7 @@
    "beat_mae": 0.0,
    "tempo_mae": null,
    "false_jumps": 0,
-   "p50_latency_ms": 0.015,
+   "p50_latency_ms": 0.014,
    "n_events": 16
   },
   {
@@ -586,10 +586,10 @@
    "follower": "V2_beam",
    "scenario": "accel",
    "seed": 3,
-   "beat_mae": 0.0,
+   "beat_mae": 0.062,
    "tempo_mae": 0.064,
    "false_jumps": 0,
-   "p50_latency_ms": 0.051,
+   "p50_latency_ms": 0.079,
    "n_events": 16
   },
   {
@@ -616,10 +616,10 @@
    "follower": "V2_beam",
    "scenario": "ritard",
    "seed": 3,
-   "beat_mae": 0.0,
+   "beat_mae": 0.062,
    "tempo_mae": 0.075,
    "false_jumps": 0,
-   "p50_latency_ms": 0.05,
+   "p50_latency_ms": 0.078,
    "n_events": 16
   },
   {
@@ -629,7 +629,7 @@
    "beat_mae": 0.0,
    "tempo_mae": null,
    "false_jumps": 0,
-   "p50_latency_ms": 0.014,
+   "p50_latency_ms": 0.013,
    "n_events": 16
   },
   {
@@ -646,10 +646,10 @@
    "follower": "V2_beam",
    "scenario": "abrupt_tempo",
    "seed": 3,
-   "beat_mae": 0.0,
+   "beat_mae": 0.062,
    "tempo_mae": 0.064,
    "false_jumps": 0,
-   "p50_latency_ms": 0.05,
+   "p50_latency_ms": 0.071,
    "n_events": 16
   },
   {
@@ -676,10 +676,10 @@
    "follower": "V2_beam",
    "scenario": "wrong_notes",
    "seed": 3,
-   "beat_mae": 0.0,
-   "tempo_mae": 0.0,
+   "beat_mae": 0.071,
+   "tempo_mae": 0.123,
    "false_jumps": 0,
-   "p50_latency_ms": 0.049,
+   "p50_latency_ms": 0.078,
    "n_events": 16
   },
   {
@@ -689,7 +689,7 @@
    "beat_mae": 0.0,
    "tempo_mae": null,
    "false_jumps": 0,
-   "p50_latency_ms": 0.015,
+   "p50_latency_ms": 0.014,
    "n_events": 16
   },
   {
@@ -706,10 +706,10 @@
    "follower": "V2_beam",
    "scenario": "missing",
    "seed": 3,
-   "beat_mae": 0.0,
+   "beat_mae": 0.071,
    "tempo_mae": 0.0,
    "false_jumps": 0,
-   "p50_latency_ms": 0.047,
+   "p50_latency_ms": 0.065,
    "n_events": 14
   },
   {
@@ -736,10 +736,10 @@
    "follower": "V2_beam",
    "scenario": "long_pause",
    "seed": 3,
-   "beat_mae": 0.0,
+   "beat_mae": 0.062,
    "tempo_mae": 0.007,
    "false_jumps": 0,
-   "p50_latency_ms": 0.049,
+   "p50_latency_ms": 0.075,
    "n_events": 20
   },
   {
@@ -749,7 +749,7 @@
    "beat_mae": 0.0,
    "tempo_mae": null,
    "false_jumps": 0,
-   "p50_latency_ms": 0.014,
+   "p50_latency_ms": 0.013,
    "n_events": 20
   },
   {
@@ -766,10 +766,10 @@
    "follower": "V2_beam",
    "scenario": "repeat",
    "seed": 3,
-   "beat_mae": 0.201,
+   "beat_mae": 0.251,
    "tempo_mae": 0.006,
    "false_jumps": 0,
-   "p50_latency_ms": 0.054,
+   "p50_latency_ms": 0.076,
    "n_events": 20
   },
   {
@@ -779,7 +779,7 @@
    "beat_mae": 0.0,
    "tempo_mae": null,
    "false_jumps": 0,
-   "p50_latency_ms": 0.013,
+   "p50_latency_ms": 0.014,
    "n_events": 20
   },
   {
@@ -796,10 +796,10 @@
    "follower": "V2_beam",
    "scenario": "jump",
    "seed": 3,
-   "beat_mae": 3.6,
+   "beat_mae": 5.1,
    "tempo_mae": 0.0,
    "false_jumps": 0,
-   "p50_latency_ms": 0.026,
+   "p50_latency_ms": 0.035,
    "n_events": 10
   },
   {
@@ -820,7 +820,7 @@
    "false_jumps": 0.0
   },
   "V2_beam/normal": {
-   "beat_mae": 0.0,
+   "beat_mae": 0.062,
    "tempo_mae": 0.004666666666666667,
    "false_jumps": 0.0
   },
@@ -835,7 +835,7 @@
    "false_jumps": 0.0
   },
   "V2_beam/accel": {
-   "beat_mae": 0.0,
+   "beat_mae": 0.062,
    "tempo_mae": 0.064,
    "false_jumps": 0.0
   },
@@ -850,7 +850,7 @@
    "false_jumps": 0.0
   },
   "V2_beam/ritard": {
-   "beat_mae": 0.0,
+   "beat_mae": 0.062,
    "tempo_mae": 0.07466666666666666,
    "false_jumps": 0.0
   },
@@ -865,7 +865,7 @@
    "false_jumps": 0.0
   },
   "V2_beam/abrupt_tempo": {
-   "beat_mae": 0.0,
+   "beat_mae": 0.062,
    "tempo_mae": 0.063,
    "false_jumps": 0.0
   },
@@ -880,8 +880,8 @@
    "false_jumps": 0.0
   },
   "V2_beam/wrong_notes": {
-   "beat_mae": 0.0,
-   "tempo_mae": 0.0,
+   "beat_mae": 0.071,
+   "tempo_mae": 0.09633333333333333,
    "false_jumps": 0.0
   },
   "online_dp/wrong_notes": {
@@ -895,7 +895,7 @@
    "false_jumps": 0.0
   },
   "V2_beam/missing": {
-   "beat_mae": 0.0,
+   "beat_mae": 0.071,
    "tempo_mae": 0.0,
    "false_jumps": 0.0
   },
@@ -910,7 +910,7 @@
    "false_jumps": 0.0
   },
   "V2_beam/long_pause": {
-   "beat_mae": 0.0,
+   "beat_mae": 0.062,
    "tempo_mae": 0.005,
    "false_jumps": 0.0
   },
@@ -925,7 +925,7 @@
    "false_jumps": 1.0
   },
   "V2_beam/repeat": {
-   "beat_mae": 0.20033333333333334,
+   "beat_mae": 0.25033333333333335,
    "tempo_mae": 0.005666666666666667,
    "false_jumps": 0.0
   },
@@ -940,7 +940,7 @@
    "false_jumps": 0.0
   },
   "V2_beam/jump": {
-   "beat_mae": 3.6,
+   "beat_mae": 5.1,
    "tempo_mae": 0.0,
    "false_jumps": 0.0
   },

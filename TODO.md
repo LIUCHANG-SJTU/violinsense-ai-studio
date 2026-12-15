@@ -18,8 +18,8 @@ acceptance criteria, verified status. Update in place; no duplicate lists.
 | PostgreSQL 真库验证 | DONE | 9/9 队列语义 + alembic rc=0;报告 `runs/postgres_verify_report.json` |
 | CPU 全链路集成 | DONE | 14/14;报告 `runs/integration_cpu_report.json` |
 | 前端 tsc lint + 生产构建复验 | DONE | LINT_RC=0 + BUILD_RC=0(✓ built in 4.49s);修复 3 处交付缺口后达成(数据层误删/gitignore 误伤/band 类型) |
-| Qwen2.5-Omni GPU 冒烟(§5) | WIP | 作业 51352528(vsomni)a100 排队;验收=加载+7 项能力真实输出 |
-| ACE-Step GPU 冒烟(§4) | WIP | 作业 51353117(vsace)a100 排队;验收=器乐/歌词/风格/seed 复现 + RTF/VRAM 记录 |
+| Qwen2.5-Omni GPU 冒烟(§5) | WIP | 作业 **51365401**(vsomni)a100 排队(旧 51352528 已失效);验收=加载+7 项能力真实输出 |
+| ACE-Step GPU 冒烟(§4) | WIP | 作业 **51365402**(vsace)a100 排队(旧 51353117 已失效);验收=器乐/歌词/风格/seed 复现 + RTF/VRAM 记录 |
 | 交付缺口修复(Gemini V0.4) | DONE | 12 项:PG 队列 idempotency/lifecycle/list_jobs/幂等冲突 409、alembic env.py、pgvector 按需、license 文档、数据层误删、gitignore 误伤、a4_hz 字段、数据类型契约重建 |
 
 ## P1 — 联调与科研
@@ -39,8 +39,10 @@ acceptance criteria, verified status. Update in place; no duplicate lists.
 | V0.5-A 转谱前端闭环 | DONE(集群渲染级) | 面板接线+契约测试 13/13+集成 rc=0+chromium 渲染验收(RENDER OK, DOM 33KB); 交互式 Playwright 留本地(chromium-1248 可用, 1259 版本错位三振熔断) |
 | V0.5-A 后端响应加固 | DONE | 公开白名单/内容寻址/受控路径 resolve+relative_to/legacy 端点下线/instrument+GM program 映射; MIDI 下载 6 项加固测试 |
 | ViolinSense-Expression 基线 | WIP | 合成信号三方对比 DONE(12/12);待真实演奏数据集+盲测协议 |
-| Align V2 多假设束搜索 | DONE(首批, 含负结果) | 唯一音高 9 场景×3种子: V2 与 V04 在 normal/tempo 类全 0 误差; **repeat V04 3.0 < V2 4.56, jump 3.6 < 5.7 — V2 v1 未胜贪心(束歧义纠缠), resync 阈值与 wrong-note 代价关系待 v2.1 调参**; DTW 无跳变恢复(如实记录); Matchmaker HMM 适配器未接入(如实缺省) |
-| Align v2.1 调参+重复旋律歧义 | PLANNED | resync_after_wrong/wrong_note_cost 扫描(DEV 调参); 重复音高旋律歧义场景(当前唯一音高范围外) |
+| Align V2 多假设束搜索 | DONE(V2.1 正确性轮, 20/20) | **旧 repeat 数值(4.56/3.0/5.7)标 INVALID** — 当时 GT 越界[16..23]+速度冻结缺陷, 不可比。V2.1(job 51394614): P0-1..P0-4 全修, 修正评价器后 repeat V2 0.200 vs V04 2.250; tempo MAE 全场景≤0.075, repeat/jump 污染消除(0.006/0.000); jump V2 3.6 = resync_after_wrong=6 结构性滞后 → V2.2 解决 |
+| Align V2.2 自适应重定位 | WIP | Uncertainty-Guided Adaptive Relocalization(音高倒排索引+证据债确认+联合排序); 边界回归含 6音跳跃默认参数重同步+单错音不跳; 8臂消融(含修正贪心/V2.1调参/标准DTW) 见 Benchmark V2 |
+| Align Benchmark V2 多曲目 | WIP | 7 乐面(重复音符/重复旋律/同音异节奏/混音符值含休止/不规则节拍)×13场景×3种子; 真值=真实 onset_beats; DEV/VAL/TEST 曲目级划分; 指标含 Acc@0.1/0.3/0.5、重定位成功率、恢复时间、停顿漂移、错误跳转率; Matchmaker HMM=BLOCKED(仓库无实现, 不复用论文成绩); 真实乐谱臂=partitura 官方 assets(1.9.1 就绪)待接入 |
+| 6.6 FluidSynth + GeneralUser GS | WIP | 源码用户级构建(cmake, 无 sudo)+pyfluidsynth 渲染走 get_samples/wave(无 sndfile 依赖); **注意: home 深度8 内未找到 .sf2 — 探测作业如实上报, 缺失则需补下载或用户提供** |
 | ViolinSense-Arrange 可演奏性 | PLANNED | Viterbi 指法基线 vs 贪心;GuitarSet 验证 |
 | ViolinSense-Ensemble 自适应伴奏 | PLANNED | 以 safety_pause/不确定性为验收点 |
 
