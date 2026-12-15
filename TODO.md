@@ -39,7 +39,8 @@ acceptance criteria, verified status. Update in place; no duplicate lists.
 | V0.5-A 转谱前端闭环 | DONE(集群渲染级) | 面板接线+契约测试 13/13+集成 rc=0+chromium 渲染验收(RENDER OK, DOM 33KB); 交互式 Playwright 留本地(chromium-1248 可用, 1259 版本错位三振熔断) |
 | V0.5-A 后端响应加固 | DONE | 公开白名单/内容寻址/受控路径 resolve+relative_to/legacy 端点下线/instrument+GM program 映射; MIDI 下载 6 项加固测试 |
 | ViolinSense-Expression 基线 | WIP | 合成信号三方对比 DONE(12/12);待真实演奏数据集+盲测协议 |
-| ViolinSense-Align(Matchmaker 基线) | PLANNED | 复现 matchmaker-main;因果性/跳进/暂停场景化评测 |
+| Align V2 多假设束搜索 | DONE(首批, 含负结果) | 唯一音高 9 场景×3种子: V2 与 V04 在 normal/tempo 类全 0 误差; **repeat V04 3.0 < V2 4.56, jump 3.6 < 5.7 — V2 v1 未胜贪心(束歧义纠缠), resync 阈值与 wrong-note 代价关系待 v2.1 调参**; DTW 无跳变恢复(如实记录); Matchmaker HMM 适配器未接入(如实缺省) |
+| Align v2.1 调参+重复旋律歧义 | PLANNED | resync_after_wrong/wrong_note_cost 扫描(DEV 调参); 重复音高旋律歧义场景(当前唯一音高范围外) |
 | ViolinSense-Arrange 可演奏性 | PLANNED | Viterbi 指法基线 vs 贪心;GuitarSet 验证 |
 | ViolinSense-Ensemble 自适应伴奏 | PLANNED | 以 safety_pause/不确定性为验收点 |
 
