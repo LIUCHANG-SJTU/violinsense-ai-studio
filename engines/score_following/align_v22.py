@@ -73,6 +73,7 @@ class AdaptiveRelocFollower(BeamSearchFollower):
         for i, t in enumerate(self.targets):
             self.pitch_index.setdefault(t.midi, []).append(i)
         self.relo_spawns = 0   # 诊断: 重定位候选生成计数
+        self.relo_log: list[dict] = []   # 逐事件谱系(评审 P0.2: 实证不推演)
 
     def _relocalization_candidates(
         self, hyp: Hypothesis, obs_time: float, obs_midi: int | None
@@ -106,11 +107,19 @@ class AdaptiveRelocFollower(BeamSearchFollower):
             h.consecutive_wrong = 0
             h.last_match_time = obs_time     # 重着陆锚点; 本转移不入 EMA
             h.relo_debt = float(self.p.relo_confirm_notes)
+            h.confirm_streak = 0             # 新候选生命周期从零起算(P0.2)
             h.cum_cost += (self.p.relo_penalty
                            + self.p.relo_distance_cost
                            * abs(idx - hyp.score_index))
             out.append((h, self.p.relo_penalty))
         self.relo_spawns += len(out)
+        self.relo_log.append({
+            "step": self.step_count,
+            "parent_lmi": hyp.last_matched_idx,
+            "parent_cw": hyp.consecutive_wrong,
+            "parent_streak": hyp.confirm_streak,
+            "spawns": list(cands),
+        })
         return out
 
     def step(self, obs_time_sec: float, obs_midi: int | None) -> BeamStep:

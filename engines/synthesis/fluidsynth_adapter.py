@@ -117,6 +117,7 @@ class SynthEvent:
 
 
 MAX_EVENTS = 20000   # 资源上限: 超限直接拒绝(评审 P0.3)
+MAX_RENDER_SEC = 600.0   # 总时长上限: 防少量超远时间戳导致巨量内存分配(P0.3)
 
 
 def render_events_to_wav(events: list[SynthEvent], sample_rate: int = 22050,
@@ -169,7 +170,10 @@ def render_events_to_wav(events: list[SynthEvent], sample_rate: int = 22050,
     if prelude:
         seq = prelude + seq
 
-    frames_total = int((seq[-1].time_sec + release_sec) * sample_rate) + 64
+    total_sec = seq[-1].time_sec + release_sec
+    if total_sec > MAX_RENDER_SEC:
+        raise ValueError(f"渲染总时长 {total_sec:.1f}s 超上限 {MAX_RENDER_SEC}s")
+    frames_total = int(total_sec * sample_rate) + 64
     mix = np.zeros(frames_total * 2, dtype=np.float64)
     syn = fluidsynth.Synth(samplerate=sample_rate)
     cursor_frames = 0

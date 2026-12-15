@@ -501,6 +501,8 @@ def _run_one(follower, events, truth, tempo_truth, structure, kinds=None) -> dic
     wrong_intent_errs: list[float] = []
     lats: list[float] = []
     fpj_h = fpj_c = wrong_dir = 0
+    wrong_reloc = 0
+    prev_cidx: int | None = None
     prev_matched = prev_committed = prev_onset = None
     prev_t = None
     drift = 0.0
@@ -522,6 +524,14 @@ def _run_one(follower, events, truth, tempo_truth, structure, kinds=None) -> dic
             has_committed = True
         committed = float(getattr(out, "committed_beats", matched)) \
             if (committed_idx is None or committed_idx >= 0) else float(matched)
+        # 真实错误重定位(P0.3): committed_index 变化且新锚点距当前真值
+        # >1.0 拍 — 与"位移误差"(含延迟提交)分列
+        if (prev_cidx is not None and committed_idx is not None
+                and committed_idx != prev_cidx and committed_idx >= 0
+                and midi is not None and truth[k] is not None
+                and abs(committed - truth[k]) > 1.0):
+            wrong_reloc += 1
+        prev_cidx = committed_idx
         rec_pos.append(committed)
         state = getattr(out, "state", None)
         if state == "safety_pause":
@@ -577,14 +587,17 @@ def _run_one(follower, events, truth, tempo_truth, structure, kinds=None) -> dic
         prev_onset = onset
 
     # 恢复双判据 + 重定位提交延迟(committed 口径)
+    # 不跨下一个结构事件计算前一次稳定恢复(P0.3)
     recovery = {}
     commit_delays: list[int | None] = []
-    for s_idx in structure:
+    struct_starts = sorted(structure)
+    for si, s_idx in enumerate(struct_starts):
+        next_s = struct_starts[si + 1] if si + 1 < len(struct_starts) else len(events)
         first = None
         stable = None
         run = 0
         delay = None
-        for kk in range(s_idx, len(events)):
+        for kk in range(s_idx, next_s):
             if truth[kk] is None or kinds.get(kk) or rec_pos[kk] is None:
                 continue
             if abs(rec_pos[kk] - truth[kk]) <= 0.5:
@@ -615,6 +628,7 @@ def _run_one(follower, events, truth, tempo_truth, structure, kinds=None) -> dic
         "tempo_mae": round(float(np.mean(tempo_errs)), 4) if tempo_errs else None,
         "false_hypothesis_jumps": fpj_h,
         "false_committed_jumps": fpj_c,
+        "wrong_relocation_commits": wrong_reloc,
         "wrong_direction_jumps": wrong_dir,
         "relocalization_commit_delay_notes": (
             round(float(np.mean([d for d in commit_delays if d is not None])), 3)

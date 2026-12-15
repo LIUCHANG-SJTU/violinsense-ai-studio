@@ -187,7 +187,13 @@ class BeamSearchFollower:
             succ.last_matched_idx = idx
             succ.matched_beats = t.onset_beats
             succ.consecutive_wrong = 0
-            succ.confirm_streak = hyp.confirm_streak + 1   # 连续确认 +1(P0.1)
+            # 确认周期(P0.2 评审): 相邻匹配(±1 步)延续同一确认周期;
+            # 结构位移(跳跃/回奏, |Δ|>1)开启新周期 — 旧位置的匹配次数
+            # 不得计入新位置确认(长跟踪后回奏不得提前提交)
+            if hyp.last_matched_idx >= 0 and abs(idx - hyp.last_matched_idx) <= 1:
+                succ.confirm_streak = hyp.confirm_streak + 1
+            else:
+                succ.confirm_streak = 1
 
             # 速度更新(V2.2): 隐含速度比判据 — 期望间隔(d_beats×名义拍长/
             # 假设速度)与实际观测间隔之比落在可信演奏比带内才入 EMA。
@@ -306,7 +312,14 @@ class BeamSearchFollower:
         # 驱动伴奏。局部连续(debt=0 且锚点在 committed 前瞻窗内)直接提交
         # (正常跟踪零额外延迟); 远距/未确认候选须连续确认达门槛才提交,
         # 提交时 committed_epoch += 1(正式重定位, 调度版本递增)。
-        if self.p.commit_gate:
+        if not self.p.commit_gate:
+            # V2.2 原始研究口径对照: committed 直接跟随 best(transport 有意义)
+            self.committed_idx = best.last_matched_idx
+            self.committed_time = best.last_match_time
+            self.committed_beats = best.matched_beats
+            self.committed_ratio = best.tempo_ratio
+            self.relo_pending = False
+        elif self.p.commit_gate:
             local_cont = (self.committed_idx < 0
                           or self.committed_idx <= best.last_matched_idx
                           <= self.committed_idx + self.p.lookahead)
@@ -360,8 +373,6 @@ class BeamSearchFollower:
         elif self.relo_pending:
             state = "relocalizing"
             confidence, uncertainty = 0.5, 0.5
-            state = "safety_pause"
-            confidence, uncertainty = 0.3, 0.7
         elif obs_midi is None:
             state = "paused"
             confidence, uncertainty = 0.6, 0.4

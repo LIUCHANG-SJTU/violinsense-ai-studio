@@ -456,6 +456,8 @@ def test_repeated_melody_relo_confirmation_safety():
     本身是 P3 rhythm-context 的研究课题, 此处不假装可消歧。"""
     from engines.score_following.align_v22 import AdaptiveRelocFollower
 
+    from engines.score_following.align_v22 import AdaptiveRelocFollower
+
     motif = [60, 62, 64, 65]
     targets = [ScoreTarget(f"t{i}", motif[i % 4], float(i), 1.0)
                for i in range(16)]
@@ -489,3 +491,121 @@ def test_backward_repeat_commits_after_confirmation():
     # 回放 4,5,6 三连确认 → committed 回退到 6, epoch 递增
     assert steps[10].committed_index == 6, f"committed={steps[10].committed_index}"
     assert steps[10].committed_epoch >= 1
+
+
+# ---------------------------------------------------------------------------
+# V0.5-D Task 0: 状态机显式锁定 + 独立确认周期 + 歧义/消歧
+# ---------------------------------------------------------------------------
+
+def test_state_machine_explicit_states():
+    """0.1: tracking / relocalizing / safety_pause / finished 显式锁定
+    (评审实证: relocalizing 曾被遗留赋值覆盖为 safety_pause)。"""
+    from engines.score_following.align_v22 import AdaptiveRelocFollower
+
+    f = BeamSearchFollower(_scale(8))
+    s = f.step(0.05, _scale(8)[0].midi)
+    assert s.state == "tracking"
+
+    f2 = AdaptiveRelocFollower(_scale(12))
+    t = 0.05
+    s2 = None
+    for i in [0, 1, 2, 3, 100, 100, 11]:      # cw=2 < 安全阈值 4
+        midi = 100 if i == 100 else _scale(12)[i].midi
+        s2 = f2.step(t, midi)
+        t += 0.625
+    assert s2.state == "relocalizing", f"state={s2.state}(被覆盖?)"
+
+    f3 = BeamSearchFollower(_scale(8))
+    t = 0.1
+    for tgt in _scale(8)[:4]:
+        f3.step(t, tgt.midi)
+        t += 0.625
+    s3 = None
+    for _ in range(4):                        # cw 达阈值 4
+        s3 = f3.step(t, 100)
+        t += 0.625
+    assert s3.state == "safety_pause"
+
+
+def test_relo_confirmation_requires_new_evidence():
+    """0.2 对抗性: 10 音正常跟踪(旧 streak=10)后回奏 — 旧 streak 不得
+    计入新位置确认; 新周期(相邻匹配 ×3)攒满才提交。"""
+    from engines.score_following.align_v22 import AdaptiveRelocFollower
+
+    targets = _scale(12)
+    f = AdaptiveRelocFollower(targets)
+    t = 0.05
+    steps = []
+    for i in list(range(10)) + [4, 5, 6, 7]:
+        steps.append(f.step(t, targets[i].midi))
+        t += 0.625
+    # 回奏首音: 旧 streak 已被结构位移清零 → 不得立即提交回退位置
+    assert steps[10].committed_index == 9, f"提前提交: {steps[10].committed_index}"
+    # 相邻确认 4→5→6 攒满 → committed 回退, epoch 递增
+    assert steps[12].committed_index == 6, f"committed={steps[12].committed_index}"
+    assert steps[12].committed_epoch >= 1
+
+
+def test_ungated_committed_follows_best():
+    """0.3: commit_gate=False 对照 — committed 跟随 best(transport 指标有效)。"""
+    from engines.score_following.align_v22 import (
+        AdaptiveRelocFollower,
+        AdaptiveRelocParams,
+    )
+
+    targets = _scale(8)
+    f = AdaptiveRelocFollower(targets,
+                              params=AdaptiveRelocParams(commit_gate=False))
+    t = 0.05
+    steps = []
+    for i in range(8):
+        steps.append(f.step(t, targets[i].midi))
+        t += 0.625
+    for k, s in enumerate(steps):
+        assert s.committed_index == k, f"step{k}: {s.committed_index}"
+        assert s.relocalization_pending is False
+    fin = f.step(t + 1.0, None)
+    assert fin.state == "finished"
+    assert fin.estimated_beats == 8.0     # 谱尾钳制 = onset 7 + dur 1(非 0 锚)
+
+
+def test_periodic_melody_ambiguity_expressed():
+    """0.3a 完全周期旋律: 歧义必须被表达(束位置分布 > 0)。"""
+    from engines.score_following.align_v22 import AdaptiveRelocFollower
+
+    motif = [60, 62, 64, 65]
+    targets = [ScoreTarget(f"t{i}", motif[i % 4], float(i), 1.0)
+               for i in range(16)]
+    f = AdaptiveRelocFollower(targets)
+    t = 0.05
+    max_spread = 0
+    for i in range(16):
+        s = f.step(t, targets[i].midi)
+        max_spread = max(max_spread, s.pos_spread)
+        t += 0.625
+    assert max_spread > 0, "周期旋律歧义未被表达(束单一化)"
+
+
+def test_disambiguation_via_unique_tail():
+    """0.3b 音高相同+不同续尾: 独有音构成新证据 → 消歧后提交正确位置。
+    演奏 0-7, 跳到 12-15(周期内相位误差不可见), 续尾 5 音给出充足证据。"""
+    motif = [60, 62, 64, 65]
+    from engines.score_following.align_v22 import AdaptiveRelocFollower
+
+    pitches = motif * 4 + [67, 69, 71, 72, 74]          # idx 16-20 独有续尾
+    targets = [ScoreTarget(f"t{i}", p, float(i), 1.0)
+               for i, p in enumerate(pitches)]
+    f = AdaptiveRelocFollower(targets)
+    t = 0.05
+    steps = []
+    max_spread = 0
+    for i in list(range(8)) + list(range(12, 16)) + list(range(16, 21)):
+        s = f.step(t, targets[i].midi)
+        steps.append(s)
+        max_spread = max(max_spread, s.pos_spread)
+        t += 0.625
+    assert max_spread > 0, "相位误差期间歧义未被表达"
+    # 续尾证据攒满 → committed 提交到真实位置 20
+    assert steps[-1].committed_index == 20, \
+        f"committed={steps[-1].committed_index}"
+    assert steps[-1].committed_epoch >= 1

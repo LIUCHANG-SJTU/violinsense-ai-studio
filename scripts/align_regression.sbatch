@@ -71,7 +71,7 @@ echo "=== Stage 3: Benchmark V1.2 对照回归 ==="
 echo "=== Stage 4: Benchmark V2(多乐面统一评测, P0.2 坐标口径) ==="
 "$PY" benchmarks/align_benchmark_v2.py || FAIL=1
 
-echo "=== Stage 5: SoundFont 锁定 + 合奏演示回归 ==="
+echo "=== Stage 5: SoundFont 锁校验(比对既有 SHA256, 不重写) + 合奏演示回归 ==="
 "$PY" - <<'EOF' || FAIL=1
 import hashlib
 import json
@@ -79,18 +79,24 @@ import os
 
 sf2 = os.environ["VIOLINSENSE_SF2"]
 h = hashlib.sha256(open(sf2, "rb").read()).hexdigest()
-lock = {
-    "name": "GeneralUser-GS.sf2",
-    "version": "2.x (mrbumpy409/GeneralUser-GS mirror)",
-    "source": "https://github.com/mrbumpy409/GeneralUser-GS (raw via gh api)",
-    "size_bytes": os.path.getsize(sf2),
-    "sha256": h,
-    "license": "GeneralUser GS license — royalty-free use and redistribution "
-               "(S. Christian Collins); not committed to git (32MB binary)",
-    "stored_at": "~/violinsense/assets/soundfonts/GeneralUser-GS.sf2",
-}
-json.dump(lock, open("engines/synthesis/soundfont.lock.json", "w"), indent=1)
-print("SF2_LOCK", h[:16], lock["size_bytes"])
+dest = "engines/synthesis/soundfont.lock.json"
+if os.path.exists(dest):
+    lock = json.load(open(dest))
+    if lock.get("sha256") != h:
+        print(f"SF2_LOCK_MISMATCH: lock={lock.get('sha256')[:16]} actual={h[:16]}")
+        raise SystemExit(1)
+    print("SF2_LOCK_VERIFIED", h[:16])
+else:
+    lock = {"name": "GeneralUser-GS.sf2",
+            "version": "2.x (mrbumpy409/GeneralUser-GS mirror)",
+            "source": "https://github.com/mrbumpy409/GeneralUser-GS (raw via gh api)",
+            "size_bytes": os.path.getsize(sf2), "sha256": h,
+            "license": "GeneralUser GS license — royalty-free use and "
+                       "redistribution (S. Christian Collins); not committed "
+                       "to git (32MB binary)",
+            "stored_at": "~/violinsense/assets/soundfonts/GeneralUser-GS.sf2"}
+    json.dump(lock, open(dest, "w"), indent=1)
+    print("SF2_LOCK_CREATED", h[:16])
 EOF
 "$PY" - <<'EOF' || FAIL=1
 import json
