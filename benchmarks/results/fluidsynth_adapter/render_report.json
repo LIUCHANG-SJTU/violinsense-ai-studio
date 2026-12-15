@@ -1,11 +1,10 @@
 {
- "demo": "piano+violin+guitar 16-beat ensemble",
+ "demo": "piano+violin+guitar 16-beat ensemble (unified timeline)",
  "n_notes": 28,
- "wav_bytes": 952604,
- "duration_sec": 10.8,
+ "wav_bytes": 917836,
+ "duration_sec": 10.406,
  "sample_rate": 22050,
- "peak": 2720,
- "rms": 512.2,
- "deterministic": true,
- "sf2_sha256_first8": "9575028c"
+ "peak": 2850,
+ "rms": 662.5,
+ "deterministic": true
 }

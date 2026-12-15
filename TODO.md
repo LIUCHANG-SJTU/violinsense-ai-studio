@@ -40,9 +40,9 @@ acceptance criteria, verified status. Update in place; no duplicate lists.
 | V0.5-A 后端响应加固 | DONE | 公开白名单/内容寻址/受控路径 resolve+relative_to/legacy 端点下线/instrument+GM program 映射; MIDI 下载 6 项加固测试 |
 | ViolinSense-Expression 基线 | WIP | 合成信号三方对比 DONE(12/12);待真实演奏数据集+盲测协议 |
 | Align V2 多假设束搜索 | DONE(V2.1 正确性轮, 20/20) | **旧 repeat 数值(4.56/3.0/5.7)标 INVALID** — 当时 GT 越界[16..23]+速度冻结缺陷, 不可比。V2.1(job 51394614): P0-1..P0-4 全修, 修正评价器后 repeat V2 0.200 vs V04 2.250; tempo MAE 全场景≤0.075, repeat/jump 污染消除(0.006/0.000); jump V2 3.6 = resync_after_wrong=6 结构性滞后 → V2.2 解决 |
-| Align V2.2 自适应重定位 | WIP | Uncertainty-Guided Adaptive Relocalization(音高倒排索引+证据债确认+联合排序); 边界回归含 6音跳跃默认参数重同步+单错音不跳; 8臂消融(含修正贪心/V2.1调参/标准DTW) 见 Benchmark V2 |
-| Align Benchmark V2 多曲目 | WIP | 7 乐面(重复音符/重复旋律/同音异节奏/混音符值含休止/不规则节拍)×13场景×3种子; 真值=真实 onset_beats; DEV/VAL/TEST 曲目级划分; 指标含 Acc@0.1/0.3/0.5、重定位成功率、恢复时间、停顿漂移、错误跳转率; Matchmaker HMM=BLOCKED(仓库无实现, 不复用论文成绩); 真实乐谱臂=partitura 官方 assets(1.9.1 就绪)待接入 |
-| 6.6 FluidSynth + GeneralUser GS | DONE(适配器级) | libfluidsynth 2.6.4 用户级构建(~/.local/lib64, 无 sudo, 禁音频驱动); 渲染走 pyfluidsynth get_samples+wave(无 sndfile 依赖); **sf2 原 home 缺失 — 经 gh api 从 mrbumpy409/GeneralUser-GS 取回(32MB, RIFF 头校验+大小一致, 存 assets/soundfonts/ 不进 git)**; 适配器 engines/synthesis/fluidsynth_adapter.py: 多声部 GM program/力度/时值/BPM/合奏混音/逐字节确定性, 4/4 测试(51396442); 三乐器+合奏演示 28音符 10.8s peak=2720(rms 512); 尾音截断 tail_sec 限制如实记录 |
+| Align V2.2/V2.2g 自适应重定位+提交门控 | WIP(V0.5-C P0.1) | hypothesized/committed 分离: committed 才能驱动伴奏; 提交门控(commit_confirm_notes=3, 失配归零, epoch 递增); pending 禁 finished/confidence=1; V22_ungated 原始口径保留对照; 5 项门控严格测试 |
+| Align Benchmark V2 多曲目 | WIP(V0.5-C P0.2 坐标修正) | **≤2e4cb63 的 DP/DTW 行以索引充拍位 — 标 INVALID 禁引用**; 事件对齐=matched onset, transport 单独(tracking 态); 恢复=committed 口径双判据(首次命中+稳定×3); repeat2 双结构事件; 错音意图真值+插入音场景(kinds 标注); 错误跳转=位移差+方向; 评价器测试(全八分/不等间距) |
+| 6.6 FluidSynth + GeneralUser GS | DONE(统一时间轴, V0.5-C P0.3) | libfluidsynth 2.6.4 用户级构建; **render_events_to_wav: 单 Synth+全局采样时钟, 相邻事件间 get_samples 推进 → Note Off 精确落点, 踏板/CC/声部交互真实生效, 末尾统一 release; 同通道同音高 retrigger 策略; MAX_EVENTS=20000 上限; 离线免驱动(不调 start)**; MIDI 文件适配(partitura)+MusicIR 鸭子类型适配; render_to_wav=兼容包装(单引擎); sf2 锁定 soundfont.lock.json(sha256); 13 测试含时序包络/踏板/力度/重叠/尾音/上限 |
 | ViolinSense-Arrange 可演奏性 | PLANNED | Viterbi 指法基线 vs 贪心;GuitarSet 验证 |
 | ViolinSense-Ensemble 自适应伴奏 | PLANNED | 以 safety_pause/不确定性为验收点 |
 

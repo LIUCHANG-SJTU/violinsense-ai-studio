@@ -20,6 +20,31 @@ FAIL=0
 export LD_LIBRARY_PATH="$HOME/.local/lib64:${LD_LIBRARY_PATH:-}"
 export VIOLINSENSE_SF2="$HOME/violinsense/assets/soundfonts/GeneralUser-GS.sf2"
 
+echo "=== SoundFont 锁定(来源/版本/SHA256/许可证) ==="
+"$PY" - <<'EOF' || FAIL=1
+import hashlib
+import json
+import os
+
+sf2 = os.environ["VIOLINSENSE_SF2"]
+h = hashlib.sha256(open(sf2, "rb").read()).hexdigest()
+lock = {
+    "name": "GeneralUser-GS.sf2",
+    "version": "2.x (mrbumpy409/GeneralUser-GS mirror)",
+    "source": "https://github.com/mrbumpy409/GeneralUser-GS (raw via gh api)",
+    "size_bytes": os.path.getsize(sf2),
+    "sha256": h,
+    "license": "GeneralUser GS license — royalty-free use and redistribution "
+               "(S. Christian Collins); not committed to git (32MB binary)",
+    "stored_at": "~/violinsense/assets/soundfonts/GeneralUser-GS.sf2",
+}
+dest = "engines/synthesis/soundfont.lock.json"
+old = json.load(open(dest)) if os.path.exists(dest) else None
+json.dump(lock, open(dest, "w"), indent=1)
+print("SF2_LOCK sha256=", h[:16], "size=", lock["size_bytes"],
+      "unchanged=" + str(bool(old and old.get("sha256") == h)))
+EOF
+
 echo "=== 适配器测试 ==="
 "$PY" -m pytest backend/tests/test_fluidsynth_adapter.py -v || FAIL=1
 

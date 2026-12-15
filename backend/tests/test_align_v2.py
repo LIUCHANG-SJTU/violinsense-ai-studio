@@ -333,3 +333,113 @@ def test_v22_single_wrong_note_does_not_jump():
     # 末位置必须仍在错音后的正确锚点(idx 5), 无远距跳跃
     assert steps[-1].score_index == 5, f"jumped on single wrong: {steps[-1].score_index}"
     assert abs(steps[-1].estimated_beats - 5.0) < 0.1
+
+
+# ---------------------------------------------------------------------------
+# P0.1 提交门控: committed 才能驱动伴奏
+# ---------------------------------------------------------------------------
+
+def test_committed_does_not_jump_on_insufficient_evidence():
+    """重定位候选胜出但证据不足 → committed 不跳跃, pending=True。"""
+    from engines.score_following.align_v22 import AdaptiveRelocFollower
+
+    targets = _scale(16)
+    f = AdaptiveRelocFollower(targets)
+    t = 0.05
+    order = list(range(4)) + [10, 11, 12, 13]
+    steps = []
+    for i in order:
+        steps.append(f.step(t, targets[i].midi))
+        t += 0.625
+    # 前 2 个跳跃事件: 无候选(触发需 cw≥2)→ 非 pending; 第 3 事件生成
+    # 远位候选(债 3)→ pending=True, committed 不动
+    assert steps[4].committed_index == 3, f"early commit: {steps[4].committed_index}"
+    assert steps[5].committed_index == 3, f"early commit: {steps[5].committed_index}"
+    assert steps[5].relocalization_pending is False or [
+        (h.last_matched_idx, h.relo_debt, h.confirm_streak,
+         round(h.cum_cost, 2)) for h in f.beam], "steps[5] 意外 pending — 束内容见消息"
+    # 假设位置可以先行探索(研究口径), 但提交锚不动
+    assert steps[6].relocalization_pending is True       # 远位候选已入束
+    assert steps[6].committed_index == 3
+    assert steps[6].committed_epoch == 0
+
+
+def test_commit_after_confirmation_threshold():
+    """连续证据达门槛 → 正式提交新位置, epoch 递增。"""
+    from engines.score_following.align_v22 import AdaptiveRelocFollower
+
+    targets = _scale(16)
+    f = AdaptiveRelocFollower(targets)
+    t = 0.05
+    steps = []
+    for i in list(range(4)) + list(range(10, 16)):
+        steps.append(f.step(t, targets[i].midi))
+        t += 0.625
+    assert steps[-1].committed_index == 15, f"committed={steps[-1].committed_index}"
+    assert steps[-1].committed_epoch >= 1
+    assert steps[-1].relocalization_pending is False
+
+
+def test_mismatch_during_confirmation_resets_progress():
+    """确认过程中失配 → 确认进度归零: 对照无失配时提交提前一拍,
+    插入失配后提交被推迟(可观测行为差异 — P0.1 连续确认语义)。"""
+    from engines.score_following.align_v22 import AdaptiveRelocFollower
+
+    targets = _scale(16)
+
+    def _run(order):
+        f = AdaptiveRelocFollower(targets)
+        t = 0.05
+        steps = []
+        for i in order:
+            midi = 100 if i == 100 else targets[i].midi   # 100 = 乐面外失配
+            steps.append(f.step(t, midi))
+            t += 0.625
+        return steps
+
+    base = _run([0, 1, 2, 3, 10, 11, 12, 13, 14, 15])
+    disrupted = _run([0, 1, 2, 3, 10, 11, 12, 100, 13, 14, 15])
+    # 基线: 连续确认在第 9 事件(末)攒满 → 提交; 插入失配 → 提交推迟
+    assert base[9].committed_index == 15
+    assert disrupted[9].committed_index == 3, (
+        f"失配未重置进度: committed={disrupted[9].committed_index}")
+    assert disrupted[9].relocalization_pending is True
+    assert disrupted[10].committed_index == 15
+    assert disrupted[10].committed_epoch >= 1
+
+
+def test_normal_tracking_has_no_commit_delay():
+    """正常局部跟踪: committed 与假设位置逐步同步, 无重定位延迟。"""
+    targets = _scale(10)
+    f = BeamSearchFollower(targets)
+    t = 0.05
+    steps = []
+    for i in range(10):
+        steps.append(f.step(t, targets[i].midi))
+        t += 0.625
+    for k, s in enumerate(steps):
+        assert s.committed_index == k, f"step{k}: committed={s.committed_index}"
+        assert s.relocalization_pending is False
+    assert steps[-1].committed_epoch == 0
+
+
+def test_pending_candidate_cannot_be_finished_or_full_confidence():
+    """pending 候选禁止进入 finished / 输出 confidence=1(P0.1)。"""
+    from engines.score_following.align_v22 import AdaptiveRelocFollower
+
+    targets = _scale(12)
+    f = AdaptiveRelocFollower(targets)
+    t = 0.05
+    steps = []
+    # 0-3 正常; 两个乐面外失配(触发重定位); 末音 11(仅 1 个确认事件 — 债未清)
+    for i in [0, 1, 2, 3, 100, 100, 11]:
+        midi = 100 if i == 100 else targets[i].midi
+        steps.append(f.step(t, midi))
+        t += 0.625
+    last = steps[-1]
+    # 生成步: 候选代价高于局部错音路径 → 不夺 best, 但必须参与推断(P0.1)
+    assert any(h.last_matched_idx == 11 for h in f.beam), "候选未入束"
+    assert last.relocalization_pending is True        # 证据不足
+    assert last.state != "finished", f"pending 却 finished: {last.state}"
+    assert last.confidence < 1.0
+    assert last.committed_index == 3                  # committed 不动

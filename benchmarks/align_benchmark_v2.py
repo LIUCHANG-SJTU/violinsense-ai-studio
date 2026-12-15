@@ -34,7 +34,10 @@ from engines.score_following.align_v2 import (  # noqa: E402
     AlignV2Params,
     BeamSearchFollower,
 )
-from engines.score_following.align_v22 import AdaptiveRelocFollower  # noqa: E402
+from engines.score_following.align_v22 import (  # noqa: E402
+    AdaptiveRelocFollower,
+    AdaptiveRelocParams,
+)
 from engines.score_following.greedy_v04c import GreedyTempoFixed  # noqa: E402
 from engines.score_following.online_align import (  # noqa: E402
     CausalScoreFollower,
@@ -194,6 +197,7 @@ def sc_tempo_step(notes, rng):
 
 
 def sc_wrong(notes, rng):
+    """错音替换: 保留意图位置真值(P0.2) — kinds 标注 "wrong" 供分类评价。"""
     wrong = set(rng.choice(len(notes), size=2, replace=False))
     ev, tr, tp, t = [], [], [], 0.1
     prev = 0.0
@@ -201,9 +205,32 @@ def sc_wrong(notes, rng):
         t += _onset_time(onset - prev, 1.0, rng)
         prev = onset
         ev.append((t, midi + (2 if k in wrong else 0)))
-        tr.append(None if k in wrong else onset)
+        tr.append(onset)                       # 意图位置保留(P0.2, 非 None)
         tp.append(1.0)
-    return ev, tr, tp, {}
+    kinds = {k: "wrong" for k in wrong}
+    return ev, tr, tp, {}, kinds
+
+
+def sc_inserted(notes, rng):
+    """插入音(P0.2 新场景): 额外演奏前音重复 — truth=None(不可归因),
+    kinds 标注 "insert" 单独统计, 不混入错音口径。"""
+    ev, tr, tp, t = [], [], [], 0.1
+    prev = 0.0
+    kinds = {}
+    inserted = 0
+    for k, (onset, midi, _d) in enumerate(notes):
+        if k in (5, 11) and k > 0:
+            # 插入音 = 重复前一个音高, 占一拍时长(连续演奏)
+            t += _onset_time(notes[k - 1][2], 1.0, rng)
+            ev.append((t, notes[k - 1][1]))
+            tr.append(None)
+            tp.append(1.0)
+            kinds[len(ev) - 1] = "insert"
+            inserted += 1
+        t += _onset_time(onset - prev, 1.0, rng)
+        prev = onset
+        ev.append((t, midi)); tr.append(onset); tp.append(1.0)
+    return ev, tr, tp, {}, kinds
 
 
 def sc_missing(notes, rng):
@@ -271,6 +298,8 @@ def _mk_repeat(times: int):
             ev.append((t, midi)); tr.append(onset); tp.append(1.0)
             if j == mid_hi:             # 第一次回放开始
                 structure[j] = "repeat"
+            if times >= 2 and j == mid_hi + (mid_hi - mid_lo):
+                structure[j] = "repeat"   # 第二次回放 — 两次真实结构事件(P0.2)
         return ev, tr, tp, structure
     return _gen
 
@@ -320,6 +349,7 @@ SCENARIOS = {
     "ritard": sc_ritard,
     "tempo_step": sc_tempo_step,
     "wrong": sc_wrong,
+    "inserted": sc_inserted,
     "missing": sc_missing,
     "pause": sc_pause,
     "jump_short": _mk_jump(2),
@@ -336,19 +366,21 @@ SCENARIOS = {
 # ---------------------------------------------------------------------------
 
 class OnlineDP:
-    """朴素在线局部 DP(如实标注: 非全局 DTW 规整)。"""
+    """朴素在线局部 DP(如实标注: 非全局 DTW 规整)。
+    P0.2 坐标修正: 持有真实 ScoreTarget, 返回 targets[pos] 的真实 onset。"""
 
-    def __init__(self, score_pitches: list[int]) -> None:
-        self.score = score_pitches
-        self.col = np.full(len(score_pitches), np.inf)
+    def __init__(self, targets: list[ScoreTarget]) -> None:
+        self.targets = targets
+        n = len(targets)
+        self.col = np.full(n, np.inf)
         self.col[0] = 0.0
         self.pos = 0
 
     def step(self, _t: float, midi: int | None) -> ScoreTarget:
         if midi is not None:
-            new = np.empty(len(self.score))
-            for i, sp in enumerate(self.score):
-                cost = 0.0 if sp == midi else 1.0 + min(abs(sp - midi), 6) * 0.25
+            new = np.empty(len(self.targets))
+            for i, t in enumerate(self.targets):
+                cost = 0.0 if t.midi == midi else 1.0 + min(abs(t.midi - midi), 6) * 0.25
                 best_prev = self.col[i]
                 if i > 0:
                     best_prev = min(best_prev, self.col[i - 1])
@@ -357,16 +389,16 @@ class OnlineDP:
                 new[i] = best_prev + cost
             self.col = new
         self.pos = int(np.argmin(self.col))
-        return ScoreTarget(f"d{self.pos}", self.score[self.pos],
-                           float(self.pos), 1.0)
+        return self.targets[self.pos]
 
 
 class OnlineDTWStd:
-    """标准在线 DTW(对照臂): 逐观测列扩展 + 累计代价, (对角/水平/垂直)步模式。"""
+    """标准在线 DTW(对照臂): 逐观测列扩展 + 累计代价, (对角/水平/垂直)步模式。
+    P0.2 坐标修正: 返回 targets[pos] 的真实 onset_beats(非音符索引)。"""
 
-    def __init__(self, score_pitches: list[int]) -> None:
-        self.n = len(score_pitches)
-        self.score = score_pitches
+    def __init__(self, targets: list[ScoreTarget]) -> None:
+        self.n = len(targets)
+        self.targets = targets
         self.D = np.full(self.n, np.inf)
         self.D[0] = 0.0
 
@@ -374,27 +406,31 @@ class OnlineDTWStd:
         if midi is not None:
             new = np.empty(self.n)
             run = np.inf
-            for j, sp in enumerate(self.score):
-                c = 0.0 if sp == midi else 1.0 + min(abs(sp - midi), 6) * 0.25
+            for j, t in enumerate(self.targets):
+                c = 0.0 if t.midi == midi else 1.0 + min(abs(t.midi - midi), 6) * 0.25
                 best = min(self.D[j],
                            self.D[j - 1] if j else np.inf, run)
                 run = best + c
                 new[j] = run
             self.D = new
         pos = int(np.argmin(self.D))
-        return ScoreTarget(f"w{pos}", self.score[pos], float(pos), 1.0)
+        return self.targets[pos]
 
 
 def make_arms():
     return {
         "V04_greedy": lambda tg: CausalScoreFollower(tg),
         "V04c_greedy_tempofix": lambda tg: GreedyTempoFixed(tg),
+        # V2.1 对照 = 本轮共同修正版(含提交门控, 产品语义)
         "V21_beam": lambda tg: BeamSearchFollower(tg),
         "V21_tuned_rw4": lambda tg: BeamSearchFollower(
             tg, params=AlignV2Params(resync_after_wrong=4)),
         "V22_adaptive": lambda tg: AdaptiveRelocFollower(tg),
-        "online_dp": lambda tg: OnlineDP([t.midi for t in tg]),
-        "online_dtw_std": lambda tg: OnlineDTWStd([t.midi for t in tg]),
+        # V2.2 原始研究口径(commit_gate=False) — 固定对照, 评审要求保留
+        "V22_ungated": lambda tg: AdaptiveRelocFollower(
+            tg, params=AdaptiveRelocParams(commit_gate=False)),
+        "online_dp": lambda tg: OnlineDP(tg),
+        "online_dtw_std": lambda tg: OnlineDTWStd(tg),
     }
 
 
@@ -422,7 +458,8 @@ def validate_generation() -> None:
         for sname, sfn in SCENARIOS.items():
             for seed in range(1, N_SEEDS + 1):
                 notes = PIECES[pname]()
-                ev, tr, tp, st = sfn(notes, np.random.default_rng(seed))
+                out = sfn(notes, np.random.default_rng(seed))
+                ev, tr, tp = out[0], out[1], out[2]
                 assert len(ev) == len(tr) == len(tp), \
                     f"{pname}/{sname}: 长度不一致"
                 assert ev[0][0] <= 1.0, f"{pname}/{sname}: 起始时间戳远离 0"
@@ -431,7 +468,8 @@ def validate_generation() -> None:
                         f"{pname}/{sname}[{k}]: 时间倒退"
                 for k, ((_t, midi), onset) in enumerate(zip(ev, tr)):
                     if onset is not None:
-                        assert midi in pitch_map[pname], \
+                        # 错音替换 = 意图音高+2(P0.2 意图真值) — 允许该派生
+                        assert midi in pitch_map[pname] or (midi - 2) in pitch_map[pname], \
                             f"{pname}/{sname}[{k}]: 音高 {midi} 不在乐面内"
                         assert any(abs(onset - o) < 1e-6
                                    for o in onsets_map[pname]), \
@@ -444,57 +482,93 @@ def validate_generation() -> None:
 # 单次运行: 位置误差一律 = |估计拍位 − 真实 onset_beats|
 # ---------------------------------------------------------------------------
 
-def _run_one(follower, events, truth, tempo_truth, structure) -> dict:
-    errs, tempo_errs, lats = [], [], []
-    fpj = 0
-    prev_est = None
+def _run_one(follower, events, truth, tempo_truth, structure, kinds=None) -> dict:
+    """P0.2 口径:
+    - 事件对齐误差用 matched onset(score_beats/onset_beats), 不用 transport
+    - transport(estimated_beats)仅在 tracking 态单独评价(无该字段=如实缺省)
+    - 错误跳转 = 位移差 |Δpred−Δtruth|>1.0, 另计方向错误
+    - 恢复双判据: 首次命中 + 稳定恢复(连续3可归因事件达标), 位置口径取
+      committed_beats(伴奏真实所见; 无该字段的臂回退 matched onset)
+    - kinds("wrong"/"insert")事件不进主 MAE; 错音按意图位置单列
+    """
+    kinds = kinds or {}
+    errs, transport_errs, tempo_errs, wrong_intent_errs, lats = [], [], [], [], []
+    fpj = wrong_dir = 0
+    prev_matched = None
     prev_onset = None
     drift = 0.0
-    ests: list[float | None] = []
+    rec_pos: list[float | None] = []
     for k, (t_sec, midi) in enumerate(events):
         t0 = time.perf_counter()
         out = follower.step(t_sec, midi)
         lats.append((time.perf_counter() - t0) * 1000)
-        est = getattr(out, "estimated_beats", None)
-        if est is None:
-            est = getattr(out, "score_beats", None)
-        if est is None:
-            est = getattr(out, "onset_beats", 0.0)
-        est = float(est)
-        ests.append(est)
+        matched = getattr(out, "score_beats", None)
+        if matched is None:
+            matched = getattr(out, "onset_beats", 0.0)
+        matched = float(matched)
+        transport = getattr(out, "estimated_beats", None)   # 缺失=如实缺省
+        # 恢复口径位置: committed 优先(伴奏真实所见)
+        rpos = getattr(out, "committed_beats", None)
+        if rpos is None or getattr(out, "committed_index", -1) < 0:
+            rpos = matched
+        rec_pos.append(float(rpos))
         if midi is None:
-            # 停顿漂移: 静默观测期间估计的累计移动(应≈0 — 冻结语义)
-            if prev_est is not None:
-                drift += abs(est - prev_est)
-            prev_est = est
+            tr_est = transport if transport is not None else matched
+            if prev_matched is not None:
+                drift += abs(tr_est - prev_matched)
+            prev_matched = matched
             continue
         onset = truth[k]
-        if onset is None:
-            prev_est = None            # 不可归因: 增量判据重置
-            continue
-        errs.append(abs(est - onset))
+        kind = kinds.get(k)
         tr = getattr(out, "tempo_ratio", None)
-        if tr is not None:
+        if tr is not None and kind is None:
             tempo_errs.append(abs(tr - tempo_truth[k]))
-        # 错误跳转(beat 口径): 真值无跳(|Δonset|≤0.5)而预测大跳(>1.0)
-        if prev_est is not None and abs(est - prev_est) > 1.0 \
-                and abs(onset - prev_onset) <= 0.5:
-            fpj += 1
-        prev_est = est
+        if onset is None:
+            prev_matched = None
+            continue
+        if kind == "wrong":
+            # 错音替换: 保留意图位置 — 评价跟随器相对意图的位置
+            wrong_intent_errs.append(abs(matched - onset))
+            prev_matched = matched
+            prev_onset = onset
+            continue
+        if kind == "insert":
+            prev_matched = None      # 插入音: 增量判据重置, 不进任何误差
+            continue
+        errs.append(abs(matched - onset))
+        if transport is not None and getattr(out, "state", "tracking") == "tracking":
+            transport_errs.append(abs(transport - onset))
+        if prev_matched is not None:
+            d_pred = matched - prev_matched
+            d_true = onset - prev_onset
+            if abs(d_pred - d_true) > 1.0:
+                fpj += 1             # 位移错误(覆盖方向与距离)
+            if abs(d_pred) > 1.0 and abs(d_true) <= 0.5 and (d_pred > 0) != (d_true > 0):
+                wrong_dir += 1
+        prev_matched = matched
         prev_onset = onset
 
-    # 结构事件恢复: 从结构事件起首个 |est−truth|≤0.5 的可归因事件
+    # 恢复双判据(committed 口径)
     recovery = {}
     for s_idx in structure:
-        rec = None
+        first = None
+        stable = None
+        run = 0
         for kk in range(s_idx, len(events)):
-            if truth[kk] is None or ests[kk] is None:
+            if truth[kk] is None or kinds.get(kk) or rec_pos[kk] is None:
                 continue
-            if abs(ests[kk] - truth[kk]) <= 0.5:
-                rec = {"notes": kk - s_idx,
-                       "time_sec": round(events[kk][0] - events[s_idx][0], 3)}
-                break
-        recovery[s_idx] = rec
+            if abs(rec_pos[kk] - truth[kk]) <= 0.5:
+                if first is None:
+                    first = {"notes": kk - s_idx,
+                             "time_sec": round(events[kk][0] - events[s_idx][0], 3)}
+                run += 1
+                if run >= 3:
+                    stable = dict(first, stable_sec=round(
+                        events[kk][0] - events[s_idx][0], 3))
+                    break
+            else:
+                run = 0
+        recovery[s_idx] = {"first": first, "stable": stable}
 
     return {
         "n_errs": len(errs),
@@ -503,8 +577,11 @@ def _run_one(follower, events, truth, tempo_truth, structure) -> dict:
         "acc_01": round(float(np.mean([e <= 0.1 for e in errs])), 3) if errs else None,
         "acc_03": round(float(np.mean([e <= 0.3 for e in errs])), 3) if errs else None,
         "acc_05": round(float(np.mean([e <= 0.5 for e in errs])), 3) if errs else None,
+        "transport_mae": round(float(np.mean(transport_errs)), 4) if transport_errs else None,
+        "wrong_intent_mae": round(float(np.mean(wrong_intent_errs)), 4) if wrong_intent_errs else None,
         "tempo_mae": round(float(np.mean(tempo_errs)), 4) if tempo_errs else None,
         "false_jumps": fpj,
+        "wrong_direction_jumps": wrong_dir,
         "pause_drift_beats": round(drift, 4),
         "recovery": recovery,
         "p50_ms": round(float(np.percentile(lats, 50)), 3),
@@ -523,10 +600,12 @@ def main() -> int:
             targets = _score_targets(notes)
             for sname, sfn in SCENARIOS.items():
                 for seed in range(1, N_SEEDS + 1):
-                    ev, tr, tp, st = sfn(notes, np.random.default_rng(seed))
+                    out = sfn(notes, np.random.default_rng(seed))
+                    ev, tr, tp, st = out[0], out[1], out[2], out[3]
+                    kd = out[4] if len(out) > 4 else None
                     for aname, factory in arms.items():
                         follower = factory(targets)
-                        m = _run_one(follower, ev, tr, tp, st)
+                        m = _run_one(follower, ev, tr, tp, st, kd)
                         rows.append({"split": split, "piece": pname,
                                      "scenario": sname, "seed": seed,
                                      "arm": aname, **m})
@@ -538,7 +617,8 @@ def main() -> int:
 
 def _report(rows: list[dict]) -> None:
     arms_order = ["V04_greedy", "V04c_greedy_tempofix", "V21_beam",
-                  "V21_tuned_rw4", "V22_adaptive", "online_dp", "online_dtw_std"]
+                  "V21_tuned_rw4", "V22_adaptive", "V22_ungated",
+                  "online_dp", "online_dtw_std"]
 
     for split in SPLITS:
         sub = [r for r in rows if r["split"] == split]
@@ -567,23 +647,27 @@ def _report(rows: list[dict]) -> None:
             line += f"{v:>16.3f}"
         print(line)
 
-    print("\n==== RECOVERY (结构事件: 成功率 / 平均恢复音符数 / 平均秒) ====")
+    print("\n==== RECOVERY (committed 口径: 稳定恢复率 / 首次命中 / 稳定秒) ====")
     for a in arms_order:
-        succ = tot = 0
+        succ = tot = first_hit = 0
         notes_l, time_l = [], []
         for r in rows:
             if r["arm"] != a:
                 continue
             for rec in r["recovery"].values():
                 tot += 1
-                if rec is not None:
+                if rec["first"] is not None:
+                    first_hit += 1
+                if rec["stable"] is not None:
                     succ += 1
-                    notes_l.append(rec["notes"])
-                    time_l.append(rec["time_sec"])
+                    notes_l.append(rec["stable"]["notes"])
+                    time_l.append(rec["stable"]["time_sec"])
         rate = succ / tot if tot else float("nan")
+        fr = first_hit / tot if tot else float("nan")
         mn = sum(notes_l) / len(notes_l) if notes_l else float("nan")
         mt = sum(time_l) / len(time_l) if time_l else float("nan")
-        print(f"{a:26} rate={rate:.3f} notes={mn:.2f} time={mt:.2f}s (n={tot})")
+        print(f"{a:26} stable={rate:.3f} first={fr:.3f} notes={mn:.2f} "
+              f"time={mt:.2f}s (n={tot})")
 
     print("\n==== PAUSE DRIFT (beats, mean; 冻结语义应≈0) ====")
     for a in arms_order:
@@ -603,9 +687,17 @@ def _report(rows: list[dict]) -> None:
         print(f"{a:26} p50={float(np.mean(p50s)):.3f} p95max={max(p95s):.3f}")
 
     report = {
-        "protocol": "Benchmark V2: 7 pieces × 13 scenarios × 3 seeds × 7 arms; "
-                    "piece-level DEV/VAL/TEST split; position errors in real "
-                    "onset_beats; synthetic performances; no real-performance claim",
+        "protocol": "Benchmark V2 (P0.2 coordinates): 7 pieces × 14 scenarios "
+                    "× 3 seeds × 8 arms; piece-level DEV/VAL/TEST split; "
+                    "event-aligned errors use MATCHED onset_beats; transport "
+                    "evaluated separately (tracking only); recovery on "
+                    "committed position with first-hit + stable(×3) criteria; "
+                    "synthetic performances; no real-performance claim",
+        "evaluator_note": "≤2e4cb63 runs: DP/DTW rows used NOTE INDEX as "
+                          "beats and V2 finished-end transport mixed into "
+                          "event errors — INVALID for those cross-arm "
+                          "comparisons; this run fixes coordinates (P0.2). "
+                          "Do not cite pre-P0.2 DP/DTW numbers.",
         "matchmaker_hmm": MATCHMAKER_STATUS,
         "splits": SPLITS,
         "rows": rows,

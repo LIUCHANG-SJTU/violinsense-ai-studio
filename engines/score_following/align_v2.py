@@ -42,6 +42,7 @@ class Hypothesis:
     consecutive_wrong: int
     matched_beats: float      # 最后可靠匹配的乐谱拍位
     relo_debt: float = 0.0    # 重定位未确认证据债(V2.2 专用; V2.1 恒 0, 语义不变)
+    confirm_streak: int = 0   # 连续确认计数(错音归零; 提交门控 P0.1)
 
     def clone(self) -> "Hypothesis":
         return replace(self)
@@ -52,16 +53,22 @@ class BeamStep:
     """单步输出(含连续位置估计 — 区分 最后可靠匹配 vs 连续估计, 修复缺陷 5)。"""
     obs_time_sec: float
     obs_midi: int | None
-    score_index: int          # 连续估计位置(取束最优假设的锚点)
+    score_index: int          # 假设位置(hypothesized — 研究口径)
     score_beats: float        # 最后可靠匹配拍位
-    estimated_beats: float    # 连续估计拍位(锚点 + 速度×流逝时间; 非跟踪态冻结)
+    estimated_beats: float    # transport 估计(锚定 committed; 非跟踪/pending 冻结)
     tempo_ratio: float
     state: str
-    confidence: float         # 束内相对度量(未校准)
+    confidence: float         # 束内相对度量(未校准; pending 时封顶)
     uncertainty: float
     beam_width: int           # 峰值候选数(诊断)
     beam_gap: float = 0.0     # 束内第1/2名代价差(未校准诊断, 截断至 2.0)
     pos_spread: int = 0       # 束内位置候选分布跨度(score_index 差, 诊断)
+    # 提交门控(P0.1): committed 才允许驱动伴奏
+    committed_index: int = -1     # 已确认位置(伴奏唯一合法锚点)
+    committed_beats: float = 0.0
+    relocalization_pending: bool = False
+    confirmation_count: int = 0
+    committed_epoch: int = 0      # 每次正式重定位 +1(调度版本)
 
 
 @dataclass
@@ -81,6 +88,8 @@ class AlignV2Params:
     resync_after_wrong: int = 6       # 连续错音达到该值 → 扩窗重同步
     max_tempo_dt_sec: float = 2.0     # 速度样本的最大观测间隔(超限=暂停类, 不入 EMA)
     tempo_band_margin: float = 0.9    # 可信速度比带收缩系数(隐含比出带=结构跳跃, 不入 EMA)
+    commit_gate: bool = True          # 提交门控开关(False = V2.2 原始研究口径对照)
+    commit_confirm_notes: int = 3     # 非局部位置提交所需连续确认数
 
 
 class BeamSearchFollower:
@@ -112,6 +121,13 @@ class BeamSearchFollower:
         self.peak_beam: int = 1
         self.step_count: int = 0
         self._last_obs_time: float | None = None   # 边界校验用(时间倒退检测)
+        # 提交门控状态(P0.1): committed 是伴奏唯一合法锚点
+        self.committed_idx: int = -1
+        self.committed_time: float | None = None
+        self.committed_beats: float = float(self.targets[0].onset_beats)
+        self.committed_ratio: float = 1.0
+        self.committed_epoch: int = 0
+        self.relo_pending: bool = False
 
     # -- 内部: 单观测下的假设展开 ----------------------------------------
 
@@ -134,10 +150,12 @@ class BeamSearchFollower:
         else:
             temporal_base = 0.0   # 首个观测无时序证据
 
-        # (1) 错音 / 插入音: 观测无法解释 → 不前进, 累计错音代价 + 时序残差
+        # (1) 错音 / 插入音: 观测无法解释 → 不前进, 累计错音代价 + 时序残差;
+        # 失配重置确认进度(P0.1: 确认必须由连续有效匹配构成)
         wrong = hyp.clone()
         wrong.cum_cost += self.p.wrong_note_cost + 0.3 * temporal_base
         wrong.consecutive_wrong += 1
+        wrong.confirm_streak = 0
         out.append((wrong, self.p.wrong_note_cost))
 
         # (2) 匹配: 双向窗口 — 前向(正常/漏音) + 回退(重奏恢复), 枚举全部
@@ -168,6 +186,7 @@ class BeamSearchFollower:
             succ.last_matched_idx = idx
             succ.matched_beats = t.onset_beats
             succ.consecutive_wrong = 0
+            succ.confirm_streak = hyp.confirm_streak + 1   # 连续确认 +1(P0.1)
 
             # 速度更新(V2.2): 隐含速度比判据 — 期望间隔(d_beats×名义拍长/
             # 假设速度)与实际观测间隔之比落在可信演奏比带内才入 EMA。
@@ -269,8 +288,12 @@ class BeamSearchFollower:
         # still bounds the total).
         uniq: dict[tuple, Hypothesis] = {}
         for succ in successors:
+            # P0.1: 键含时间锚点桶/速度桶/重定位确认状态 — 不同确认进度的
+            # 候选不得互相吞并(确认语义一致性)
             key = (succ.score_index, succ.last_matched_idx,
-                   succ.consecutive_wrong, round(succ.tempo_ratio, 2))
+                   succ.consecutive_wrong, round(succ.tempo_ratio, 2),
+                   round(succ.last_match_time, 1) if succ.last_match_time is not None else -1.0,
+                   succ.relo_debt > 0, min(succ.confirm_streak, 8))
             if key not in uniq or succ.cum_cost < uniq[key].cum_cost:
                 uniq[key] = succ
         pruned = sorted(uniq.values(), key=lambda h: (h.cum_cost, h.score_index))
@@ -278,11 +301,54 @@ class BeamSearchFollower:
         self.peak_beam = max(self.peak_beam, len(self.beam))
         best = self.beam[0]
 
-        # 状态判定
+        # 提交门控(P0.1): hypothesized ≠ committed — 只有已确认位置允许
+        # 驱动伴奏。局部连续(debt=0 且锚点在 committed 前瞻窗内)直接提交
+        # (正常跟踪零额外延迟); 远距/未确认候选须连续确认达门槛才提交,
+        # 提交时 committed_epoch += 1(正式重定位, 调度版本递增)。
+        if self.p.commit_gate:
+            local_cont = (self.committed_idx < 0
+                          or self.committed_idx <= best.last_matched_idx
+                          <= self.committed_idx + self.p.lookahead)
+            if best.relo_debt <= 0 and best.confirm_streak >= 1 and local_cont:
+                self.committed_idx = best.last_matched_idx
+                self.committed_time = best.last_match_time
+                self.committed_beats = best.matched_beats
+                self.committed_ratio = best.tempo_ratio
+                self.relo_pending = False
+            elif (best.relo_debt <= 0
+                    and best.confirm_streak >= self.p.commit_confirm_notes):
+                self.committed_idx = best.last_matched_idx
+                self.committed_time = best.last_match_time
+                self.committed_beats = best.matched_beats
+                self.committed_ratio = best.tempo_ratio
+                self.committed_epoch += 1      # 正式重定位
+                self.relo_pending = False
+            else:
+                # pending = 束中存在未确认的远位候选(P0.1 语义, 51398216 实证):
+                # - 局部错音步(候选全局部)不伪装成重定位 → safety_pause 可达
+                # - 回奏/跳跃候选(远位+债未清或确认不足)→ 伴奏安全冻结
+                # unconfirmed = 证据债未清 或 连续确认未达门槛
+                def _far_unconfirmed(h: Hypothesis) -> bool:
+                    if self.committed_idx < 0:
+                        return False
+                    far = not (self.committed_idx - self.p.lookback
+                               <= h.last_matched_idx
+                               <= self.committed_idx + self.p.lookahead)
+                    unconfirmed = (h.relo_debt > 0
+                                   or h.confirm_streak < self.p.commit_confirm_notes)
+                    return far and unconfirmed
+
+                self.relo_pending = any(_far_unconfirmed(h) for h in self.beam)
+
+        # 状态判定(pending 候选禁止提前 finished — P0.1)
         n = len(self.targets)
-        if best.score_index >= n and self._finished(best):
+        if (best.score_index >= n and self._finished(best)
+                and not self.relo_pending and best.relo_debt <= 0):
             state = "finished"
             confidence, uncertainty = 1.0, 0.0
+        elif self.relo_pending:
+            state = "relocalizing"
+            confidence, uncertainty = 0.5, 0.5
         elif best.consecutive_wrong >= self.p.safety_pause_wrong_limit:
             state = "safety_pause"
             confidence, uncertainty = 0.3, 0.7
@@ -298,22 +364,19 @@ class BeamSearchFollower:
             confidence = max(0.5, min(0.95, 0.6 + 0.1 * gap))
             uncertainty = round(1.0 - confidence, 3)
 
-        # 连续估计位置(P0-4 与 Task 2-1/2): 锚点为最后可靠匹配的乐谱位置;
-        # 无可靠匹配(初始静默)时保持乐谱起点 0。paused / safety_pause /
-        # finished 状态禁止推进 — 伴奏调度器拿到的位置必须冻结在锚点
-        # (学生停下时 AI 不得继续演奏)。last_match_time 用显式 None 判断
-        # (0.0 是合法时刻, or 链会把它当假值吞掉)。
-        # Continuous estimate: frozen at the anchor whenever the state is not
-        # tracking (pause must NOT let the accompanist run ahead); explicit
-        # None check for last_match_time (0.0 is a legal timestamp).
-        if best.last_matched_idx >= 0:
-            anchor_beats = self.targets[best.last_matched_idx].onset_beats
-            if best.last_match_time is None:
+        # transport 估计(P0.1): 锚定 committed(伴奏唯一合法锚点) — pending
+        # 或非跟踪态一律冻结在 committed 锚点。last_match_time 用显式 None
+        # 判断(0.0 是合法时刻, or 链会把它当假值吞掉)。
+        # Transport estimate anchored at the COMMITTED position; frozen when
+        # pending or not tracking.
+        if self.committed_idx >= 0:
+            anchor_beats = self.targets[self.committed_idx].onset_beats
+            if self.committed_time is None:
                 elapsed = 0.0
             else:
-                elapsed = max(0.0, obs_time_sec - best.last_match_time)
-            if state == "tracking":
-                est_beats = anchor_beats + best.tempo_ratio * self.nominal_bps * elapsed
+                elapsed = max(0.0, obs_time_sec - self.committed_time)
+            if state == "tracking" and not self.relo_pending:
+                est_beats = anchor_beats + self.committed_ratio * self.nominal_bps * elapsed
             else:
                 est_beats = anchor_beats
         else:
@@ -344,4 +407,9 @@ class BeamSearchFollower:
             beam_width=len(self.beam),
             beam_gap=round(beam_gap, 3),
             pos_spread=pos_spread,
+            committed_index=self.committed_idx,
+            committed_beats=round(self.committed_beats, 3),
+            relocalization_pending=self.relo_pending,
+            confirmation_count=best.confirm_streak,
+            committed_epoch=self.committed_epoch,
         )
