@@ -17,9 +17,21 @@
  *  - A2: Web MIDI 输入(lib/webMidi.ts)→ 复用 observe 发送路径; 单音契约
  *    (同 pitch Off→On 才算重复触发); 设备断开/重连状态显示; 无设备显示
  *    "MIDI 不可用", 确定性回放完全不受影响
+ *
+ * V1.0 工作流 E(麦克风输入):
+ *  - 输入模式选择(replay/mic, data-testid=ae-input-mode): mic 模式下
+ *    演奏声部由麦克风驱动(lib/micCapture.ts: AudioWorklet 16k 采集 → YIN
+ *    → 音符事件状态机), onset → observe(取整 midi), hold_end → observe
+ *    (midi=null, 与 MIDI Note Off 同契约); replay 模式行为完全不变
+ *  - HOLD 显示: >3s 无有效输入 → "等待演奏者"(持续音去重期间不算无输入)
+ *  - 显式错误: 权限拒绝/无设备/断连均文字呈现, 不静默
+ *  - 诚实标注: 单音 YIN 检测 ≠ 多音转录(界面注明"单音旋律输入")
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { midiToNoteName } from '../lib/audioEngine'
 import { InstrumentAudioEngine } from '../lib/instrumentAudio'
+import { MicCapture } from '../lib/micCapture'
+import type { MicCaptureStatus, MicFrameStats, MicNoteEvent } from '../lib/micCapture'
 import { WebMidiInput } from '../lib/webMidi'
 import type { MidiInputInfo, MidiLinkStatus, MidiNoteEvent } from '../lib/webMidi'
 
@@ -100,6 +112,17 @@ export function AdaptiveEnsemblePanel() {
   const sendObserveRef = useRef<((t: number, midi: number | null) => void) | null>(null)
   const sessionStartRef = useRef(0)      // performance.now() 会话时钟基准
   const lastObserveTRef = useRef(0)      // 已发送 observe 的最大 t(单调钳制)
+  // ---- E(V1.0): 麦克风输入(单音旋律) ----
+  const [inputMode, setInputMode] = useState<'replay' | 'mic'>('replay')
+  const micRef = useRef<MicCapture | null>(null)
+  const [micStatus, setMicStatus] = useState<MicCaptureStatus>('idle')
+  const [micError, setMicError] = useState<string | null>(null)
+  const [micWaiting, setMicWaiting] = useState(false)   // >3s 无有效输入
+  const [micLive, setMicLive] = useState<{ midi: number | null; rms: number } | null>(null)
+  const micLiveRef = useRef<{ midi: number | null; rms: number } | null>(null)
+  const lastInputAtRef = useRef(0)       // 最近有效输入(帧或事件)时间
+  // E: 麦克风链路诊断计数(与 __aeDiag 同模式的 e2e 断言入口)
+  const micDiagRef = useRef({ frames: 0, voiced: 0, events: 0 })
 
   const clearTimers = useCallback(() => {
     timersRef.current.forEach((id) => window.clearTimeout(id))
@@ -114,6 +137,9 @@ export function AdaptiveEnsemblePanel() {
     wsRef.current = null
     sendObserveRef.current = null          // MIDI observe 通路随会话关闭
     midiRef.current?.resetHeld()           // 单音状态机不跨会话残留
+    micRef.current?.stop()                 // E: 麦克风采集随会话停止
+    setMicWaiting(false)
+    setMicLive(null)
     setRunning(false)
   }, [])
 
@@ -121,6 +147,7 @@ export function AdaptiveEnsemblePanel() {
     clearTimers()
     engineRef.current?.dispose()
     midiRef.current?.dispose()             // 释放 MIDI 绑定与回调
+    micRef.current?.stop()                 // E: 释放麦克风/音频上下文
     try { wsRef.current?.close() } catch { /* closed */ }
   }, [])
 
@@ -152,6 +179,46 @@ export function AdaptiveEnsemblePanel() {
     midi.onNote = handleMidiNote
     await midi.request()
   }, [handleMidiNote])
+
+  // E(V1.0): 麦克风音符事件 → 复用 observe 单调发送路径。onset 携带取整
+  // 音高证据(后端契约要求整数 midi), hold_end 不携带(midi=null — 与
+  // MIDI Note Off 同契约: 标记"时间推进但无音高证据", 谱面休止对齐正确)
+  const handleMicNote = useCallback((ev: MicNoteEvent) => {
+    micDiagRef.current.events += 1
+    lastInputAtRef.current = performance.now()
+    setMicWaiting(false)
+    const send = sendObserveRef.current
+    if (!send) return                      // 会话未运行: 不产生 observe
+    const midi = ev.type === 'onset'
+      ? Math.max(0, Math.min(127, Math.round(ev.midi))) : null
+    const t = 0.1 + (performance.now() - sessionStartRef.current) / 1000
+    send(t, midi)
+  }, [])
+
+  // E(V1.0): 实时电平/音高写入 ref(等待定时器节流刷入 state, 避免 32ms
+  // 一帧 setState 重渲)。持续音去重期间也算"有输入" — 否则长音会误显示
+  // "等待演奏者"
+  const handleMicStats = useCallback((s: MicFrameStats) => {
+    micDiagRef.current.frames += 1
+    if (s.voiced) micDiagRef.current.voiced += 1
+    if (s.voiced) lastInputAtRef.current = performance.now()
+    micLiveRef.current = { midi: s.midi, rms: s.rms }
+  }, [])
+
+  // E(V1.0): HOLD 显示 — mic 模式下 >3s 无有效输入 → "等待演奏者";
+  // 同一定时器把 micLiveRef 节流刷进 state(实时音高/电平显示)
+  useEffect(() => {
+    if (!running || inputMode !== 'mic' || wsState !== 'ready') {
+      setMicWaiting(false)
+      return
+    }
+    const id = window.setInterval(() => {
+      setMicLive(micLiveRef.current)
+      setMicWaiting(performance.now() - lastInputAtRef.current > 3000)
+    }, 250)
+    timersRef.current.push(id as unknown as number)
+    return () => { window.clearInterval(id) }
+  }, [running, inputMode, wsState])
 
   const handleFrame = useCallback((f: StateFrame) => {
     setFrame(f)
@@ -209,6 +276,8 @@ export function AdaptiveEnsemblePanel() {
     originRef.current = null
     lastObserveTRef.current = 0
     setPrefetchWarn(null)
+    setMicError(null)                      // E: 新会话清空上次麦克风错误
+    setMicWaiting(false)
     setEngineState('loading')
     const engine = engineRef.current ?? new InstrumentAudioEngine()
     engineRef.current = engine
@@ -247,6 +316,29 @@ export function AdaptiveEnsemblePanel() {
     if (pf.rejected > 0)
       setPrefetchWarn(`采样预热部分失败(${pf.rejected}/${pf.total})— 缺失音高播放时按需重试`)
     setEngineState('ready')
+    // E(V1.0): mic 模式 — 会话创建前先请求麦克风权限(拒绝/无设备显式报错
+    // 且不建孤儿会话); 事件回调先挂, sendObserveRef 在 WS 建立后才有值,
+    // 握手期间的事件自然丢弃
+    if (inputMode === 'mic') {
+      const mic = micRef.current ?? new MicCapture()
+      micRef.current = mic
+      mic.onNoteEvent = handleMicNote
+      mic.onStats = handleMicStats
+      mic.onStatus = setMicStatus
+      mic.onError = (e) => setMicError(e.message)
+      micDiagRef.current = { frames: 0, voiced: 0, events: 0 }
+      ;(window as unknown as { __aeMicDiag?: unknown }).__aeMicDiag
+        = micDiagRef.current
+      try {
+        await mic.start()                // 状态机每会话新建, 无跨会话残留
+      } catch (e) {
+        setMicError(e instanceof Error ? e.message : String(e))
+        return
+      }
+      lastInputAtRef.current = performance.now()
+      micLiveRef.current = null
+      setMicLive(null)
+    }
     setWsState('connecting')
     const r = await fetch('/api/v1/ensemble/sessions', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -277,17 +369,20 @@ export function AdaptiveEnsemblePanel() {
         setRunning(true)
         // P0.2: 不可变 onset 时间 — 每事件捕获自己的常量
         // observation_time = onset_beats × 60 / BPM(休止/长音天然正确)
+        // E: mic 模式下演奏声部由麦克风驱动, 不注入确定性回放 observe
         const part = DEMO_PARTS.find((p) => p.part_id === voice) as Part
         let tickTimer = 0
-        part.events.forEach((ev, i) => {
-          const obsAt = ev.onset_beats * SPB
-          const midiVal = ev.midi
-          const obsTime = obsAt + 0.1
-          timersRef.current.push(window.setTimeout(() => {
-            sendObserve(obsTime, midiVal)    // A1/A2: 复用单调 observe 路径
-            void i
-          }, obsAt * 1000))
-        })
+        if (inputMode === 'replay') {
+          part.events.forEach((ev, i) => {
+            const obsAt = ev.onset_beats * SPB
+            const midiVal = ev.midi
+            const obsTime = obsAt + 0.1
+            timersRef.current.push(window.setTimeout(() => {
+              sendObserve(obsTime, midiVal)    // A1/A2: 复用单调 observe 路径
+              void i
+            }, obsAt * 1000))
+          })
+        }
         // tick 由 performance.now() 实际经过时间推导(禁止共享变量累加)
         tickTimer = window.setInterval(() => {
           const elapsed = (performance.now() - sessionStartRef.current) / 1000
@@ -312,12 +407,15 @@ export function AdaptiveEnsemblePanel() {
     ws.onerror = () => { setWsState('error'); clearTimers() }
     ws.onclose = () => {
       sendObserveRef.current = null       // MIDI observe 通路随连接关闭失效
+      micRef.current?.stop()              // E: 断连随停麦克风采集
+      // E: 会话中途断连 → 显式错误(自然收尾 close 时 running 已为 false)
+      if (running2.current) setMicError('WS 连接中断 — 会话已终止')
       setWsState((prev) => (prev === 'error' ? 'error' : 'idle'))
       clearTimers()
       engineRef.current?.allNotesOff()
       setRunning(false)
     }
-  }, [voice, handleFrame, stopAll])
+  }, [voice, handleFrame, stopAll, inputMode, handleMicNote, handleMicStats])
 
   const st = frame?.state ?? (wsState === 'ready' ? 'READY' : wsState.toUpperCase())
   const committed = frame?.committed_index ?? -1
@@ -353,7 +451,18 @@ export function AdaptiveEnsemblePanel() {
           <option value="piano">钢琴</option>
           <option value="guitar">吉他</option>
         </select>
-        <span className="ml-2 opacity-70">输入 v1 = 确定性回放 · 其余声部自适应伴奏</span>
+        <span className="ml-2 opacity-70">输入</span>
+        <select data-testid="ae-input-mode" value={inputMode} disabled={running}
+                onChange={(e) => setInputMode(e.target.value as typeof inputMode)}
+                className="rounded bg-[color:var(--bg-secondary)] px-1">
+          <option value="replay">确定性回放</option>
+          <option value="mic">麦克风输入 · 单音旋律</option>
+        </select>
+        <span className="ml-2 opacity-70">
+          {inputMode === 'mic'
+            ? '演奏声部由麦克风驱动(单音 YIN 检测, 非多音转录) · 其余声部自适应伴奏'
+            : 'v1 = 确定性回放 · 其余声部自适应伴奏'}
+        </span>
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button data-testid="ae-start" disabled={running || wsState === 'connecting'}
@@ -400,6 +509,27 @@ export function AdaptiveEnsemblePanel() {
           启用 MIDI 输入
         </button>
       </div>
+      {/* E(V1.0): 麦克风模式状态行 — 状态/实时音高/等待演奏者/显式错误。
+          诚实标注: 单音 YIN 检测 ≠ 多音转录(模式选择器已注明"单音旋律") */}
+      {inputMode === 'mic' && (
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+          <span data-testid="ae-mic-state">麦克风: {micStatus}</span>
+          {micLive && micLive.midi !== null && (
+            <span data-testid="ae-mic-live" className="tabular-nums">
+              实时音高: {midiToNoteName(Math.round(micLive.midi))}
+              ({micLive.midi.toFixed(1)}) · RMS {micLive.rms.toFixed(3)}
+            </span>
+          )}
+          {running && micWaiting && (
+            <span data-testid="ae-mic-waiting" className="text-amber-500">
+              等待演奏者…
+            </span>
+          )}
+          {micError && (
+            <span data-testid="ae-mic-error" className="text-red-500">{micError}</span>
+          )}
+        </div>
+      )}
       <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4"
           data-testid="ae-state">
         <div>状态: <b>{st}</b></div>
