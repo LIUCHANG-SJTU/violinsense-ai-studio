@@ -39,8 +39,9 @@ fi
 # 3) Playwright(现有 chromium-1248 executablePath)
 CHROMIUM=$(ls -d ~/.cache/ms-playwright/chromium-1248/chrome-linux/chrome 2>/dev/null | head -1)
 cd web
+"$NPM" install -D @playwright/test@1.66.0 --no-audit --no-fund >/dev/null 2>&1 || true
 CHROMIUM_PATH="$CHROMIUM" E2E_BASE="http://127.0.0.1:8901" \
-  "$NPM" exec playwright test --config tests/e2e/playwright.config.ts || FAIL=1
+  "$NPM" exec playwright test --config tests/e2e/playwright.config.ts 2>&1 | tail -30 || FAIL=1
 
 kill $UVI_PID 2>/dev/null || true
 echo "AE_E2E_DONE FAIL=$FAIL"
