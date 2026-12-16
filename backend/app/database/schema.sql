@@ -300,7 +300,7 @@ CREATE TABLE IF NOT EXISTS workspace_assets (
     -- Seven asset kinds: score / recording / generated audio / analysis /
     -- practice / accompaniment record / motion analysis. Mirrors ASSET_KINDS
     -- in workspace.py and the 0003→0005 migration chain.
-    kind TEXT NOT NULL CHECK (kind IN ('score', 'recording', 'generation', 'analysis', 'practice', 'accompaniment', 'motion')),
+    kind TEXT NOT NULL CONSTRAINT workspace_assets_kind_check CHECK (kind IN ('score', 'recording', 'generation', 'analysis', 'practice', 'accompaniment', 'motion')),
     title TEXT NOT NULL,
     meta_json JSONB NOT NULL DEFAULT '{}'::jsonb,
     file_ref TEXT,
@@ -320,7 +320,7 @@ CREATE TABLE IF NOT EXISTS workspace_assets (
     -- children stay queryable with a severed link instead of cascading out
     -- of existence; the API layer additionally soft-delete-protects
     -- referenced parents.
-    parent_asset_id UUID REFERENCES workspace_assets(id) ON DELETE SET NULL,
+    parent_asset_id UUID CONSTRAINT workspace_assets_parent_asset_id_fk REFERENCES workspace_assets(id) ON DELETE SET NULL,
     -- 项目归属(可选): 不透明标识符 ≤128 字符; 多用户模式将绑定 projects 表
     -- 外键(当前单用户 schema 无 projects 表, 不虚构)。
     -- Optional project attribution: opaque identifier ≤128 chars; multi-user

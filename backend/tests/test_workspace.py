@@ -1117,14 +1117,32 @@ def test_pg_migration_0005_upgrade_roundtrip_on_0003_shape(pg_dsn, monkeypatch):
         replay_def = _kind_check_def(mig_dsn)
         assert replay_def is not None and "'motion'" in replay_def
 
-        # 降级: 还原 0003 形态(列消失, 约束回到五类)。
-        # Downgrade: back to the 0003 shape (columns gone, five kinds again).
+        # 降级: 还原 0003 形态(列消失, 约束回到五类 NOT VALID — 保数据)。
+        # Downgrade: back to the 0003 shape (columns gone; five-kind CHECK
+        # re-added NOT VALID so existing 7-kind rows survive).
         _run_0005_downgrade_source(mig_dsn)
         down_def = _kind_check_def(mig_dsn)
         assert down_def is not None and "accompaniment" not in down_def and "'motion'" not in down_def
+        assert "NOT VALID" in down_def, "downgrade must not re-validate surviving 7-kind rows"
         cols = _workspace_columns(mig_dsn)
         for col in ("source_module", "parent_asset_id", "project_id"):
             assert col not in cols, f"downgrade must drop {col}"
+        # NOT VALID 只豁免既有行 — 新写入的 5 类外 kind 仍必须被拒。
+        # NOT VALID only exempts EXISTING rows — a NEW write outside the five
+        # kinds must still be rejected.
+        violated_down = False
+        with connect_pg(mig_dsn) as conn, conn.cursor() as cur:
+            try:
+                cur.execute(
+                    "INSERT INTO workspace_assets (owner, kind, title) "
+                    "VALUES ('migtest', 'motion', 'post-downgrade')"
+                )
+                conn.commit()
+            except Exception as exc:
+                violated_down = True
+                conn.rollback()
+                assert "check" in str(exc).lower() or "CheckViolation" in type(exc).__name__
+        assert violated_down, "post-downgrade inserts must obey the five-kind CHECK"
 
         # 再升级恢复 R5 形态(往返一致)。
         # Re-upgrade restores the R5 shape (round-trip consistency).
@@ -1176,6 +1194,17 @@ def test_pg_schema_sql_bootstrap_then_alembic_head_is_noop(pg_dsn, monkeypatch):
                 "AND pg_get_constraintdef(oid) LIKE '%kind%'"
             )
             assert cur.fetchone()[0] == 1
+            # 引导库 + 增量迁移后必须恰一个 FK — 0005 的目录查询以显式命名
+            # (workspace_assets_parent_asset_id_fk)识别 schema.sql 内联命名
+            # 约束, 否则会产生重复外键。
+            # Exactly one FK after bootstrap + incremental migrations — 0005
+            # locates the schema.sql-named constraint via its explicit name;
+            # otherwise a duplicate foreign key would appear.
+            cur.execute(
+                "SELECT COUNT(*) FROM pg_constraint WHERE conrelid = "
+                "'workspace_assets'::regclass AND contype = 'f'"
+            )
+            assert cur.fetchone()[0] == 1, "no duplicate FK after boot + head"
             cur.execute(
                 "INSERT INTO workspace_assets (owner, kind, title, source_module, project_id) "
                 "VALUES ('boot', 'motion', 'bootstrapped', 'motion_studio', 'p1') RETURNING id"

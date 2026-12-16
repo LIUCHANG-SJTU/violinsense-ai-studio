@@ -212,6 +212,8 @@ _ASSET_COLS_WITH_TAGS = (
 
 
 def _asset_row_to_dict(row: Any) -> dict[str, Any]:
+    # 列序 = _ASSET_COLS(12 列, 索引 0-11) + tags(索引 12)。
+    # Column order = _ASSET_COLS (12 columns, indices 0-11) + tags (index 12).
     return {
         "id": str(row[0]),
         "owner": row[1],
@@ -222,10 +224,10 @@ def _asset_row_to_dict(row: Any) -> dict[str, Any]:
         "deleted_at": _iso(row[6]),
         "created_at": _iso(row[7]),
         "updated_at": _iso(row[8]),
-        "source_module": row[10],
-        "parent_asset_id": str(row[11]) if row[11] else None,
-        "project_id": row[12],
-        "tags": list(row[13]) if row[13] else [],
+        "source_module": row[9],
+        "parent_asset_id": str(row[10]) if row[10] else None,
+        "project_id": row[11],
+        "tags": list(row[12]) if row[12] else [],
     }
 
 
@@ -384,7 +386,7 @@ class WorkspaceStore:
         out: list[dict[str, Any]] = []
         for r in rows:
             item = _asset_row_to_dict(r)
-            item["chain_depth"] = int(r[14])
+            item["chain_depth"] = int(r[13])
             out.append(item)
         return out
 

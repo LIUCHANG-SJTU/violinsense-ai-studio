@@ -188,10 +188,20 @@ def downgrade() -> None:
     for column in ("parent_asset_id", "project_id", "source_module"):
         conn.execute(sa.text(f"ALTER TABLE workspace_assets DROP COLUMN IF EXISTS {column}"))
 
-    # kind CHECK 还原为 5 类(0003 形态)。
-    # Restore the kind CHECK to the 5-value (0003) shape.
+    # kind CHECK 还原为 5 类(0003 形态)。必须 NOT VALID: 表里可能已存在
+    # 7 类形态下写入的 accompaniment/motion 行, 带 NOT VALID 重建约束可跳过
+    # 既有行校验(降级成功、用户数据不破坏), 新写入仍受 5 类约束 — 这是
+    # 数据保全与约束还原之间的诚实折衷; 自托管者清掉超集行后可手工
+    # VALIDATE CONSTRAINT 恢复完全校验。
+    # Restore the kind CHECK to the 5-value (0003) shape. NOT VALID is
+    # mandatory here: rows written under the 7-kind shape (accompaniment /
+    # motion) may exist, and a plain ADD CONSTRAINT would validate them and
+    # fail — NOT VALID skips validation of EXISTING rows (downgrade succeeds,
+    # user data survives) while still enforcing the 5 kinds on NEW writes.
+    # Self-hosters can delete the supersets and run VALIDATE CONSTRAINT to
+    # restore full validation.
     for name in _kind_check_names(conn):
         conn.execute(sa.text(f"ALTER TABLE workspace_assets DROP CONSTRAINT IF EXISTS {name}"))
     conn.execute(sa.text(
         f"ALTER TABLE workspace_assets ADD CONSTRAINT {KIND_CHECK_NAME} "
-        f"{_kind_check_sql(OLD_KINDS)}"))
+        f"{_kind_check_sql(OLD_KINDS)} NOT VALID"))
