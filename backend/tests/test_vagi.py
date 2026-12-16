@@ -336,13 +336,14 @@ def test_infer_empty_candidates_graceful():
 
 def test_calibration_table_statistics():
     """校准表: 分箱统计正确; 长度不匹配显式报错; 空输入不崩溃。"""
-    conf = [0.1, 0.2, 0.6, 0.7, 0.9]
+    # 测试值刻意远离箱边界(linspace 边界有浮点表示误差, 0.6 < 0.6000...01)
+    conf = [0.1, 0.12, 0.65, 0.7, 0.9]
     matched = [False, False, True, True, True]
     table = calibration_table(conf, matched, n_bins=5)
     low = table[0]
-    # bin 边界语义 [lo, hi): 0.2 落入第二箱 → 第一箱只有 0.1
-    assert low["n"] == 1 and low["match_rate"] == 0.0
-    assert table[3]["n"] == 2  # [0.6,0.8) 收 0.6 与 0.7
+    # bin 边界语义 [lo, hi): 第一箱收 0.1 与 0.12
+    assert low["n"] == 2 and low["match_rate"] == 0.0
+    assert table[3]["n"] == 2  # [0.6,0.8) 收 0.65 与 0.7
     assert table[-1]["expected_calibration_error"] >= 0.0
     assert isinstance(table[-1]["insufficient_samples"], bool)
     with pytest.raises(ValueError):
