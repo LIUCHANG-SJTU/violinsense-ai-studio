@@ -461,7 +461,15 @@ def _segment_phases(times: np.ndarray, f0: np.ndarray, rms_db: np.ndarray,
     cents = np.full(seg_db.size, np.nan)
     idx = np.nonzero(~np.isnan(f0[start:end]))[0]
     ref = float(np.nanmedian(f0[start:end])) if idx.size else 1.0
-    cents[idx] = 1200.0 * np.log2(np.nan_to_num(f0[start:end], nan=1.0) / max(ref, 1e-9))
+    # 修正(R5 主代理, 真实数据 51480080 实证): 右侧必须按 idx 索引 — 旧版
+    # 用整段 f0[start:end] 赋给 cents[idx], 跨度内有 NaN 帧(真实录音常态;
+    # 合成夹具 100% 有声故从未触发)时形状不匹配崩溃。
+    # Fix (R5 main agent, real-data job 51480080): the RHS must be indexed
+    # by idx too — assigning the whole span's f0 to cents[idx] crashes on
+    # any span containing NaN frames (normal for real recordings; the
+    # 100%-voiced synthetic fixtures never hit it).
+    cents[idx] = 1200.0 * np.log2(
+        np.nan_to_num(f0[start:end][idx], nan=1.0) / max(ref, 1e-9))
     transition_end = attack_end
     stable = 0
     for i in range(attack_end, seg_db.size):
