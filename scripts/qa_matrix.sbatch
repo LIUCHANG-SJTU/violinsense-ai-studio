@@ -288,7 +288,7 @@ layer_L3() {
   local status=PASS; [ $lrc -ne 0 ] && status=FAILED
   local t1=$(date +%s)
   write_frag L3 RC=$lrc STATUS=$status CMD="cd web && npm run build (tsc --noEmit && vite build)" \
-    PASSED=1 FAILED=$((1 - lrc)) SKIPPED=0 \
+    PASSED=$((1 - lrc)) FAILED=$lrc SKIPPED=0 \
     NOTES="dist_files=$dist_n index_html=$dist_html" \
     EVIDENCE="$QA_OUT/logs/L3_frontend_build.log;web/dist/index.html" \
     START=$t0 END=$t1
@@ -646,7 +646,11 @@ for entry in sorted(os.listdir(repo)):
             break
     counts[entry] = n
     total_ws += n
-git_n = sum(len(files) for _, _, files in os.walk(repo / ".git"))
+git_path = repo / ".git"
+# worktree 的 .git 是文件(gitdir 指针), 非 .git 目录 — 如实区分
+# a worktree's .git is a gitdir pointer file, not a directory — report honestly.
+git_n = (sum(len(files) for _, _, files in os.walk(git_path))
+         if git_path.is_dir() else (1 if git_path.is_file() else 0))
 print(f"inodes_worktree={total_ws} inodes_dotgit={git_n}")
 top = sorted(counts.items(), key=lambda kv: -kv[1])[:10]
 print("inode_top10: " + ", ".join(f"{k}={v}" for k, v in top))
