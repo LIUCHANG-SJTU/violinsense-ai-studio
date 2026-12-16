@@ -1,45 +1,20 @@
+/**
+ * web/src/index.css — 全局样式与组件类 (Layer 3)
+ * web/src/index.css — global styles and component classes (Layer 3)
+ *
+ * 范围 (Scope): 组件类唯一来源。设计 token(--vs-*)已迁移至 design/tokens.css
+ *   (Layer 1/2), 本文件只消费变量, 不再定义颜色值。
+ * Scope: single source for component classes. Design tokens (--vs-*) moved to
+ *   design/tokens.css (Layers 1-2); this file only consumes variables.
+ * 规范: web/design/DESIGN.md — 类名带 vs- 前缀为 V1.0 新增, studio-系与 btn-系为既有兼容。
+ * Spec: web/design/DESIGN.md — vs- prefixed classes are V1.0 additions;
+ *   studio-family and btn-family classes are existing compatibility classes.
+ */
+@import './design/tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-:root,
-html.dark {
-  --vs-canvas: #111214;
-  --vs-rail: #151619;
-  --vs-surface: #1a1b1f;
-  --vs-surface-elevated: #22242a;
-  --vs-surface-inset: #121316;
-  --vs-border: rgba(255, 255, 255, 0.085);
-  --vs-border-strong: rgba(255, 255, 255, 0.16);
-  --vs-text: #edeae4;
-  --vs-text-muted: #b5b8be;
-  --vs-text-subtle: #8b9099;
-  --vs-teal: #49bfb3;
-  --vs-teal-strong: #2ea89c;
-  --vs-teal-fg: #072220;
-  --vs-amber: #c98648;
-  --vs-amber-soft: rgba(184, 115, 51, 0.16);
-  --vs-danger: #e55b5b;
-}
-
-html.light {
-  --vs-canvas: #f5f2eb;
-  --vs-rail: #ede8dc;
-  --vs-surface: #fbf9f4;
-  --vs-surface-elevated: #ffffff;
-  --vs-surface-inset: #efebe1;
-  --vs-border: rgba(28, 25, 23, 0.1);
-  --vs-border-strong: rgba(28, 25, 23, 0.2);
-  --vs-text: #1c1b19;
-  --vs-text-muted: #4b4945;
-  --vs-text-subtle: #6f6c65;
-  --vs-teal: #1d8077;
-  --vs-teal-strong: #176c64;
-  --vs-teal-fg: #f7faf9;
-  --vs-amber: #9e5d21;
-  --vs-amber-soft: rgba(158, 93, 33, 0.12);
-  --vs-danger: #c63737;
-}
 
 @layer base {
   html {
@@ -50,16 +25,18 @@ html.light {
   body {
     background-color: var(--vs-canvas);
     color: var(--vs-text);
-    font-family: 'Plus Jakarta Sans', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-sans);
     @apply antialiased;
   }
   ::selection {
-    background-color: rgba(73, 191, 179, 0.28);
+    background-color: var(--vs-teal-wash);
     color: var(--vs-text);
   }
 }
 
 @layer components {
+  /* ---------- 既有组件类 (兼容层, 值由 tokens.css 驱动) ---------- */
+  /* Existing classes (compatibility, values driven by tokens.css) */
   .studio-surface {
     background-color: var(--vs-surface);
     border: 1px solid var(--vs-border);
@@ -96,7 +73,7 @@ html.light {
     color: var(--vs-amber);
   }
   .tabular-metrics {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
   .btn-primary {
@@ -105,7 +82,7 @@ html.light {
     @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-150 hover:opacity-90 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45;
   }
   .btn-primary:focus-visible {
-    box-shadow: 0 0 0 2px rgba(46, 168, 156, 0.45);
+    box-shadow: 0 0 0 2px var(--vs-focus);
   }
   .btn-secondary {
     background-color: var(--vs-surface-inset);
@@ -117,16 +94,16 @@ html.light {
     border-color: var(--vs-teal);
   }
   .btn-secondary:focus-visible {
-    box-shadow: 0 0 0 2px rgba(46, 168, 156, 0.35);
+    box-shadow: 0 0 0 2px var(--vs-focus);
   }
   .btn-amber {
-    background-color: var(--vs-amber-soft);
-    border: 1px solid rgba(184, 115, 51, 0.42);
-    color: var(--vs-amber);
+    background-color: var(--vs-champagne-soft);
+    border: 1px solid var(--vs-champagne);
+    color: var(--vs-champagne-strong);
     @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all duration-150 hover:opacity-90 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45;
   }
   .btn-amber:focus-visible {
-    box-shadow: 0 0 0 2px rgba(184, 115, 51, 0.45);
+    box-shadow: 0 0 0 2px var(--vs-focus);
   }
   .studio-input {
     background-color: var(--vs-surface-inset);
@@ -136,5 +113,159 @@ html.light {
   }
   .studio-input:focus {
     border-color: var(--vs-teal-strong);
+  }
+
+  /* ---------- V1.0 新增组件类 (见 DESIGN.md §5) ---------- */
+  /* V1.0 component classes (see DESIGN.md §5) */
+
+  /* 工作站面板: surface 底 + 1px 发丝线 + 6px 仪器倒角; 不加阴影 */
+  /* Workstation panel: surface + 1px hairline + 6px instrument chamfer; no shadow */
+  .vs-panel {
+    background-color: var(--vs-surface);
+    border: 1px solid var(--vs-border);
+    border-radius: var(--vs-radius-panel);
+  }
+
+  /* 面板头: 丝印区块框语法 — 大写眉标嵌在 1px 下缘发丝线上 (Korg SilkFrame) */
+  /* Panel head: silkscreen grammar — uppercase eyebrow on a 1px bottom hairline */
+  .vs-panel-head {
+    @apply flex flex-wrap items-center justify-between gap-2 px-4 py-2.5;
+    border-bottom: 1px solid var(--vs-border);
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .vs-panel-head > :first-child {
+    @apply text-[11px] font-semibold uppercase;
+    letter-spacing: 0.08em;
+    color: var(--vs-text-subtle);
+  }
+
+  /* 眉标: 拉丁大写 +0.08em; 中文无字距 */
+  /* Eyebrow: Latin uppercase tracked; CJK untracked */
+  .vs-eyebrow {
+    @apply text-[11px] font-semibold uppercase;
+    letter-spacing: 0.08em;
+    color: var(--vs-text-subtle);
+  }
+  .vs-eyebrow-champagne {
+    color: var(--vs-champagne-strong);
+  }
+
+  /* 读数井: 凹槽 + 顶部 1px 内暗线, 井里不放按钮 (Blackmagic well) */
+  /* Readout well: recessed slot with a 1px inner top shadow line */
+  .vs-well {
+    background-color: var(--vs-surface-inset);
+    border: 1px solid var(--vs-border);
+    border-radius: var(--vs-radius-well);
+    box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.25);
+  }
+  html.light .vs-well {
+    box-shadow: inset 0 1px 0 rgba(28, 26, 23, 0.08);
+  }
+
+  /* 缝式容器: 父底色 = 边线色, 子面板 gap:1px — 面板间只有一条 1px 缝 (Ableton seam)
+     display 由使用方声明(grid / inline-grid), 本类只负责缝的材质 */
+  /* Seam container: parent bg = border color, children 1px seams; caller declares display */
+  .vs-strip {
+    border: 1px solid var(--vs-border);
+    border-radius: var(--vs-radius-panel);
+    background-color: var(--vs-border);
+  }
+  .vs-strip > * {
+    background-color: var(--vs-surface);
+  }
+
+  /* 规格行: 左标签 / 右数值, 上缘发丝线 (Sennheiser/Stripe spec row) */
+  /* Spec row: left label / right value, hairline separated */
+  .vs-hairline-row {
+    @apply flex items-center justify-between gap-3 py-2;
+    border-top: 1px solid var(--vs-border);
+  }
+  .vs-hairline-row:first-child {
+    border-top: none;
+  }
+
+  /* 分段量表: inset 井底; 填充层自带分段镂空, 空表 = 干净的井 (Ableton meter) */
+  /* Segmented meter: inset well; the fill carries the segment cut-outs, empty = clean well */
+  .vs-meter {
+    @apply relative h-2 w-full overflow-hidden;
+    background-color: var(--vs-surface-inset);
+    border-radius: var(--vs-radius-well);
+  }
+  .vs-meter-fill {
+    @apply absolute inset-y-0 left-0;
+    background-color: var(--vs-teal);
+    background-image: repeating-linear-gradient(
+      to right,
+      transparent 0,
+      transparent 4px,
+      var(--vs-surface-inset) 4px,
+      var(--vs-surface-inset) 5px
+    );
+    transition: width var(--vs-dur-base) var(--vs-ease-instrument);
+  }
+  .vs-meter-fill-danger {
+    background-color: var(--vs-danger);
+  }
+
+  /* 分段选择: 等高方键, 选中 = elevated 底 + 顶部 2px teal 线 (Ableton segment) */
+  /* Segment strip: equal-height keys; selected = elevated + 2px teal top line */
+  .vs-segment {
+    @apply px-3 py-1.5 text-xs font-medium transition-colors;
+    color: var(--vs-text-subtle);
+    transition-duration: var(--vs-dur-fast);
+  }
+  .vs-segment:hover {
+    color: var(--vs-text);
+  }
+  .vs-segment-active {
+    background-color: var(--vs-surface-elevated);
+    color: var(--vs-text);
+    box-shadow: inset 0 2px 0 0 var(--vs-teal-strong);
+  }
+
+  /* 读数三件套: 标签在上(11px subtle) / 数值居中(mono tabular) / 单位降一档 */
+  /* Readout triad: label over value (mono tabular) with unit one step down */
+  .vs-readout {
+    @apply flex flex-col justify-center;
+  }
+  .vs-readout-label {
+    @apply text-[11px] font-medium uppercase;
+    letter-spacing: 0.06em;
+    color: var(--vs-text-subtle);
+  }
+  .vs-readout-value {
+    @apply font-medium;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--vs-text);
+  }
+  .vs-readout-unit {
+    @apply text-[11px] font-normal;
+    color: var(--vs-text-subtle);
+  }
+
+  /* 状态点: 6pt 圆点 + mono 状态词 (Vercel ● Ready 语法) */
+  /* Status dot: 6pt dot + mono status word */
+  .vs-status-dot {
+    @apply inline-block h-1.5 w-1.5 rounded-full;
+    background-color: var(--vs-teal);
+  }
+  .vs-status-dot-live {
+    background-color: var(--vs-live);
+  }
+  .vs-status-dot-champagne {
+    background-color: var(--vs-champagne);
+  }
+  .vs-status-dot-danger {
+    background-color: var(--vs-danger);
+  }
+
+  /* 品牌页扉页元素: 衬线展示标题 */
+  /* Brand editorial display headline (serif) */
+  .vs-editorial-title {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.01em;
   }
 }

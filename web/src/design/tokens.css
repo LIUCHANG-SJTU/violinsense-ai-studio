@@ -1,0 +1,209 @@
+/**
+ * web/src/design/tokens.css — ViolinSense Design System V1.0 token 层
+ * web/src/design/tokens.css — ViolinSense Design System V1.0 token layer
+ *
+ * 范围 (Scope): 设计 token 唯一来源 — 三层架构:
+ *   Layer 1 原始色 (primitive)  → 主题不变的品牌色值
+ *   Layer 2 语义色 (semantic)   → --vs-* 职务变量, 深浅双主题
+ *   (Layer 3 组件类在 index.css, 消费本文件)
+ * 兼容性: 现有 --vs-* 变量名全部保留(studio-* 组件类与全站页面依赖);
+ *   --vs-amber 语义自 V1.0 起从锈铜 #B87333 平移为香槟金族(见 web/design/DESIGN.md §2.1)。
+ * 规范: web/design/DESIGN.md — 改 token 必须先改规范。
+ * Specification: web/design/DESIGN.md — update the spec before touching tokens.
+ */
+
+/* ============================================================
+ * Layer 1 — 原始品牌色 (primitive, 不随主题)
+ * Layer 1 — Primitive brand colors (theme-invariant)
+ * 推荐色系 → 落点: 石墨黑/工业灰/象牙白/香槟金/测量青
+ * ============================================================ */
+:root {
+  --vs-brand-graphite: #151618;   /* 石墨黑 graphite black */
+  --vs-brand-industrial: #292B2E; /* 工业灰 industrial gray */
+  --vs-brand-ivory: #EAE5D9;      /* 象牙白 ivory */
+  --vs-brand-champagne: #C8A16A;  /* 香槟金 champagne gold */
+  --vs-brand-teal: #84B7B5;       /* 测量青 measurement teal */
+}
+
+/* ============================================================
+ * Layer 2 — 语义 token: Dark / Graphite (默认主题, html.dark)
+ * Layer 2 — Semantic tokens: Dark / Graphite (default theme)
+ * 层级只靠明度: inset(凹) < surface(平) < elevated(抬起)
+ * ============================================================ */
+:root,
+html.dark {
+  /* --- 结构灰阶 (structure) --- */
+  --vs-canvas: #151618;            /* 全屏底 石墨黑 */
+  --vs-rail: #191B1D;              /* 侧栏轨道 / 分层带 */
+  --vs-surface: #1E2023;           /* 面板主表面 */
+  --vs-surface-elevated: #292B2E;  /* 抬起一级: 表头/选中行/工具条 (工业灰) */
+  --vs-surface-inset: #101113;     /* 凹槽: 读数井/输入槽/量表底 (禁纯黑做全屏底) */
+  --vs-border: rgba(234, 229, 217, 0.08);       /* 1px 发丝线 */
+  --vs-border-strong: rgba(234, 229, 217, 0.16); /* 主刻度/输入描边 */
+
+  /* --- 文字 (象牙白刻字, 永远不用纯白) --- */
+  --vs-text: #EAE5D9;
+  --vs-text-muted: #B3AFA4;
+  --vs-text-subtle: #86837B;       /* 刻度/单位/编号, 不排正文 */
+
+  /* --- 测量青: 数据信号 + 交互主色 (dark 双职) --- */
+  --vs-teal: #84B7B5;              /* 被测量的数: 曲线/量表/动态数值 */
+  --vs-teal-strong: #6BA6A3;       /* 实心主按钮底 / 选中态 */
+  --vs-teal-fg: #0A2523;           /* 青底上的字: 深墨, 不用白 */
+  --vs-teal-wash: rgba(132, 183, 181, 0.14); /* 数据高亮底 / 图表 fill */
+
+  /* --- 香槟金: 身份/题字/「今日」— 每屏一处主体 --- */
+  --vs-champagne: #C8A16A;         /* 深底金字, 对比 7.5:1 */
+  --vs-champagne-strong: #D9B98C;
+  --vs-champagne-soft: rgba(200, 161, 106, 0.14);
+  --vs-champagne-fg: #221A0E;      /* 香槟金实底上的字 (近黑) */
+
+  /* --- 旧 amber 语义 → 香槟金 (兼容层, 见 §2.1) --- */
+  --vs-amber: #C8A16A;
+  --vs-amber-soft: rgba(200, 161, 106, 0.14);
+
+  /* --- 信号 / 状态 --- */
+  --vs-danger: #E0655F;            /* 只做 ≤12pt 的点与细条, 不做底色 */
+  --vs-live: #EAE5D9;              /* 「正在发生」: LED/播放头/当前项 */
+
+  /* --- 焦点与浮层 --- */
+  --vs-focus: rgba(132, 183, 181, 0.45);
+  --vs-shadow-overlay: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* ============================================================
+ * Layer 2 — 语义 token: Light / Warm Ivory (html.light)
+ * 信号色在浅底必须压暗 (Sennheiser 纪律)
+ * ============================================================ */
+html.light {
+  /* --- 结构灰阶 --- */
+  --vs-canvas: #EAE5D9;            /* 象牙白纸面 */
+  --vs-rail: #E2DCCF;
+  --vs-surface: #F3EFE5;
+  --vs-surface-elevated: #FBF8F1;
+  --vs-surface-inset: #E7E1D3;
+  --vs-border: rgba(28, 26, 23, 0.10);
+  --vs-border-strong: rgba(28, 26, 23, 0.20);
+
+  /* --- 文字 (暖墨, 永远不用纯黑) --- */
+  --vs-text: #1C1A17;
+  --vs-text-muted: #4A4741;
+  --vs-text-subtle: #736F66;
+
+  /* --- 测量青 (浅底压暗) --- */
+  --vs-teal: #1C6E67;
+  --vs-teal-strong: #155B55;
+  --vs-teal-fg: #F2FAF8;
+  --vs-teal-wash: rgba(31, 122, 114, 0.10);
+
+  /* --- 香槟金 (浅底加深, 小字用 champagne-strong 保 4.5:1) --- */
+  --vs-champagne: #8C6A2F;
+  --vs-champagne-strong: #7A5B2A;
+  --vs-champagne-soft: rgba(140, 106, 47, 0.12);
+  --vs-champagne-fg: #F7F1E4;
+
+  /* --- 旧 amber 语义 → 香槟金 (兼容层) --- */
+  --vs-amber: #8C6A2F;
+  --vs-amber-soft: rgba(140, 106, 47, 0.12);
+
+  /* --- 信号 / 状态 --- */
+  --vs-danger: #B93A34;
+  --vs-live: #1C1A17;
+
+  /* --- 焦点与浮层 --- */
+  --vs-focus: rgba(28, 110, 103, 0.40);
+  --vs-shadow-overlay: 0 2px 8px rgba(28, 26, 23, 0.12);
+}
+
+/* ============================================================
+ * 尺寸 / 字体 / 动效 token (双主题共享)
+ * Dimension / type / motion tokens (shared across themes)
+ * ============================================================ */
+:root {
+  /* --- 间距: 4pt 基准栅格 (DESIGN.md §4.1) --- */
+  --vs-space-1: 4px;
+  --vs-space-2: 8px;
+  --vs-space-3: 12px;
+  --vs-space-4: 16px;
+  --vs-space-5: 20px;
+  --vs-space-6: 24px;
+  --vs-space-7: 32px;
+  --vs-space-8: 48px;
+
+  /* --- 圆角: 双场景同心公式, 内圆角 = 外圆角 − 内边距 (§4.2) --- */
+  --vs-radius-well: 4px;    /* 读数井/输入槽/量表 */
+  --vs-radius-panel: 6px;   /* 工作站面板 (仪器倒角) */
+  --vs-radius-btn: 6px;     /* 按钮统一 */
+  --vs-radius-card: 12px;   /* 品牌页卡片 */
+
+  /* --- 字族: 三族, 不新增字体请求 (§3.1) --- */
+  --font-display: 'Playfair Display', 'Noto Serif SC', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* --- 动效: 工作站瞬时 / 品牌呼吸 (§7) --- */
+  --vs-dur-instant: 0ms;
+  --vs-dur-fast: 80ms;
+  --vs-dur-base: 120ms;
+  --vs-dur-brand: 250ms;
+  --vs-ease-instrument: cubic-bezier(0.2, 0, 0, 1);
+  --vs-ease-brand: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+/* 无障碍: 用户偏好减少动效时, 全部时长归零 */
+/* Accessibility: honor prefers-reduced-motion by zeroing all durations */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --vs-dur-instant: 0ms;
+    --vs-dur-fast: 0ms;
+    --vs-dur-base: 0ms;
+    --vs-dur-brand: 0ms;
+  }
+}
+
+/* ============================================================
+ * RGB 通道 token — Tailwind alpha 修饰符专用
+ * RGB channel tokens — for Tailwind alpha modifiers (<alpha-value>)
+ *
+ * 缺陷修复: 修复前所有 var() 颜色的 /xx 透明度类(bg-primary/15、
+ * border-error-red/40 等百余处)不产出任何 CSS; 通道格式
+ * rgb(var(--x-rgb) / <alpha-value>) 让它们在双主题下真实生效。
+ * Defect fix: alpha-modified utilities on var() colors previously
+ * emitted no CSS at all; channel format makes them real in both themes.
+ * ============================================================ */
+:root,
+html.dark {
+  --vs-canvas-rgb: 21 22 24;
+  --vs-rail-rgb: 25 27 29;
+  --vs-surface-rgb: 30 32 35;
+  --vs-surface-elevated-rgb: 41 43 46;
+  --vs-surface-inset-rgb: 16 17 19;
+  --vs-border-rgb: 234 229 217;
+  --vs-border-strong-rgb: 234 229 217;
+  --vs-text-rgb: 234 229 217;
+  --vs-text-muted-rgb: 179 175 164;
+  --vs-text-subtle-rgb: 134 131 123;
+  --vs-teal-rgb: 132 183 181;
+  --vs-teal-strong-rgb: 107 166 163;
+  --vs-danger-rgb: 224 101 95;
+  --vs-amber-rgb: 200 161 106;
+  --vs-champagne-rgb: 200 161 106;
+}
+
+html.light {
+  --vs-canvas-rgb: 234 229 217;
+  --vs-rail-rgb: 226 220 207;
+  --vs-surface-rgb: 243 239 229;
+  --vs-surface-elevated-rgb: 251 248 241;
+  --vs-surface-inset-rgb: 231 225 211;
+  --vs-border-rgb: 28 26 23;
+  --vs-border-strong-rgb: 28 26 23;
+  --vs-text-rgb: 28 26 23;
+  --vs-text-muted-rgb: 74 71 65;
+  --vs-text-subtle-rgb: 115 111 102;
+  --vs-teal-rgb: 28 110 103;
+  --vs-teal-strong-rgb: 21 91 85;
+  --vs-danger-rgb: 185 58 52;
+  --vs-amber-rgb: 140 106 47;
+  --vs-champagne-rgb: 140 106 47;
+}

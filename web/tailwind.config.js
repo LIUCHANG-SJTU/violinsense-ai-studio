@@ -1,56 +1,71 @@
 /** @type {import('tailwindcss').Config} */
-// Tokens ported verbatim from the Google Stitch "Scientific Music Studio" design system
-// so the React build reproduces the source visual design with zero drift.
+// ViolinSense Design System V1.0 — Tailwind color mapping layer.
+// 规范: web/design/DESIGN.md; token 源: web/src/design/tokens.css。
+// Spec: web/design/DESIGN.md; token source: web/src/design/tokens.css.
+//
+// V1.0 变更 (changes):
+//  1. 语义色改用 RGB 通道格式 rgb(var(--x-rgb) / <alpha-value>) — 修复此前所有
+//     var() 颜色的 /xx 透明度类(bg-primary/15、border-error-red/40 等百余处)
+//     不产出任何 CSS 的缺陷; 透明度修饰符在双主题下真实生效。
+//     Semantic colors now use RGB-channel format — fixes the pre-existing
+//     defect where alpha modifiers on var() colors emitted no CSS at all.
+//  2. 新增 champagne 色族 (V1.0 身份色); amber-glow/secondary 从锈铜 #B87333
+//     平移为香槟金族 — 旧类名继续可用, 色彩统一为一种金。
+//     Added champagne family; legacy amber aliases now resolve to champagne.
 export default {
   darkMode: 'class',
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        // Graphite / Warm Ivory theme-adaptive scale
-        'graphite-deep': 'var(--vs-canvas)',
-        'graphite-surface': 'var(--vs-surface)',
-        'graphite-elevated': 'var(--vs-surface-elevated)',
-        background: 'var(--vs-canvas)',
-        surface: 'var(--vs-surface)',
-        'surface-dim': 'var(--vs-canvas)',
-        'surface-bright': 'var(--vs-surface-elevated)',
-        'surface-variant': 'var(--vs-surface-elevated)',
-        'surface-container-lowest': 'var(--vs-surface-inset)',
-        'surface-container-low': 'var(--vs-rail)',
-        'surface-container': 'var(--vs-surface)',
-        'surface-container-high': 'var(--vs-surface-elevated)',
-        'surface-container-highest': 'var(--vs-surface-elevated)',
+        // Graphite / Warm Ivory theme-adaptive scale (RGB channels enable alpha modifiers)
+        'graphite-deep': 'rgb(var(--vs-canvas-rgb) / <alpha-value>)',
+        'graphite-surface': 'rgb(var(--vs-surface-rgb) / <alpha-value>)',
+        'graphite-elevated': 'rgb(var(--vs-surface-elevated-rgb) / <alpha-value>)',
+        background: 'rgb(var(--vs-canvas-rgb) / <alpha-value>)',
+        surface: 'rgb(var(--vs-surface-rgb) / <alpha-value>)',
+        'surface-dim': 'rgb(var(--vs-canvas-rgb) / <alpha-value>)',
+        'surface-bright': 'rgb(var(--vs-surface-elevated-rgb) / <alpha-value>)',
+        'surface-variant': 'rgb(var(--vs-surface-elevated-rgb) / <alpha-value>)',
+        'surface-container-lowest': 'rgb(var(--vs-surface-inset-rgb) / <alpha-value>)',
+        'surface-container-low': 'rgb(var(--vs-rail-rgb) / <alpha-value>)',
+        'surface-container': 'rgb(var(--vs-surface-rgb) / <alpha-value>)',
+        'surface-container-high': 'rgb(var(--vs-surface-elevated-rgb) / <alpha-value>)',
+        'surface-container-highest': 'rgb(var(--vs-surface-elevated-rgb) / <alpha-value>)',
         // Text
-        'on-surface': 'var(--vs-text)',
-        'on-surface-variant': 'var(--vs-text-muted)',
-        'on-background': 'var(--vs-text)',
-        'silver-meta': 'var(--vs-text-subtle)',
-        outline: 'var(--vs-text-subtle)',
-        'outline-variant': 'var(--vs-border-strong)',
-        // Low-saturation acoustic teal (precision data / primary action)
-        primary: 'var(--vs-teal)',
+        'on-surface': 'rgb(var(--vs-text-rgb) / <alpha-value>)',
+        'on-surface-variant': 'rgb(var(--vs-text-muted-rgb) / <alpha-value>)',
+        'on-background': 'rgb(var(--vs-text-rgb) / <alpha-value>)',
+        'silver-meta': 'rgb(var(--vs-text-subtle-rgb) / <alpha-value>)',
+        outline: 'rgb(var(--vs-text-subtle-rgb) / <alpha-value>)',
+        'outline-variant': 'rgb(var(--vs-border-strong-rgb) / <alpha-value>)',
+        // Measurement teal (precision data / primary action)
+        primary: 'rgb(var(--vs-teal-rgb) / <alpha-value>)',
         'on-primary': 'var(--vs-teal-fg)',
-        'primary-container': 'var(--vs-teal-strong)',
+        'primary-container': 'rgb(var(--vs-teal-strong-rgb) / <alpha-value>)',
         'on-primary-container': 'var(--vs-teal-fg)',
         'primary-fixed': '#9be5dc',
-        'primary-fixed-dim': '#49bfb3',
+        'primary-fixed-dim': '#84b7b5',
         'on-primary-fixed': 'var(--vs-teal-fg)',
         'on-primary-fixed-variant': '#0f4742',
         'pitch-curve': 'var(--vs-teal)',
         'surface-tint': 'var(--vs-teal)',
-        'inverse-primary': '#1d8077',
-        // Classical violin amber
-        'amber-glow': '#B87333',
-        secondary: 'var(--vs-amber)',
-        'on-secondary': '#3b1d00',
-        'secondary-container': '#7a4100',
-        'on-secondary-container': '#f6c89f',
-        'secondary-fixed': '#ffdcc2',
-        'secondary-fixed-dim': '#d99a5e',
-        'on-secondary-fixed': '#2e1500',
-        'on-secondary-fixed-variant': '#6d3a00',
-        // Warm brass gold
+        'inverse-primary': '#1c6e67',
+        // Champagne gold (V1.0 identity accent — artistry / "today" markers)
+        champagne: 'rgb(var(--vs-champagne-rgb) / <alpha-value>)',
+        'champagne-strong': 'var(--vs-champagne-strong)',
+        'champagne-fg': 'var(--vs-champagne-fg)',
+        // Classical warm accent — legacy alias, now unified to champagne family
+        'amber-glow': 'rgb(var(--vs-amber-rgb) / <alpha-value>)',
+        secondary: 'rgb(var(--vs-amber-rgb) / <alpha-value>)',
+        'on-secondary': '#221a0e',
+        'secondary-container': '#8c6a2f',
+        'on-secondary-container': '#f7f1e4',
+        'secondary-fixed': '#f7f1e4',
+        'secondary-fixed-dim': '#c8a16a',
+        'on-secondary-fixed': '#221a0e',
+        'on-secondary-fixed-variant': '#7a5b2a',
+        // Warm brass gold (legacy tertiary, unchanged)
         tertiary: '#d8b24c',
         'on-tertiary': '#332800',
         'tertiary-container': '#b9932e',
@@ -60,14 +75,14 @@ export default {
         'on-tertiary-fixed': '#221b00',
         'on-tertiary-fixed-variant': '#544600',
         // Error
-        'error-red': 'var(--vs-danger)',
-        error: 'var(--vs-danger)',
+        'error-red': 'rgb(var(--vs-danger-rgb) / <alpha-value>)',
+        error: 'rgb(var(--vs-danger-rgb) / <alpha-value>)',
         'on-error': '#690005',
         'error-container': '#93000a',
         'on-error-container': '#ffdad6',
         // Inverse
-        'inverse-surface': '#edeae4',
-        'inverse-on-surface': '#1c1b19',
+        'inverse-surface': '#eae5d9',
+        'inverse-on-surface': '#1c1a17',
       },
       borderRadius: {
         DEFAULT: '0.125rem',

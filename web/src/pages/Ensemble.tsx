@@ -1,3 +1,18 @@
+/**
+ * web/src/pages/Ensemble.tsx — 实时跟谱合奏室 (场景 B: 专业工作站语域)
+ * web/src/pages/Ensemble.tsx — live score-following ensemble (Scenario B: workstation)
+ *
+ * 范围 (Scope): V1.0 视觉精修示范页 — 仪器面板密度化重排。
+ *   视觉重写: vs-panel/vs-panel-head 1px 发丝线面板、vs-strip 四联读数条、
+ *   vs-segment 分段选择、vs-meter 分段量表、等宽数值、紧凑行高。
+ *   逻辑零改动: 状态机/麦克风/合成测试/音量/节拍器/循环全部保留;
+ *   AdaptiveEnsemblePanel(含全部 data-testid)原样未动。
+ * Scope: V1.0 visual-density demo. Instrument-panel restyle only; all state-machine,
+ *   mic, synthetic-test, volume, metronome and loop logic preserved unchanged;
+ *   AdaptiveEnsemblePanel (with all data-testid hooks) untouched.
+ * 规范: web/design/DESIGN.md §2.4(青=读数)/§4.3(缝与井)/§5(组件)/§7(动效 0-120ms)。
+ * Spec: web/design/DESIGN.md.
+ */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CapabilityTag } from '../components/CapabilityTag'
 import { Icon } from '../components/Icon'
@@ -177,48 +192,66 @@ export function Ensemble() {
   const latest = steps[0] ?? null
   const expectedEvent = events[Math.min(cursor, Math.max(0, events.length - 1))]
 
+  // 状态机徽章: 青灰为默认, 危险信号只做描边与文字, 不做红底 (DESIGN.md §2.5)
+  // State badge: neutral default; danger keeps an outlined treatment, never a red fill
   const stateBadgeClass =
     latest?.state === 'safety_pause'
-      ? 'border-error-red/50 bg-error-red/15 text-error'
+      ? 'border-error-red/50 text-error-red'
       : latest?.state === 'wrong_note'
-        ? 'border-amber-glow/50 bg-amber-glow/15 text-amber-glow'
+        ? 'border-champagne/50 text-champagne-strong'
         : latest?.state === 'recovered'
-          ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-400'
-          : 'border-primary-container/50 bg-primary-container/15 text-primary'
+          ? 'border-emerald-500/50 text-emerald-400'
+          : 'border-primary-container/50 text-primary'
+
+  // 不确定度阈值硬切: ≥0.7 量表硬切 danger, 无过渡色 (DESIGN.md §2.4)
+  // Uncertainty hard-switch: fill flips to danger at >= 0.7, no interpolation
+  const uncertaintyDanger = (latest?.uncertainty ?? 0) >= 0.7
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-4">
+      {/* ============ 页头: 17px 封顶标题 + 丝印副题 (工作站语域) ============ */}
+      {/* ============ Page head: 17px-capped title + silkscreen subtitle ============ */}
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-outline-variant/40 pb-3">
         <div>
-          <h1 className="font-headline-lg text-2xl text-on-surface sm:text-3xl">
-            {lang === 'zh' ? '实时跟谱与自适应伴奏合奏室' : 'Live Score-Following Ensemble'}
+          <div className="vs-eyebrow">
+            {lang === 'zh' ? '实时合奏 · ViolinSense-Align' : 'LIVE ENSEMBLE · VIOLINSENSE-ALIGN'}
+          </div>
+          <h1 className="mt-1 text-lg font-semibold text-on-surface sm:text-xl">
+            {lang === 'zh' ? '实时跟谱与自适应伴奏' : 'Live Score-Following Ensemble'}
           </h1>
-          <p className="mt-1 text-sm text-on-surface-variant">
+          <p className="mt-1 max-w-3xl text-xs leading-relaxed text-on-surface-variant">
             {lang === 'zh'
-              ? 'ViolinSense-Align 因果在线对齐状态机：实时速度跟踪、拍点相位、错音容错与高不确定度安全暂停 (Safety Pause)'
-              : 'ViolinSense-Align causal score follower: adaptive tempo, beat phase, wrong-note resilience & high-uncertainty safety pause'}
+              ? '因果在线对齐状态机：实时速度跟踪、拍点相位、错音容错与高不确定度安全暂停 (Safety Pause)'
+              : 'Causal score follower: adaptive tempo, beat phase, wrong-note resilience & high-uncertainty safety pause'}
           </p>
         </div>
         <CapabilityTag status="tested" />
       </header>
 
-      {/* Honest Mode Separation Banner */}
-      <div className="studio-surface rounded-xl border-l-4 border-l-amber-glow p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
+      {/* ============ 模式面板: 分段选择 + 诚实标注 ============ */}
+      {/* ============ Mode panel: segment strip + honest labeling ============ */}
+      <section className="vs-panel">
+        <div className="vs-panel-head">
+          <span>{lang === 'zh' ? '对齐模式 · Follow Mode' : 'Follow Mode'}</span>
+          <span className="tabular-metrics text-[11px] text-silver-meta">
+            {activeScore.title} · {activeScore.tempo_bpm} BPM
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <div className="vs-strip inline-grid grid-flow-col auto-cols-auto overflow-hidden rounded-md">
             {(
               [
                 {
                   id: 'manual_trigger',
-                  label: lang === 'zh' ? '1. 手动音符触发测试' : '1. Manual Note Trigger Test',
+                  label: lang === 'zh' ? '1. 手动触发' : '1. Manual Trigger',
                 },
                 {
                   id: 'synthetic_playback',
-                  label: lang === 'zh' ? '2. 合成乐句回放测试' : '2. Synthetic Score Test',
+                  label: lang === 'zh' ? '2. 合成回放' : '2. Synthetic Test',
                 },
                 {
                   id: 'real_mic',
-                  label: lang === 'zh' ? '3. 真实麦克风实时跟谱' : '3. Real Microphone Following',
+                  label: lang === 'zh' ? '3. 真实麦克风' : '3. Real Microphone',
                 },
               ] as const
             ).map((m) => (
@@ -229,11 +262,7 @@ export function Ensemble() {
                   stopAll()
                   setMode(m.id)
                 }}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                  mode === m.id
-                    ? 'bg-primary-container text-on-primary-fixed'
-                    : 'border border-outline-variant/50 text-silver-meta hover:text-on-surface'
-                }`}
+                className={`vs-segment ${mode === m.id ? 'vs-segment-active' : ''}`}
               >
                 {m.label}
               </button>
@@ -244,7 +273,7 @@ export function Ensemble() {
             <span>{lang === 'zh' ? '重置游标' : 'Reset'}</span>
           </button>
         </div>
-        <p className="mt-2.5 text-xs text-on-surface-variant">
+        <p className="border-t border-outline-variant/40 px-4 py-2.5 text-xs leading-relaxed text-on-surface-variant">
           {mode === 'real_mic'
             ? lang === 'zh'
               ? '当前为【真实麦克风模式】：通过 Web Audio YIN 实时检测你的乐器音高并驱动钢琴伴奏。建议佩戴耳机以避免伴奏串音进入麦克风。'
@@ -253,68 +282,82 @@ export function Ensemble() {
               ? '诚实标注：当前处于【状态机验证模式（手动触发/合成测试）】，用于检验错音、跳音、停顿与安全暂停算法，不代表真实声学房间麦克风延迟测试。'
               : 'Honest Notice: Manual Trigger and Synthetic Playback test the ViolinSense-Align state machine logic — they do NOT substitute for real-room acoustic mic benchmarks.'}
         </p>
-      </div>
+      </section>
 
-      {/* Live Telemetry Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <div className="studio-surface rounded-xl p-4">
-          <div className="text-[11px] text-silver-meta">{lang === 'zh' ? '状态机' : 'State'}</div>
+      {/* ============ 实时读数条: 一条缝式五联读数, 不做五张卡片 ============ */}
+      {/* ============ Live telemetry: one seamed 5-cell readout strip ============ */}
+      <section className="vs-strip grid grid-cols-2 sm:grid-cols-5">
+        {/* 状态机 */}
+        {/* State */}
+        <div className="vs-readout px-4 py-3">
+          <span className="vs-readout-label">{lang === 'zh' ? '状态机' : 'State'}</span>
           <div className="mt-1.5">
-            <span className={`inline-block rounded-md border px-2 py-0.5 text-xs font-semibold ${stateBadgeClass}`}>
+            <span
+              className={`inline-block rounded border bg-transparent px-2 py-0.5 font-mono text-xs font-semibold ${stateBadgeClass}`}
+            >
               {latest?.state ?? 'ready'}
             </span>
           </div>
         </div>
-        <div className="studio-surface rounded-xl p-4">
-          <div className="text-[11px] text-silver-meta">{lang === 'zh' ? '自适应速度' : 'Adapted BPM'}</div>
-          <div className="tabular-metrics mt-1 text-xl font-bold text-on-surface">
+        {/* 自适应速度 */}
+        {/* Adapted BPM */}
+        <div className="vs-readout px-4 py-3">
+          <span className="vs-readout-label">{lang === 'zh' ? '自适应速度' : 'Adapted BPM'}</span>
+          <div className="tabular-metrics mt-1 text-xl font-medium text-on-surface">
             {latest?.adapted_bpm ?? activeScore.tempo_bpm}
-            <span className="ml-1 text-xs font-normal text-silver-meta">
-              ({(latest?.tempo_ratio ?? 1).toFixed(2)}×)
-            </span>
+            <span className="vs-readout-unit ml-1.5">({(latest?.tempo_ratio ?? 1).toFixed(2)}×)</span>
           </div>
         </div>
-        <div className="studio-surface rounded-xl p-4">
-          <div className="text-[11px] text-silver-meta">{lang === 'zh' ? '拍点相位' : 'Beat Phase'}</div>
-          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-outline-variant/40">
+        {/* 拍点相位 */}
+        {/* Beat phase */}
+        <div className="vs-readout px-4 py-3">
+          <span className="vs-readout-label">{lang === 'zh' ? '拍点相位' : 'Beat Phase'}</span>
+          <div className="vs-meter mt-2">
             <div
-              className="h-full bg-primary-container transition-all"
+              className="vs-meter-fill"
               style={{ width: `${Math.round((latest?.beat_phase ?? 0) * 100)}%` }}
             />
           </div>
-          <div className="tabular-metrics mt-1 text-[11px] text-silver-meta">
+          <div className="tabular-metrics mt-1.5 text-[11px] text-silver-meta">
             {Math.round((latest?.beat_phase ?? 0) * 100)}%
           </div>
         </div>
-        <div className="studio-surface rounded-xl p-4">
-          <div className="text-[11px] text-silver-meta">{lang === 'zh' ? '对齐不确定度' : 'Uncertainty'}</div>
-          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-outline-variant/40">
+        {/* 对齐不确定度 */}
+        {/* Uncertainty */}
+        <div className="vs-readout px-4 py-3">
+          <span className="vs-readout-label">{lang === 'zh' ? '对齐不确定度' : 'Uncertainty'}</span>
+          <div className="vs-meter mt-2">
             <div
-              className={`h-full transition-all ${
-                (latest?.uncertainty ?? 0) >= 0.7 ? 'bg-error-red' : 'bg-amber-glow'
-              }`}
+              className={`vs-meter-fill ${uncertaintyDanger ? 'vs-meter-fill-danger' : ''}`}
               style={{ width: `${Math.round((latest?.uncertainty ?? 0) * 100)}%` }}
             />
           </div>
-          <div className="tabular-metrics mt-1 text-[11px] text-silver-meta">
+          <div
+            className={`tabular-metrics mt-1.5 text-[11px] ${uncertaintyDanger ? 'text-error-red' : 'text-silver-meta'}`}
+          >
             {Math.round((latest?.uncertainty ?? 0) * 100)}%
+            {uncertaintyDanger ? (lang === 'zh' ? ' · 安全暂停区间' : ' · safety-pause zone') : ''}
           </div>
         </div>
-        <div className="studio-surface rounded-xl p-4">
-          <div className="text-[11px] text-silver-meta">{lang === 'zh' ? '期望目标音' : 'Expected Note'}</div>
-          <div className="tabular-metrics mt-1 text-xl font-bold text-primary">
+        {/* 期望目标音 */}
+        {/* Expected note */}
+        <div className="vs-readout px-4 py-3">
+          <span className="vs-readout-label">{lang === 'zh' ? '期望目标音' : 'Expected Note'}</span>
+          <div className="tabular-metrics mt-1 text-xl font-medium text-primary">
             {expectedEvent?.pitch_name ?? '—'}
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Interactive Score Cursor Track */}
-      <div className="studio-surface rounded-xl p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-on-surface">
-            {activeScore.title} ({events.length} notes)
-          </h2>
-          <div className="flex flex-wrap items-center gap-4 text-xs text-silver-meta">
+      {/* ============ 琴谱游标面板: 井内事件格 + 模式控制 ============ */}
+      {/* ============ Score cursor panel: events in a well + mode controls ============ */}
+      <section className="vs-panel">
+        <div className="vs-panel-head">
+          <span>
+            {lang === 'zh' ? '琴谱游标 · Score Cursor' : 'Score Cursor'} · {events.length}{' '}
+            {lang === 'zh' ? '音符' : 'notes'}
+          </span>
+          <span className="flex flex-wrap items-center gap-4 text-xs text-silver-meta">
             <label className="flex items-center gap-1.5">
               <span>{lang === 'zh' ? '伴奏音量' : 'Accomp Vol'}</span>
               <input
@@ -332,7 +375,7 @@ export function Ensemble() {
                 type="checkbox"
                 checked={metronomeOn}
                 onChange={(e) => setMetronomeOn(e.target.checked)}
-                className="accent-amber-glow"
+                className="accent-primary-container"
               />
               <span>{lang === 'zh' ? '节拍器' : 'Metronome'}</span>
             </label>
@@ -345,29 +388,34 @@ export function Ensemble() {
               />
               <span>{lang === 'zh' ? '段落循环' : 'Loop'}</span>
             </label>
+          </span>
+        </div>
+
+        {/* 事件格: 读数井, 已过=淡, 当前=青实底, 未至=常规 (全部保留原语义) */}
+        {/* Event cells: well base; past dimmed, current teal-filled, upcoming normal */}
+        <div className="p-3">
+          <div className="vs-well flex flex-wrap gap-1.5 p-3">
+            {events.map((ev, idx) => (
+              <div
+                key={ev.event_id}
+                className={`rounded border px-2 py-1 font-mono text-xs transition-colors duration-75 ${
+                  idx === cursor
+                    ? 'border-primary-container bg-primary-container font-bold text-on-primary-fixed'
+                    : idx < cursor
+                      ? 'border-outline-variant/40 bg-transparent text-silver-meta opacity-60'
+                      : 'border-outline-variant/60 bg-graphite-surface text-on-surface'
+                }`}
+              >
+                <div>{ev.pitch_name}</div>
+                <div className="text-[10px] opacity-75">M{ev.measure}</div>
+              </div>
+            ))}
           </div>
         </div>
 
-        <div className="studio-inset flex flex-wrap gap-1.5 rounded-xl p-4">
-          {events.map((ev, idx) => (
-            <div
-              key={ev.event_id}
-              className={`rounded-lg border px-2.5 py-1.5 text-xs transition-all ${
-                idx === cursor
-                  ? 'scale-105 border-primary-container bg-primary-container font-bold text-on-primary-fixed'
-                  : idx < cursor
-                    ? 'border-outline-variant/40 bg-graphite-surface text-silver-meta opacity-65'
-                    : 'border-outline-variant/60 bg-graphite-surface text-on-surface'
-              }`}
-            >
-              <div>{ev.pitch_name}</div>
-              <div className="text-[10px] opacity-75">M{ev.measure}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* Mode-specific Controls */}
-        <div className="mt-4 flex flex-wrap items-center gap-2.5">
+        {/* 模式控制: 全部原按钮与处理器保留 */}
+        {/* Mode controls: all original buttons and handlers preserved */}
+        <div className="flex flex-wrap items-center gap-2.5 border-t border-outline-variant/40 px-4 py-3">
           {mode === 'manual_trigger' && (
             <>
               <button
@@ -449,43 +497,49 @@ export function Ensemble() {
               </span>
             </button>
           )}
+
+          {micErr && (
+            <div className="rounded border border-error-red/40 px-3 py-1.5 text-xs text-error-red">
+              {micErr}
+            </div>
+          )}
         </div>
+      </section>
 
-        {micErr && (
-          <div className="mt-3 rounded-lg border border-error-red/40 bg-error-red/10 px-3.5 py-2 text-xs text-error">
-            {micErr}
-          </div>
-        )}
-      </div>
+      {/* ============ 因果对齐日志: 发丝线行 + 等宽元数据 ============ */}
+      {/* ============ Alignment trace: hairline rows + mono metadata ============ */}
+      <section className="vs-panel">
+        <div className="vs-panel-head">
+          <span>{lang === 'zh' ? '因果对齐日志 · Trace' : 'Causal Alignment Trace'}</span>
+          <span className="tabular-metrics text-[11px] text-silver-meta">
+            {steps.length} {lang === 'zh' ? '条事件' : 'events'}
+          </span>
+        </div>
+        <div className="px-4 py-2">
+          {steps.length === 0 ? (
+            <p className="py-3 text-xs text-silver-meta">
+              {lang === 'zh'
+                ? '尚无对齐事件。点击上方控制按钮或开启麦克风开始跟随。'
+                : 'No events yet. Trigger a note, run the synthetic test, or start live microphone following.'}
+            </p>
+          ) : (
+            <div>
+              {steps.map((st, idx) => (
+                <div key={`${st.obs_time_sec}-${idx}`} className="vs-hairline-row py-1.5 text-xs">
+                  <span className="text-on-surface">{lang === 'zh' ? st.note_zh : st.note_en}</span>
+                  <span className="tabular-metrics text-[11px] text-silver-meta">
+                    {st.obs_midi !== null ? midiToNoteName(st.obs_midi) : 'silence'} · {st.state} ·{' '}
+                    {st.adapted_bpm} BPM
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
 
-      {/* Event Log */}
-      <div className="studio-surface rounded-xl p-5">
-        <h3 className="text-sm font-semibold text-on-surface">
-          {lang === 'zh' ? '因果对齐状态日志' : 'Causal Alignment Trace'}
-        </h3>
-        {steps.length === 0 ? (
-          <p className="mt-2 text-xs text-silver-meta">
-            {lang === 'zh'
-              ? '尚无对齐事件。点击上方控制按钮或开启麦克风开始跟随。'
-              : 'No events yet. Trigger a note, run the synthetic test, or start live microphone following.'}
-          </p>
-        ) : (
-          <div className="mt-3 space-y-1.5">
-            {steps.map((st, idx) => (
-              <div
-                key={`${st.obs_time_sec}-${idx}`}
-                className="studio-inset flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs"
-              >
-                <span className="text-on-surface">{lang === 'zh' ? st.note_zh : st.note_en}</span>
-                <span className="tabular-metrics text-[11px] text-silver-meta">
-                  {st.obs_midi !== null ? midiToNoteName(st.obs_midi) : 'silence'} · {st.state} ·{' '}
-                  {st.adapted_bpm} BPM
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      {/* 自适应合奏面板 — 既有组件原样保留 (含全部 data-testid) */}
+      {/* Adaptive ensemble panel — existing component preserved as-is (all data-testid hooks) */}
       <AdaptiveEnsemblePanel />
     </div>
   )

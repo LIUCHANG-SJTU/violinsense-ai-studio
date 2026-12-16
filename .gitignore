@@ -33,6 +33,10 @@ test-results/
 playwright-report/
 .playwright-mcp/
 
+# Design reference corpus (third-party brand studies, local-only research material)
+# 设计参考资料: stringers-main 300 套品牌 DESIGN.md, 仅本地研读, 不入库
+web/design-ref/
+
 # Temporary files
 *.tmp
 *.temp
