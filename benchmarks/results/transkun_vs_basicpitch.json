@@ -1,0 +1,93 @@
+{
+ "task": "transkun_vs_basicpitch (V1.0 workflow P, real inference)",
+ "honest_scope": "Synthetic controlled C4-E4-G4 arpeggio (known ground truth); measures pipeline readiness + note-level consistency on controlled signal only, NOT real-performance transcription quality.",
+ "onset_tol_sec": 0.05,
+ "sr": 44100,
+ "ground_truth": [
+  {
+   "pitch": 60,
+   "onset": 0.3,
+   "offset": 1.5
+  },
+  {
+   "pitch": 64,
+   "onset": 1.55,
+   "offset": 2.75
+  },
+  {
+   "pitch": 67,
+   "onset": 2.8,
+   "offset": 4.0
+  }
+ ],
+ "job_id": "51473908",
+ "audio": {
+  "wav": "/dssg/home/acct-lyannan/cyrus.liu/violinsense/violinsense-ai-studio-main/.claude/worktrees/agent-a3f773c30a47df73f/runs/transkun_vs_basicpitch/arpeggio.wav",
+  "bytes": 423404
+ },
+ "transkun": {
+  "status": "OK",
+  "engine_python": "/dssg/home/acct-lyannan/cyrus.liu/venvs/vsomr/bin/python",
+  "torch": "2.11.0+cpu",
+  "device": "cpu",
+  "wall_sec_incl_transcode": 12.11,
+  "upstream_sec": 10.695,
+  "midi_path": "/dssg/home/acct-lyannan/cyrus.liu/violinsense/violinsense-ai-studio-main/.claude/worktrees/agent-a3f773c30a47df73f/runs/transkun_vs_basicpitch/transkun.mid",
+  "n_notes_est": 2,
+  "precision": 1.0,
+  "recall": 0.6667,
+  "f1_onset50ms_pitchexact": 0.8,
+  "onset_mae_ms": 18.8,
+  "pitch_jaccard_unique": 0.6667,
+  "observed_events": [
+   {
+    "pitch": 60,
+    "onset": 0.2854,
+    "offset": 1.4958,
+    "velocity": 37
+   },
+   {
+    "pitch": 64,
+    "onset": 1.5271,
+    "offset": 2.7313,
+    "velocity": 39
+   }
+  ]
+ },
+ "basic_pitch": {
+  "status": "OK",
+  "model": "nmp.onnx",
+  "wall_sec": 4.9,
+  "n_notes_est": 3,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1_onset50ms_pitchexact": 1.0,
+  "onset_mae_ms": 9.3,
+  "pitch_jaccard_unique": 1.0,
+  "observed_events": [
+   {
+    "pitch": 60,
+    "onset": 0.2902,
+    "offset": 1.4745,
+    "velocity": 92
+   },
+   {
+    "pitch": 64,
+    "onset": 1.5441,
+    "offset": 2.7296,
+    "velocity": 93
+   },
+   {
+    "pitch": 67,
+    "onset": 2.7877,
+    "offset": 4.008,
+    "velocity": 98
+   }
+  ]
+ },
+ "verdict": {
+  "transkun_pipeline": "OK",
+  "basic_pitch_pipeline": "OK",
+  "note": "Both engines ran real inference on the same controlled audio; see per-engine F1/pitch metrics. Transkun runs in the isolated vsomr venv and remains an OPTIONAL piano engine; Basic Pitch stays the repo default general transcription engine."
+ }
+}
