@@ -1,6 +1,11 @@
 /**
  * InstrumentDoctor 页面(V1.0 工作流 J)。
  *
+ * V1.0 Q(Phase 2 视觉重构): 仪器面板语域换装 — vs-panel/vs-panel-head、
+ * 指标卡改缝式 vs-readout 十联条、调音量表色区改硬切五段实底(去 CSS 渐变, §2.4)、
+ * 衰减包络曲线金色改测量青(§2.3 金不进数据)、canvas 改 vs-well、
+ * 分析中提示去 animate-pulse 改状态点; 全部 data-testid/上传/分析/解码逻辑零改动。
+ *
  * 数据来源(全部真实, 禁 Mock) / Data sources, all real:
  *  - 声学指标(RMS/峰值/噪声底/SNR/过零率/谱质心/调音音分/衰减包络):
  *    POST /api/v1/audiotools/analyze(自托管后端, 引擎
@@ -124,7 +129,9 @@ function drawDecay(canvas: HTMLCanvasElement, times: number[], rms: number[]): v
     if (i === 0) ctx.moveTo(x, y)
     else ctx.lineTo(x, y)
   }
-  ctx.strokeStyle = cssVar('--vs-amber', '#c98648')
+  // 数据曲线用测量青 (§2.4: 青 = 被测量的数; §2.3: 金不进数据)
+  // Data curves use measurement teal — gold never colors data
+  ctx.strokeStyle = cssVar('--vs-teal', '#84B7B5')
   ctx.lineWidth = 1.5
   ctx.stroke()
 }
@@ -167,15 +174,15 @@ function MetricCard({
   hint?: string
 }) {
   return (
+    // 读数三件套 (DESIGN.md §5 vs-readout): label / mono tabular value / unit-hint
+    // Readout triad: label over mono tabular value with a step-down hint
     <div
       data-testid={testid}
-      className="rounded border border-outline-variant/30 bg-graphite-surface/60 p-2"
+      className="vs-readout px-3 py-2.5"
     >
-      <div className="text-[10px] font-semibold uppercase tracking-wide text-silver-meta">
-        {label}
-      </div>
-      <div className="mt-1 break-words font-data-mono text-sm text-on-surface">{value}</div>
-      {hint && <div className="mt-0.5 text-[10px] text-on-surface-variant">{hint}</div>}
+      <span className="vs-readout-label">{label}</span>
+      <div className="tabular-metrics mt-1 break-words text-sm font-medium text-on-surface">{value}</div>
+      {hint && <div className="vs-readout-unit mt-0.5">{hint}</div>}
     </div>
   )
 }
@@ -283,25 +290,28 @@ export function InstrumentDoctor() {
 
   return (
     <div className="space-y-4">
-      {/* 页头 / header */}
-      <div className="flex items-center gap-3">
-        <Icon name="monitor_heart" className="text-[28px] text-primary" />
+      {/* 页头: 眉标 + 17px 级标题 + 发丝线下缘 (工作站语域) */}
+      {/* Page head: eyebrow + capped title + hairline bottom edge */}
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-outline-variant/40 pb-3">
         <div>
-          <h2 className="font-headline-md text-on-surface">
+          <div className="vs-eyebrow">
+            {zh ? '乐器体检 · ACOUSTIC CHECK' : 'INSTRUMENT DOCTOR · ACOUSTIC CHECK'}
+          </div>
+          <h1 className="mt-1 text-lg font-semibold text-on-surface sm:text-xl">
             {zh ? 'Instrument Doctor · 乐器声学体检' : 'Instrument Doctor · Acoustic Check'}
-          </h2>
-          <p className="text-xs text-on-surface-variant">
+          </h1>
+          <p className="mt-1 max-w-3xl text-xs leading-relaxed text-on-surface-variant">
             {zh
               ? '上传一段录音: 后端计算声学指标与调音偏差, 波形在浏览器本地解码绘制。'
               : 'Upload a recording: the backend computes acoustic metrics and tuning offset; the waveform is decoded locally in your browser.'}
           </p>
         </div>
-      </div>
+      </header>
 
       {/* 免责声明: 常驻, 不得移除(任务契约) */}
       <div
         data-testid="id-disclaimer"
-        className="flex items-start gap-2 rounded border border-amber-glow/40 bg-amber-glow/10 p-3 text-xs text-secondary"
+        className="flex items-start gap-2 border-l-2 border-l-champagne bg-champagne-soft/40 p-3 text-xs text-secondary"
       >
         <Icon name="info" className="mt-0.5 text-[16px]" />
         <span>
@@ -312,7 +322,12 @@ export function InstrumentDoctor() {
       </div>
 
       {/* 上传与参考频率 / upload + reference frequency */}
-      <div className="studio-inset rounded-lg border border-outline-variant/30 p-4">
+      <div className="vs-panel">
+        <div className="vs-panel-head">
+          <span>{zh ? '上传与参考频率 · Upload' : 'Upload & Reference'}</span>
+          <span className="tabular-metrics text-[11px] text-silver-meta">WAV / FLAC / MP3</span>
+        </div>
+        <div className="px-4 py-3">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <label className="btn-secondary cursor-pointer text-xs">
             <Icon name="upload_file" className="text-[16px]" />
@@ -363,7 +378,8 @@ export function InstrumentDoctor() {
           </p>
         )}
         {loading && (
-          <p data-testid="id-loading" className="mt-2 animate-pulse text-xs text-primary">
+          <p data-testid="id-loading" className="mt-2 flex items-center gap-2 text-xs text-primary">
+            <span className="vs-status-dot" />
             {zh
               ? '上传并分析中: RMS / 噪声底 / SNR / 调音音分 / 衰减包络…'
               : 'Uploading and analyzing: RMS / noise floor / SNR / tuning cents / decay envelope…'}
@@ -383,6 +399,7 @@ export function InstrumentDoctor() {
             {decodeError}
           </p>
         )}
+        </div>
       </div>
 
       {/* 空状态 / empty state */}
@@ -402,11 +419,16 @@ export function InstrumentDoctor() {
 
       {/* 指标网格 / metrics grid */}
       {result && (
-        <div className="studio-inset rounded-lg border border-outline-variant/30 p-4">
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide">
-            {zh ? '声学指标' : 'Acoustic Metrics'}
-          </h3>
-          <div data-testid="id-metrics" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="vs-panel">
+          <div className="vs-panel-head">
+            <span>{zh ? '声学指标 · Acoustic Metrics' : 'Acoustic Metrics'}</span>
+            <span className="tabular-metrics text-[11px] text-silver-meta">
+              POST /api/v1/audiotools/analyze
+            </span>
+          </div>
+          {/* 缝式十联读数 (不做十张描边小卡) */}
+          {/* Seamed 10-cell readout strip (not ten outlined cards) */}
+          <div data-testid="id-metrics" className="vs-strip grid grid-cols-2 gap-px rounded-none border-x-0 border-b-0 border-t-0 sm:grid-cols-3 lg:grid-cols-4">
             <MetricCard
               testid="id-metric-duration"
               label={zh ? '时长' : 'Duration'}
@@ -483,105 +505,112 @@ export function InstrumentDoctor() {
 
       {/* 调音指针/色条 + 结论 / tuning meter + verdict */}
       {result && (
-        <div className="studio-inset rounded-lg border border-outline-variant/30 p-4">
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide">
-            {zh ? '调音结论' : 'Tuning Verdict'}
-          </h3>
-          <div data-testid="id-tuning-meter" className="relative h-14 select-none">
-            <div
-              className="absolute left-0 right-0 top-6 h-2 rounded-full"
-              style={{
-                background:
-                  'linear-gradient(90deg, var(--vs-danger) 0%, var(--vs-amber) 24%, var(--vs-teal) 42%, var(--vs-teal) 58%, var(--vs-amber) 76%, var(--vs-danger) 100%)',
-              }}
-            />
-            {/* 中心 0 音分刻度 / center 0-cent tick */}
-            <div className="absolute left-1/2 top-4 h-6 w-px bg-on-surface-variant" />
-            {meterPos !== null && (
-              <div
-                data-testid="id-tuning-pointer"
-                className={`absolute top-3 h-8 w-1.5 -translate-x-1/2 rounded-full border-2 ${
-                  verdict && verdict.tone === 'ok' ? 'border-emerald-400' : 'border-on-surface'
-                } bg-graphite-deep`}
-                style={{ left: `${meterPos}%` }}
-              />
-            )}
-            <div className="absolute left-0 top-10 font-data-mono text-[10px] text-silver-meta">−50</div>
-            <div className="absolute left-1/2 top-10 -translate-x-1/2 font-data-mono text-[10px] text-silver-meta">0</div>
-            <div className="absolute right-0 top-10 font-data-mono text-[10px] text-silver-meta">+50</div>
+        <div className="vs-panel">
+          <div className="vs-panel-head">
+            <span>{zh ? '调音结论 · Tuning Verdict' : 'Tuning Verdict'}</span>
+            <span className="tabular-metrics text-[11px] text-silver-meta">
+              ±50¢ · ref {result.tuning.ref_hz} Hz
+            </span>
           </div>
-          {verdict && cents !== null ? (
-            <p data-testid="id-tuning-verdict" className={`mt-2 text-sm font-semibold ${VERDICT_TONE_CLASS[verdict.tone]}`}>
-              {zh ? verdict.zh : verdict.en}
-              <span className="ml-2 text-xs font-normal text-on-surface-variant">
+          <div className="px-4 py-4">
+            <div data-testid="id-tuning-meter" className="relative h-14 select-none">
+              {/* 色区硬切 (§2.4: 阈值无过渡色) — danger/warn/ok 五段实底拼接, 非渐变 */}
+              {/* Hard-cut color zones — five solid segments, never a gradient */}
+              <div className="absolute left-0 right-0 top-6 flex h-2 overflow-hidden rounded-full">
+                <div className="h-full" style={{ width: '24%', background: 'var(--vs-danger)' }} />
+                <div className="h-full" style={{ width: '18%', background: 'var(--vs-amber)' }} />
+                <div className="h-full" style={{ width: '16%', background: 'var(--vs-teal)' }} />
+                <div className="h-full" style={{ width: '18%', background: 'var(--vs-amber)' }} />
+                <div className="h-full" style={{ width: '24%', background: 'var(--vs-danger)' }} />
+              </div>
+              {/* 中心 0 音分刻度 / center 0-cent tick */}
+              <div className="absolute left-1/2 top-4 h-6 w-px bg-on-surface-variant" />
+              {meterPos !== null && (
+                <div
+                  data-testid="id-tuning-pointer"
+                  className={`absolute top-3 h-8 w-1.5 -translate-x-1/2 rounded-full border-2 ${
+                    verdict && verdict.tone === 'ok' ? 'border-emerald-400' : 'border-on-surface'
+                  } bg-graphite-deep`}
+                  style={{ left: `${meterPos}%` }}
+                />
+              )}
+              <div className="tabular-metrics absolute left-0 top-10 text-[10px] text-silver-meta">−50</div>
+              <div className="tabular-metrics absolute left-1/2 top-10 -translate-x-1/2 text-[10px] text-silver-meta">0</div>
+              <div className="tabular-metrics absolute right-0 top-10 text-[10px] text-silver-meta">+50</div>
+            </div>
+            {verdict && cents !== null ? (
+              <p data-testid="id-tuning-verdict" className={`tabular-metrics mt-2 text-sm font-semibold ${VERDICT_TONE_CLASS[verdict.tone]}`}>
+                {zh ? verdict.zh : verdict.en}
+                <span className="ml-2 text-xs font-normal text-on-surface-variant">
+                  {zh
+                    ? `相对参考 ${result.tuning.ref_hz} Hz(±5 音分容差; 估计 f0 ≈ ${num(result.tuning.estimated_f0_hz, 2, ' Hz')})`
+                    : `against ${result.tuning.ref_hz} Hz reference (±5-cent tolerance; estimated f0 ≈ ${num(result.tuning.estimated_f0_hz, 2, ' Hz')})`}
+                </span>
+              </p>
+            ) : (
+              <p data-testid="id-tuning-unvoiced" className="mt-2 text-sm text-on-surface-variant">
                 {zh
-                  ? `相对参考 ${result.tuning.ref_hz} Hz(±5 音分容差; 估计 f0 ≈ ${num(result.tuning.estimated_f0_hz, 2, ' Hz')})`
-                  : `against ${result.tuning.ref_hz} Hz reference (±5-cent tolerance; estimated f0 ≈ ${num(result.tuning.estimated_f0_hz, 2, ' Hz')})`}
-              </span>
-            </p>
-          ) : (
-            <p data-testid="id-tuning-unvoiced" className="mt-2 text-sm text-on-surface-variant">
-              {zh
-                ? '未测出稳定的周期音高(静音/噪声/复调) — 调音偏差不可用, 如实显示。'
-                : 'No stable periodic pitch detected (silence/noise/polyphony) — tuning offset unavailable, shown honestly.'}
-            </p>
-          )}
-          {meterClamped && (
-            <p className="mt-1 text-[10px] text-secondary">
-              {zh
-                ? '偏差超出 ±50 音分量程, 指针已钳制在边缘; 数值以调音偏差为准。'
-                : 'Deviation exceeds the ±50-cent meter range; the pointer is clamped — read the numeric value.'}
-            </p>
-          )}
+                  ? '未测出稳定的周期音高(静音/噪声/复调) — 调音偏差不可用, 如实显示。'
+                  : 'No stable periodic pitch detected (silence/noise/polyphony) — tuning offset unavailable, shown honestly.'}
+              </p>
+            )}
+            {meterClamped && (
+              <p className="mt-1 text-[10px] text-secondary">
+                {zh
+                  ? '偏差超出 ±50 音分量程, 指针已钳制在边缘; 数值以调音偏差为准。'
+                  : 'Deviation exceeds the ±50-cent meter range; the pointer is clamped — read the numeric value.'}
+              </p>
+            )}
+          </div>
         </div>
       )}
 
       {/* 波形(本地解码) + 衰减包络(后端数据) / waveform + decay canvases */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="studio-inset rounded-lg border border-outline-variant/30 p-4">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wide">
-              {zh ? '波形 · 本地解码' : 'Waveform · decoded locally'}
-            </h3>
+        <div className="vs-panel">
+          <div className="vs-panel-head">
+            <span>{zh ? '波形 · 本地解码' : 'Waveform · decoded locally'}</span>
             {buffer && (
-              <span className="font-data-mono text-[10px] text-silver-meta">
+              <span className="tabular-metrics text-[10px] text-silver-meta">
                 {buffer.sampleRate} Hz · {buffer.numberOfChannels}ch
               </span>
             )}
           </div>
-          <canvas
-            ref={waveRef}
-            data-testid="id-waveform"
-            className="h-40 w-full rounded border border-outline-variant/30 bg-graphite-surface"
-          />
-          {!buffer && (
-            <p className="mt-2 text-[11px] text-on-surface-variant">
-              {zh ? '上传文件后在此本地绘制波形。' : 'The waveform draws here locally after upload.'}
-            </p>
-          )}
+          <div className="p-4">
+            <canvas
+              ref={waveRef}
+              data-testid="id-waveform"
+              className="vs-well h-40 w-full"
+            />
+            {!buffer && (
+              <p className="mt-2 text-[11px] text-on-surface-variant">
+                {zh ? '上传文件后在此本地绘制波形。' : 'The waveform draws here locally after upload.'}
+              </p>
+            )}
+          </div>
         </div>
-        <div className="studio-inset rounded-lg border border-outline-variant/30 p-4">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wide">
-              {zh ? '衰减包络 · 后端数据' : 'Decay envelope · backend data'}
-            </h3>
+        <div className="vs-panel">
+          <div className="vs-panel-head">
+            <span>{zh ? '衰减包络 · 后端数据' : 'Decay envelope · backend data'}</span>
             {result && (
-              <span className="font-data-mono text-[10px] text-silver-meta">
+              <span className="tabular-metrics text-[10px] text-silver-meta">
                 τ = {result.decay.tau_sec === null ? '—' : `${result.decay.tau_sec.toFixed(2)} s`} ·{' '}
                 {result.decay.n_windows} windows
               </span>
             )}
           </div>
-          <canvas
-            ref={decayRef}
-            data-testid="id-decay"
-            className="h-40 w-full rounded border border-outline-variant/30 bg-graphite-surface"
-          />
-          {!result && (
-            <p className="mt-2 text-[11px] text-on-surface-variant">
-              {zh ? '分析完成后显示后端返回的衰减包络。' : 'Shows the backend decay envelope after analysis.'}
-            </p>
-          )}
+          <div className="p-4">
+            <canvas
+              ref={decayRef}
+              data-testid="id-decay"
+              className="vs-well h-40 w-full"
+            />
+            {!result && (
+              <p className="mt-2 text-[11px] text-on-surface-variant">
+                {zh ? '分析完成后显示后端返回的衰减包络。' : 'Shows the backend decay envelope after analysis.'}
+              </p>
+            )}
+          </div>
         </div>
       </div>
 
