@@ -10,6 +10,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
 from . import config
+from pathlib import Path
+
 from .api import analysis, health, transcribe, jobs, maestro, research, scores, ensemble, ensemble_instruments
 
 config.ensure_dirs()
@@ -37,6 +39,18 @@ app.include_router(maestro.router, prefix=config.API_PREFIX)
 app.include_router(research.router, prefix=config.API_PREFIX)
 app.include_router(ensemble.router, prefix=config.API_PREFIX)
 app.include_router(ensemble_instruments.router, prefix=config.API_PREFIX)
+
+# E2E 单进程方案: 构建产物存在时由后端直接服务前端(loopback 验收)
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+from fastapi.responses import FileResponse   # noqa: E402
+
+_DIST = Path(config.REPO_ROOT) / "web" / "dist"
+if _DIST.exists():
+    app.mount("/assets", StaticFiles(directory=_DIST / "assets"), name="assets")
+
+    @app.get("/")
+    def _index():
+        return FileResponse(_DIST / "index.html")
 
 
 @app.get("/", include_in_schema=False)

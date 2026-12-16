@@ -141,6 +141,7 @@ export function AdaptiveEnsemblePanel() {
       engine.lastError = `AudioContext state=${engine.audioContextState}`
       return
     }
+    ;(window as unknown as { __aeEngine?: unknown }).__aeEngine = engine
     setEngineState('ready')
     setWsState('connecting')
     const r = await fetch('/api/v1/ensemble/sessions', {
