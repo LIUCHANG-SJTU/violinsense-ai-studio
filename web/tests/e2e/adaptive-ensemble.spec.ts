@@ -4,7 +4,7 @@
  * 引擎运行时断言。无头环境下扬声器输出不可测 — 以引擎声部计数/
  * 事件计数/状态机为准(PCM 已由后端测试验证非静音)。
  */
-import { test, expect, chromium } from '@playwright/test'
+import { test, expect, chromium } from 'playwright/test'
 
 const EXEC = process.env.CHROMIUM_PATH
 const BASE = process.env.E2E_BASE ?? 'http://127.0.0.1:8901'
