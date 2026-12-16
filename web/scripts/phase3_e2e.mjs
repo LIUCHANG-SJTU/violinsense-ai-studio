@@ -19,17 +19,17 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:4173'
 const OUT_DIR = resolve(process.env.E2E_OUT || '../../logs/phase3_shots')
 mkdirSync(OUT_DIR, { recursive: true })
 
-const CHROME_CANDIDATES = [
-  process.env.CHROME_BIN,
-  join(process.env.HOME || '', '.cache/ms-playwright/chromium-1259/chrome-linux/chrome'),
-  join(process.env.HOME || '', '.cache/ms-playwright/chromium-1248/chrome-linux/chrome'),
-]
+const CHROME_CANDIDATES = [process.env.CHROME_BIN]
+// 缓存布局两种代际: chrome-linux/chrome(旧) 与 chrome-linux64/chrome(新, 1259+)
+// Playwright cache layouts: chrome-linux/chrome (old) vs chrome-linux64/chrome (new)
 const cacheRoot = join(process.env.HOME || '', '.cache/ms-playwright')
 if (existsSync(cacheRoot)) {
-  for (const d of readdirSync(cacheRoot)) {
-    if (d.startsWith('chromium-')) CHROME_CANDIDATES.push(join(cacheRoot, d, 'chrome-linux', 'chrome'))
-    if (d.startsWith('chromium_headless_shell-'))
-      CHROME_CANDIDATES.push(join(cacheRoot, d, 'chrome-linux', 'headless_shell'))
+  for (const d of readdirSync(cacheRoot).sort()) {
+    for (const sub of ['chrome-linux64', 'chrome-linux']) {
+      CHROME_CANDIDATES.push(join(cacheRoot, d, sub, 'chrome'))
+      CHROME_CANDIDATES.push(join(cacheRoot, d, sub, 'chrome-headless-shell'))
+      CHROME_CANDIDATES.push(join(cacheRoot, d, sub, 'headless_shell'))
+    }
   }
 }
 const CHROME_BIN = CHROME_CANDIDATES.find((p) => p && existsSync(p))
