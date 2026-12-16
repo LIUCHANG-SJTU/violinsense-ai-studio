@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
 from . import config
-from .api import analysis, health, transcribe, jobs, maestro, research, scores, ensemble
+from .api import analysis, health, transcribe, jobs, maestro, research, scores, ensemble, ensemble_instruments
 
 config.ensure_dirs()
 
@@ -36,6 +36,7 @@ app.include_router(jobs.router, prefix=config.API_PREFIX)
 app.include_router(maestro.router, prefix=config.API_PREFIX)
 app.include_router(research.router, prefix=config.API_PREFIX)
 app.include_router(ensemble.router, prefix=config.API_PREFIX)
+app.include_router(ensemble_instruments.router, prefix=config.API_PREFIX)
 
 
 @app.get("/", include_in_schema=False)

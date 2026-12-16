@@ -191,3 +191,14 @@ def test_tick_without_observations_keeps_playing():
         assert tk["type"] == "tick"
         ws.send_json({"v": 1, "type": "stop"})
         ws.receive_json()
+
+
+def test_instrument_sample_endpoint():
+    """P2 路线 B MVP: 按需单音采样 — 三乐器非静音 + RIFF 合法 + 404。"""
+    for program, key in ((0, 60), (40, 67), (24, 55)):
+        r = client.get(f"/api/v1/ensemble/instruments/{program}/{key}.wav")
+        assert r.status_code == 200, f"prog {program}"
+        assert r.headers["content-type"] == "audio/wav"
+        assert r.content[:4] == b"RIFF" and len(r.content) > 8000
+    assert client.get("/api/v1/ensemble/instruments/99/60.wav").status_code == 404
+    assert client.get("/api/v1/ensemble/instruments/0/200.wav").status_code == 404

@@ -21,6 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 STATE_FOLLOW = "FOLLOW"
+STATE_DRAINING = "DRAINING"    # 自然收尾: 合法伴奏尾音播完后转 STOP
 STATE_WAITING = "WAITING"      # 尚无任何已确认位置(首音未确认)
 STATE_HOLD = "HOLD"            # 自动保持(证据不足)
 STATE_PAUSED = "PAUSED"        # 用户显式暂停(观测不得自动恢复)
@@ -201,8 +202,13 @@ class AdaptiveScheduler:
         if self._last_tick is not None and now_sec < self._last_tick - 1e-9:
             raise ValueError(f"时钟倒退: {now_sec} < {self._last_tick}")
         self._last_tick = now_sec
+        if self.state == STATE_DRAINING:
+            ev = self._drain_due(now_sec)
+            if not self._queue:            # 尾音播尽 → 自动 STOP(生命周期已清)
+                self.state = STATE_STOP
+            return ev
         if self.state in (STATE_STOP, STATE_HOLD):
-            # STOP/HOLD: 只放行已发声音符的合法 Off(尾音自然收尽),
+            # STOP/HOLD: 只放行已发声音符的合法 Off(立即停止/自动等待),
             # 不规划任何新事件
             self._queue = [q for q in self._queue
                            if q[2].kind == "noteoff" and q[2].note_id in self._sounding]
@@ -266,9 +272,9 @@ class AdaptiveScheduler:
 
         # 状态判定: STOP > PAUSED > HOLD(自动) > RELOCALIZE/RESUME > FOLLOW
         if align_state == "finished":
-            # 谱尾语义: 不立即截断伴奏尾音 — 停止规划, 队列经 tick 自然
-            # 播完, _sounding 随 Off 逐个清空(评审 1.3)
-            self.state = STATE_STOP
+            # 谱尾语义(评审 1.1): DRAINING — 合法曲尾伴奏事件照常执行,
+            # 队列清空后自动转 STOP; 主动 stop() 才是立即取消
+            self.state = STATE_DRAINING
             return out
         if self.state == STATE_PAUSED:
             return out                  # 用户暂停: 观测不得触发任何调度

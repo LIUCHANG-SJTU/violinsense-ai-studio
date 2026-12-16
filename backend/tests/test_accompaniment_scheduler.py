@@ -231,24 +231,51 @@ def test_finished_drains_tail_and_clears_sounding():
     assert not s._sounding and not s._queue
 
 
-def test_resume_after_hold_no_note_loss():
-    """评审 1.1: HOLD 清队列后 _planned_idx 回退 — 恢复后 9 音符全响。"""
+def test_resume_after_hold_no_loss_no_duplicates():
+    """评审 1.2 强化: 收集每一次 on_follow 与 tick 的完整事件序列,
+    Counter 验证 — 无丢音/无重复 Note On/无孤立 Off(禁止 set 去重)。"""
+    from collections import Counter
+
     demo = [AccompanimentNote(float(b), 60 + b, 1.0) for b in range(9)]
     s = AdaptiveScheduler(demo, lookahead_sec=2.0)
+    seq: list = []
+    steps = [(0.0, 0.0, False, "tracking"), (0.6, 0.5, False, "tracking"),
+             (0.8, 0.6, True, "tracking"), (1.0, 0.7, True, "tracking"),
+             (1.2, 0.8, False, "tracking")]
     t = 0.0
-    sounded = set()
-    # 正常走 2 步 → HOLD → 恢复 → 走完全曲
-    for now, cb, pend, st in [(0.0, 0.0, False, "tracking"),
-                              (0.6, 0.5, False, "tracking"),
-                              (0.8, 0.6, True, "tracking"),
-                              (1.0, 0.7, True, "tracking"),
-                              (1.2, 0.8, False, "tracking")]:
-        sounded |= {e.note_id for e in s.on_follow(cb, 1.0, 0, pend, st, now)
-                    if e.kind == "noteon"}
-    t = 1.3
-    while t < 12.0:
-        sounded |= {e.note_id for e in s.tick(t) if e.kind == "noteon"}
-        _ = s.on_follow(t, 1.0 * (t - 0.8) / 0.6, 0, False, "tracking", t)
-        sounded |= {e.note_id for e in s.tick(t + 0.01) if e.kind == "noteon"}
-        t += 0.6
-    assert sounded == {n.note_id for n in demo}, f"丢音: {sounded}"
+    for now, cb, pend, st in steps:
+        seq += s.on_follow(cb, 1.0, 0, pend, st, now)
+        seq += s.tick(now + 0.01)
+        t = now
+    while t < 14.0:
+        t += 0.3
+        seq += s.tick(t)
+        seq += s.on_follow(min(8.0, t - 0.8), 1.0, 0, False, "tracking", t)
+        seq += s.tick(t + 0.01)
+    ons = [e for e in seq if e.kind == "noteon"]
+    offs = [e for e in seq if e.kind == "noteoff"]
+    ons_counter = Counter(e.note_id for e in ons)
+    offs_counter = Counter(e.note_id for e in offs)
+    assert len(ons) == 9, f"丢音: 触发 {len(ons)}/9 — {dict(ons_counter)}"
+    assert all(v == 1 for v in ons_counter.values()), f"重复触发: {dict(ons_counter)}"
+    assert offs_counter == ons_counter, "孤立 Note Off 或配对缺失"
+
+
+def test_draining_preserves_tail_then_stops():
+    """评审 1.1: finished → DRAINING — 合法曲尾音符照常发声, 播尽自动 STOP。"""
+    s = AdaptiveScheduler([AccompanimentNote(0.0, 48, 1.0),
+                           AccompanimentNote(2.0, 55, 1.0),
+                           AccompanimentNote(4.0, 67, 1.0)],
+                          lookahead_sec=1.0)
+    _feed(s, [(0.0, 0.0, 1.0, 0, False, "tracking")])
+    _feed(s, [(0.5, 1.0, 1.0, 0, False, "finished")])
+    assert s.state == "DRAINING"
+    t = 0.6
+    ons = []
+    while t < 8.0:
+        t += 0.25
+        ons += [e for e in s.tick(t) if e.kind == "noteon"]
+    # 曲尾音符 55/67(DRAINING 中排队)必须照常发声, 然后自动 STOP
+    assert [e.key for e in ons] == [55, 67]
+    assert s.state == "STOP"
+    assert not s._sounding and not s._queue
