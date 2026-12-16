@@ -42,6 +42,7 @@ import {
   computeShoulderMetrics,
   computeTrajectoryStats,
   smoothTrajectory,
+  scoreIndexAtTime,
   torsoScale,
   type MotionKeypoint,
   type TrajectorySample,
