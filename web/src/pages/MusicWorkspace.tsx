@@ -1,5 +1,5 @@
 /**
- * MusicWorkspace — 资产库 UI(V1.0 工作流 R)。
+ * MusicWorkspace — 资产库 UI(V1.0 工作流 R; R5 全平台资产互通扩展)。
  *
  * EN: Asset library page closing the Music Workspace persistence loop in the
  *     browser. Dual persistence tiers, HONESTLY labeled and never merged:
@@ -32,6 +32,20 @@
  *       controlled file endpoint cannot serve them until a self-hoster
  *       registers a file_ref.
  *
+ *     R5 (Agent Z) asset interop / R5 资产互通:
+ *       - seven kinds (accompaniment 伴奏记录 / motion 动作分析 join), rendered
+ *         by the same badge + kind filter;
+ *       - unified search: one box over title + tags (server: q param with
+ *         escaped LIKE metacharacters; local: same title/tags substring rule);
+ *       - source-module + project filters (exact match both tiers);
+ *       - version chains: "save as new version" (parent_asset_id) works in
+ *         BOTH tiers; the chain viewer hits GET /assets/{id}/versions on the
+ *         server tier and localVersionChain() on the local tier (same shape);
+ *       - deep-links: per-kind editor routes via assetDeepLinkPath()
+ *         (e.g. /scores?asset=<id>). NOTE: target pages do NOT read ?asset=
+ *         yet — the read-points are reported to the coordinator, not
+ *         implemented here (scope discipline).
+ *
  *     Route wiring note: this page is intentionally NOT registered in App.tsx
  *     (workflow scope discipline — same pattern as the workspace router mount
  *     note in backend/app/api/workspace.py). Integration is a one-line Route.
@@ -55,6 +69,12 @@
  *     v1 已知限制(页面内明示): 暂无认证(owner 是普通字符串, 默认 "local");
  *     经 /analysis 上传的录音没有服务端 file_ref(服务端存储路径不外露), 自托管
  *     者登记 file_ref 前受控文件端点无法为其提供下载。
+ *     R5 资产互通: 七类资产; 标题+标签统一搜索(服务端 q 参数, 元字符已转义);
+ *     来源模块/项目过滤(两层同语义精确匹配); 版本链 — "另存为新版本"
+ *     (parent_asset_id)双模式可用, 链视图服务端走 /versions、本地走
+ *     localVersionChain()(同构形状); deep-link 经 assetDeepLinkPath()
+ *     按 kind 跳编辑器(如 /scores?asset=<id>)。注意: 目标页面尚未读取
+ *     ?asset= — 读取接线点如实上报主代理, 本工作流不改其它页面(范围纪律)。
  *     路由说明: 本页面刻意不注册进 App.tsx(工作流范围纪律, 与 workspace.py 的
  *     router 挂载说明同模式); 集成只需一行 Route。
  *     预留接口: assetPayloadFromEnsembleSession / assetPayloadFromPerformance
@@ -68,15 +88,18 @@ import { CapabilityTag } from '../components/CapabilityTag'
 import { getConfiguredApiBase, uploadAudioToBackend } from '../data/api'
 import type { Analysis, RecordingType } from '../data/types'
 import {
+  assetDeepLinkPath,
   assetFileUrl,
   createAsset,
   deleteAsset,
   estimateJsonBytes,
+  getAssetVersions,
   listAssets,
   normalizeTags,
   summarizeScoreDoc,
   updateAsset,
   validateAssetPayload,
+  KNOWN_SOURCE_MODULES,
   WORKSPACE_ASSET_KINDS,
 } from '../lib/workspaceClient'
 import type {
@@ -89,6 +112,7 @@ import {
   filterLocalAssets,
   getLocalFile,
   loadLocalAssets,
+  localVersionChain,
   newLocalAssetId,
   putLocalFile,
   upsertLocalAsset,
@@ -105,15 +129,42 @@ const RECORDING_TYPES: RecordingType[] = ['single_note', 'open_string', 'scale',
 // ---------------------------------------------------------------------------
 type AssetView = Pick<
   WorkspaceAsset,
-  'id' | 'owner' | 'kind' | 'title' | 'meta' | 'file_ref' | 'created_at' | 'updated_at' | 'tags'
+  | 'id'
+  | 'owner'
+  | 'kind'
+  | 'title'
+  | 'meta'
+  | 'file_ref'
+  | 'created_at'
+  | 'updated_at'
+  | 'source_module'
+  | 'parent_asset_id'
+  | 'project_id'
+  | 'tags'
 >
 
 const KIND_LABELS: Record<WorkspaceAssetKind, { zh: string; en: string }> = {
   score: { zh: '乐谱', en: 'Score' },
   recording: { zh: '录音', en: 'Recording' },
-  generation: { zh: '生成', en: 'Generation' },
-  analysis: { zh: '分析', en: 'Analysis' },
+  generation: { zh: '生成音频', en: 'Generated audio' },
+  analysis: { zh: '分析结果', en: 'Analysis' },
   practice: { zh: '练习记录', en: 'Practice' },
+  accompaniment: { zh: '伴奏记录', en: 'Accompaniment' },
+  motion: { zh: '动作分析', en: 'Motion' },
+}
+
+/** 版本链 UI 视图: 服务端 /versions 与本地 localVersionChain() 同构映射。 */
+interface VersionChainView {
+  root_id: string | null
+  latest_id: string | null
+  count: number
+  items: {
+    id: string
+    title: string
+    kind: WorkspaceAssetKind
+    chain_depth: number
+    deleted: boolean
+  }[]
 }
 
 type StatusTone = 'ok' | 'err' | 'info'
@@ -167,18 +218,40 @@ export function MusicWorkspace() {
   const [assets, setAssets] = useState<AssetView[]>([])
   const [total, setTotal] = useState<number>(0)
   const [page, setPage] = useState<number>(0)
-  const [kindFilter, setKindFilter] = useState<WorkspaceAssetKind | ''>('')
-  // tagQuery = 已生效的过滤词; searchDraft = 输入框草稿(回车/按钮才生效)。
-  // tagQuery = applied filter; searchDraft = input draft (applied on Enter/button).
-  const [tagQuery, setTagQuery] = useState<string>('')
+  /**
+   * R5: 过滤条件收敛为单一对象(kind/统一搜索/来源模块/项目), 两层同构传递。
+   * R5: filters collapse into one object (kind / unified search / source
+   * module / project) passed identically to both tiers.
+   */
+  interface ListFilters {
+    kind: WorkspaceAssetKind | ''
+    query: string
+    sourceModule: string
+    projectId: string
+  }
+  const [filters, setFilters] = useState<ListFilters>({
+    kind: '',
+    query: '',
+    sourceModule: '',
+    projectId: '',
+  })
+  // searchDraft / projectDraft = 输入框草稿(回车/按钮才生效)。
+  // searchDraft / projectDraft = input drafts (applied on Enter/button).
   const [searchDraft, setSearchDraft] = useState<string>('')
+  const [projectDraft, setProjectDraft] = useState<string>('')
   const [listLoading, setListLoading] = useState<boolean>(false)
 
   // --- 选中/编辑 / selection & edit ----------------------------------------
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [editTitle, setEditTitle] = useState<string>('')
   const [editTags, setEditTags] = useState<string>('')
+  const [editProject, setEditProject] = useState<string>('')
   const [savingEdit, setSavingEdit] = useState<boolean>(false)
+
+  // --- 版本链视图 / version chain view --------------------------------------
+  const [versionChain, setVersionChain] = useState<VersionChainView | null>(null)
+  const [chainLoading, setChainLoading] = useState<boolean>(false)
+  const [savingVersion, setSavingVersion] = useState<boolean>(false)
 
   // --- 创建表单 / create forms ----------------------------------------------
   const [recFile, setRecFile] = useState<File | null>(null)
@@ -200,14 +273,16 @@ export function MusicWorkspace() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   // ---------------------------------------------------------------------------
-  // Server list load (PG tier) — kind 过滤 + tag 精确搜索 + 分页
+  // Server list load (PG tier) — kind/统一搜索/来源模块/项目 过滤 + 分页
   // ---------------------------------------------------------------------------
   const loadServerList = useCallback(
-    async (base: string, p: number, kind: WorkspaceAssetKind | '', tag: string): Promise<boolean> => {
+    async (base: string, p: number, f: ListFilters): Promise<boolean> => {
       setListLoading(true)
       const res = await listAssets(base, {
-        kind: kind || undefined,
-        tag: tag.trim() || undefined,
+        kind: f.kind || undefined,
+        q: f.query.trim() || undefined,
+        sourceModule: f.sourceModule.trim() || undefined,
+        projectId: f.projectId.trim() || undefined,
         limit: PAGE_SIZE,
         offset: p * PAGE_SIZE,
       })
@@ -225,8 +300,17 @@ export function MusicWorkspace() {
     [zh],
   )
 
-  const loadLocalList = useCallback((kind: WorkspaceAssetKind | '', tag: string) => {
-    const filtered = filterLocalAssets(loadLocalAssets(), { kind, tag })
+  const loadLocalList = useCallback((f: ListFilters) => {
+    // 本地过滤语义与服务端对齐: query = 标题或标签的包含匹配;
+    // sourceModule / projectId = 精确匹配(旧记录缺字段时不匹配)。
+    // Local filtering mirrors the server: query = substring over title/tags;
+    // sourceModule / projectId = exact match (pre-R5 records never match).
+    const filtered = filterLocalAssets(loadLocalAssets(), {
+      kind: f.kind,
+      query: f.query,
+      sourceModule: f.sourceModule,
+      projectId: f.projectId,
+    })
     setAssets(filtered.map(localToView))
     setTotal(filtered.length)
   }, [])
@@ -238,7 +322,7 @@ export function MusicWorkspace() {
    * browser-local tier, with the honest reason recorded for the banner.
    */
   const detectAndLoad = useCallback(
-    async (p: number, kind: WorkspaceAssetKind | '', tag: string) => {
+    async (p: number, f: ListFilters) => {
       const base = getConfiguredApiBase()
       setApiBase(base)
       setLocalStashCount(loadLocalAssets().length)
@@ -249,7 +333,7 @@ export function MusicWorkspace() {
             ? '未配置后端地址 — 数据保存在浏览器本地(localStorage + IndexedDB)'
             : 'No backend configured — data stays in browser-local storage (localStorage + IndexedDB)',
         )
-        loadLocalList(kind, tag)
+        loadLocalList(f)
         return
       }
       // 探测用 limit=1 的真实列表调用 — 不新增"探测专用"端点。
@@ -262,7 +346,7 @@ export function MusicWorkspace() {
             ? `数据位置: PostgreSQL(自托管后端 ${base})`
             : `Data location: PostgreSQL (self-hosted backend ${base})`,
         )
-        await loadServerList(base, p, kind, tag)
+        await loadServerList(base, p, f)
         return
       }
       setMode('local')
@@ -276,7 +360,7 @@ export function MusicWorkspace() {
             ? `Backend workspace persistence unavailable (503 ${err.degradedReason}) — degraded to browser-local storage; ${err.message}`
             : `Backend error (HTTP ${err.status}) — degraded to browser-local storage; ${err.message}`,
       )
-      loadLocalList(kind, tag)
+      loadLocalList(f)
     },
     [zh, loadLocalList, loadServerList],
   )
@@ -284,7 +368,7 @@ export function MusicWorkspace() {
   useEffect(() => {
     // 挂载探测一次; 刷新走按钮 — 避免 lang 切换触发重复探测。
     // Probe once on mount; refresh is explicit — a lang toggle must not re-probe.
-    void detectAndLoad(0, '', '')
+    void detectAndLoad(0, { kind: '', query: '', sourceModule: '', projectId: '' })
     // detectAndLoad 依赖 zh — 语言切换不重新探测(空依赖数组为刻意选择)。
     // detectAndLoad depends on zh — a language switch must not re-probe.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -293,12 +377,14 @@ export function MusicWorkspace() {
   // 过滤条件变化 → 回第 0 页并按当前层重取。
   // Filter change → back to page 0 and reload from the ACTIVE tier.
   const applyFilters = useCallback(
-    (kind: WorkspaceAssetKind | '', tag: string, p = 0) => {
-      setKindFilter(kind)
-      setTagQuery(tag)
+    (patch: Partial<ListFilters>, p = 0) => {
+      setFilters((prev) => {
+        const next = { ...prev, ...patch }
+        if (mode === 'server') void loadServerList(apiBase, p, next)
+        else if (mode === 'local') loadLocalList(next)
+        return next
+      })
       setPage(p)
-      if (mode === 'server') void loadServerList(apiBase, p, kind, tag)
-      else if (mode === 'local') loadLocalList(kind, tag)
     },
     [mode, apiBase, loadServerList, loadLocalList],
   )
@@ -307,10 +393,10 @@ export function MusicWorkspace() {
     (p: number) => {
       const clamped = Math.min(Math.max(0, p), totalPages - 1)
       setPage(clamped)
-      if (mode === 'server') void loadServerList(apiBase, clamped, kindFilter, tagQuery)
-      else loadLocalList(kindFilter, tagQuery)
+      if (mode === 'server') void loadServerList(apiBase, clamped, filters)
+      else loadLocalList(filters)
     },
-    [mode, apiBase, kindFilter, tagQuery, totalPages, loadServerList, loadLocalList],
+    [mode, apiBase, filters, totalPages, loadServerList, loadLocalList],
   )
 
   // 本地模式分页切片(服务端分页由 SQL 完成, 这里只切窗口)。
@@ -331,6 +417,7 @@ export function MusicWorkspace() {
     setAnalysisPreview(null)
     setAnalysisNote('')
     setLocalAudioUrl(null)
+    setVersionChain(null)
     if (audioUrlRef.current) {
       URL.revokeObjectURL(audioUrlRef.current)
       audioUrlRef.current = null
@@ -338,6 +425,7 @@ export function MusicWorkspace() {
     if (!selected) return
     setEditTitle(selected.title)
     setEditTags(selected.tags.join(', '))
+    setEditProject(selected.project_id ?? '')
     const analysisId = typeof selected.meta['analysis_id'] === 'string' ? selected.meta['analysis_id'] : null
     if (analysisId && apiBase) {
       // 分析端点独立于工作区 PG 层 — 本地模式也可读回摘要(如实标注来源)。
@@ -384,7 +472,7 @@ export function MusicWorkspace() {
   }, [])
 
   // ---------------------------------------------------------------------------
-  // 编辑(标题/标签) / edit title & tags — PATCH 或本地 upsert
+  // 编辑(标题/标签/项目) / edit title, tags & project — PATCH 或本地 upsert
   // ---------------------------------------------------------------------------
   async function saveEdit() {
     if (!selected) return
@@ -396,7 +484,15 @@ export function MusicWorkspace() {
     }
     setSavingEdit(true)
     if (mode === 'server') {
-      const res = await updateAsset(apiBase, selected.id, { title, tags })
+      // project_id 仅在用户改动过时才进 PATCH — 未提供 ≠ 显式 null 的服务端
+      // 语义在客户端如实保持。
+      // project_id enters the PATCH only when the user actually changed it —
+      // the server's "absent ≠ explicit null" semantics are kept honestly.
+      const patch: Record<string, unknown> = { title, tags }
+      if (editProject.trim() !== (selected.project_id ?? '')) {
+        patch['project_id'] = editProject.trim() || null
+      }
+      const res = await updateAsset(apiBase, selected.id, patch)
       setSavingEdit(false)
       if (!res.ok) {
         setStatus({ tone: 'err', text: `${zh ? '更新失败' : 'Update failed'}: ${res.error.message}` })
@@ -415,6 +511,7 @@ export function MusicWorkspace() {
         ...target,
         title,
         tags,
+        project_id: editProject.trim() || null,
         updated_at: new Date().toISOString(),
       }
       const ok = upsertLocalAsset(updated)
@@ -423,8 +520,113 @@ export function MusicWorkspace() {
         setStatus({ tone: 'err', text: zh ? 'localStorage 写入失败' : 'localStorage write failed' })
         return
       }
-      loadLocalList(kindFilter, tagQuery)
+      loadLocalList(filters)
       setStatus({ tone: 'ok', text: zh ? '已更新(浏览器本地)' : 'Updated (browser local)' })
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 另存为新版本(R5 版本链, 双模式) / save as a new version (R5, both tiers)
+  // ---------------------------------------------------------------------------
+  async function saveNewVersion() {
+    if (!selected) return
+    setSavingVersion(true)
+    // 新版本继承标题/标签/meta 与来源模块/项目归属, parent 指向当前资产;
+    // 服务端会做存在/同类/未软删校验, 本地直接落链。
+    // The new version inherits title/tags/meta plus source module / project,
+    // with parent pointing at the current asset; the server validates
+    // existence/same-kind/live, the local tier links directly.
+    if (mode === 'server') {
+      const res = await createAsset(apiBase, {
+        kind: selected.kind,
+        title: selected.title,
+        meta: JSON.parse(JSON.stringify(selected.meta)) as Record<string, unknown>,
+        tags: [...selected.tags],
+        source_module: selected.source_module || 'workspace',
+        parent_asset_id: selected.id,
+        ...(selected.project_id != null ? { project_id: selected.project_id } : {}),
+      })
+      setSavingVersion(false)
+      if (!res.ok) {
+        setStatus({ tone: 'err', text: `${zh ? '建新版本失败' : 'Save new version failed'}: ${res.error.message}` })
+        return
+      }
+      setStatus({ tone: 'ok', text: zh ? '已另存为新版本(PostgreSQL)' : 'Saved as a new version (PostgreSQL)' })
+      await loadServerList(apiBase, page, filters)
+      setSelectedId(res.value.id)
+    } else {
+      const id = newLocalAssetId()
+      const now = new Date().toISOString()
+      const asset: LocalWorkspaceAsset = {
+        id,
+        owner: 'local',
+        kind: selected.kind,
+        title: selected.title,
+        meta: JSON.parse(JSON.stringify(selected.meta)) as Record<string, unknown>,
+        file_ref: null,
+        deleted_at: null,
+        created_at: now,
+        updated_at: now,
+        tags: [...selected.tags],
+        source_module: selected.source_module ?? 'workspace',
+        parent_asset_id: selected.id,
+        project_id: selected.project_id ?? null,
+      }
+      const ok = upsertLocalAsset(asset)
+      setSavingVersion(false)
+      if (!ok) {
+        setStatus({ tone: 'err', text: zh ? 'localStorage 写入失败' : 'localStorage write failed' })
+        return
+      }
+      setStatus({ tone: 'ok', text: zh ? '已另存为新版本(浏览器本地)' : 'Saved as a new version (browser local)' })
+      loadLocalList(filters)
+      setSelectedId(id)
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 版本链视图(R5, 双模式) / version chain view (R5, both tiers)
+  // ---------------------------------------------------------------------------
+  async function showVersionChain() {
+    if (!selected) return
+    setChainLoading(true)
+    if (mode === 'server') {
+      const res = await getAssetVersions(apiBase, selected.id)
+      setChainLoading(false)
+      if (!res.ok) {
+        setStatus({ tone: 'err', text: `${zh ? '版本链加载失败' : 'Version chain load failed'}: ${res.error.message}` })
+        return
+      }
+      setVersionChain({
+        root_id: res.value.root_id,
+        latest_id: res.value.latest_id,
+        count: res.value.count,
+        items: res.value.items.map((i) => ({
+          id: i.id,
+          title: i.title,
+          kind: i.kind,
+          chain_depth: i.chain_depth,
+          deleted: i.deleted_at != null,
+        })),
+      })
+    } else {
+      // 本地链从全量本地记录推导(链成员可能不在当前过滤视图里)。
+      // The local chain derives from ALL local records (members may lie
+      // outside the current filtered view).
+      const chain = localVersionChain(loadLocalAssets(), selected.id)
+      setChainLoading(false)
+      setVersionChain({
+        root_id: chain.root_id,
+        latest_id: chain.latest_id,
+        count: chain.count,
+        items: chain.items.map((i) => ({
+          id: i.id,
+          title: i.title,
+          kind: i.kind,
+          chain_depth: i.chain_depth,
+          deleted: false,
+        })),
+      })
     }
   }
 
@@ -457,12 +659,12 @@ export function MusicWorkspace() {
               : 'Hard-deleted (unreferenced; tags cascaded away)',
       })
       setSelectedId(null)
-      await loadServerList(apiBase, page, kindFilter, tagQuery)
+      await loadServerList(apiBase, page, filters)
     } else {
       deleteLocalAsset(selected.id)
       await deleteLocalFile(selected.id)
       setSelectedId(null)
-      loadLocalList(kindFilter, tagQuery)
+      loadLocalList(filters)
       setStatus({ tone: 'ok', text: zh ? '已从浏览器本地删除' : 'Deleted from browser-local storage' })
     }
   }
@@ -553,7 +755,7 @@ export function MusicWorkspace() {
         return
       }
       setStatus({ tone: 'ok', text: zh ? '已保存为 recording 资产(PostgreSQL)' : 'Saved as a recording asset (PostgreSQL)' })
-      await loadServerList(apiBase, 0, kindFilter, tagQuery)
+      await loadServerList(apiBase, 0, filters)
       setSelectedId(res.value.id)
     } else {
       const id = newLocalAssetId()
@@ -580,6 +782,9 @@ export function MusicWorkspace() {
         created_at: now,
         updated_at: now,
         tags: ['recording', recType],
+        source_module: 'workspace',
+        parent_asset_id: null,
+        project_id: null,
       }
       if (!upsertLocalAsset(asset)) {
         // 元数据写失败也要回滚音频, 避免孤儿 Blob。
@@ -600,7 +805,7 @@ export function MusicWorkspace() {
             ? '已保存到浏览器本地(未分析: 分析端点不可用, meta.analyzed=false)'
             : 'Saved to browser-local storage (not analyzed: analysis endpoint unavailable, meta.analyzed=false)',
       })
-      loadLocalList(kindFilter, tagQuery)
+      loadLocalList(filters)
       setSelectedId(id)
     }
     setRecFile(null)
@@ -662,7 +867,7 @@ export function MusicWorkspace() {
           return
         }
         setStatus({ tone: 'ok', text: zh ? '已保存为 score 资产(PostgreSQL)' : 'Saved as a score asset (PostgreSQL)' })
-        await loadServerList(apiBase, 0, kindFilter, tagQuery)
+        await loadServerList(apiBase, 0, filters)
         setSelectedId(res.value.id)
       } else {
         const id = newLocalAssetId()
@@ -678,6 +883,9 @@ export function MusicWorkspace() {
           created_at: now,
           updated_at: now,
           tags,
+          source_module: 'workspace',
+          parent_asset_id: null,
+          project_id: null,
         }
         if (!upsertLocalAsset(asset)) {
           setCreating('')
@@ -686,7 +894,7 @@ export function MusicWorkspace() {
         }
         setCreating('')
         setStatus({ tone: 'ok', text: zh ? '已保存到浏览器本地' : 'Saved to browser-local storage' })
-        loadLocalList(kindFilter, tagQuery)
+        loadLocalList(filters)
         setSelectedId(id)
       }
       setScoreText('')
@@ -802,7 +1010,7 @@ export function MusicWorkspace() {
           <button
             type="button"
             className="btn-secondary ml-auto"
-            onClick={() => void detectAndLoad(page, kindFilter, tagQuery)}
+            onClick={() => void detectAndLoad(page, filters)}
             data-testid="mw-refresh"
           >
             <Icon name="refresh" className="text-[16px]" />
@@ -831,8 +1039,8 @@ export function MusicWorkspace() {
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <select
               className="studio-input w-auto"
-              value={kindFilter}
-              onChange={(e) => applyFilters(e.target.value as WorkspaceAssetKind | '', tagQuery)}
+              value={filters.kind}
+              onChange={(e) => applyFilters({ kind: e.target.value as WorkspaceAssetKind | '' })}
               data-testid="mw-filter-kind"
               aria-label={zh ? '按类别过滤' : 'Filter by kind'}
             >
@@ -843,31 +1051,56 @@ export function MusicWorkspace() {
                 </option>
               ))}
             </select>
+            <select
+              className="studio-input w-auto"
+              value={filters.sourceModule}
+              onChange={(e) => applyFilters({ sourceModule: e.target.value })}
+              data-testid="mw-filter-source"
+              aria-label={zh ? '按来源模块过滤' : 'Filter by source module'}
+            >
+              <option value="">{zh ? '全部来源' : 'All sources'}</option>
+              {KNOWN_SOURCE_MODULES.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+            <input
+              className="studio-input w-40"
+              placeholder={zh ? '项目 ID 过滤(回车)' : 'Project filter (Enter)'}
+              value={projectDraft}
+              onChange={(e) => setProjectDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') applyFilters({ projectId: projectDraft })
+              }}
+              data-testid="mw-filter-project"
+              aria-label={zh ? '按项目过滤' : 'Filter by project'}
+            />
             <input
               className="studio-input w-56"
               placeholder={
                 mode === 'server'
                   ? zh
-                    ? '标签搜索(服务端精确匹配, 回车生效)'
-                    : 'Tag search (exact match on server; Enter applies)'
+                    ? '标题/标签搜索(服务端子串, 回车生效)'
+                    : 'Title/tag search (server substring; Enter applies)'
                   : zh
-                    ? '标签搜索(本地包含匹配, 回车生效)'
-                    : 'Tag search (local substring match; Enter applies)'
+                    ? '标题/标签搜索(本地包含匹配, 回车生效)'
+                    : 'Title/tag search (local substring; Enter applies)'
               }
               value={searchDraft}
               onChange={(e) => setSearchDraft(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') applyFilters(kindFilter, searchDraft)
+                if (e.key === 'Enter') applyFilters({ query: searchDraft })
               }}
               data-testid="mw-search"
-              aria-label={zh ? '按标签搜索' : 'Search by tag'}
+              aria-label={zh ? '按标题或标签搜索' : 'Search by title or tag'}
             />
             <button
               type="button"
               className="btn-secondary px-2 py-1"
-              onClick={() => applyFilters(kindFilter, searchDraft)}
+              onClick={() => applyFilters({ query: searchDraft })}
               data-testid="mw-search-apply"
-              aria-label={zh ? '应用标签搜索' : 'Apply tag search'}
+              aria-label={zh ? '应用搜索' : 'Apply search'}
             >
               <Icon name="search" className="text-[16px]" />
             </button>
@@ -925,6 +1158,36 @@ export function MusicWorkspace() {
                   >
                     <div className="flex items-center gap-2">
                       {kindBadge(a.kind)}
+                      {/* R5 新列徽标: 来源模块(非缺省时)/版本链成员/项目归属。
+                          旧记录(R5 前)缺这些字段 — 一律如实不渲染, 不猜默认值。
+                          R5 column badges: source module (when non-default) /
+                          version-chain member / project. Pre-R5 records lack
+                          the fields — rendered honestly as absent, no guesses. */}
+                      {a.source_module && a.source_module !== 'workspace' && (
+                        <span
+                          className="rounded bg-[var(--vs-surface-inset)] px-1.5 py-0.5 text-[11px] text-silver-meta"
+                          data-testid="mw-card-source"
+                        >
+                          {a.source_module}
+                        </span>
+                      )}
+                      {a.parent_asset_id != null && (
+                        <span
+                          className="rounded border border-[var(--vs-border)] px-1.5 py-0.5 text-[11px] text-silver-meta"
+                          data-testid="mw-card-version"
+                          title={a.parent_asset_id}
+                        >
+                          {zh ? '新版本' : 'version'}
+                        </span>
+                      )}
+                      {a.project_id && (
+                        <span
+                          className="rounded bg-[var(--vs-surface-inset)] px-1.5 py-0.5 text-[11px] text-silver-meta"
+                          data-testid="mw-card-project"
+                        >
+                          {zh ? `项目:${a.project_id}` : `project:${a.project_id}`}
+                        </span>
+                      )}
                       <span className="tabular-metrics ml-auto text-[11px] text-silver-meta">
                         {fmtDateTime(a.created_at, lang)}
                       </span>
@@ -963,6 +1226,22 @@ export function MusicWorkspace() {
                 {zh ? '创建于' : 'Created'} {fmtDateTime(selected.created_at, lang)} · {zh ? '更新于' : 'Updated'}{' '}
                 {fmtDateTime(selected.updated_at, lang)} · owner={selected.owner}
               </span>
+            </div>
+
+            {/* R5 互通信息行: 来源模块/版本链父指针/项目归属(缺省值如实渲染)。
+                R5 interop info row: source module / version parent / project
+                attribution (defaults rendered as-is, never guessed). */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-silver-meta" data-testid="mw-interop-info">
+              <span>{zh ? '来源模块' : 'source module'}: {selected.source_module || 'workspace'}</span>
+              <span>
+                {zh ? '版本父指针' : 'version parent'}:{' '}
+                {selected.parent_asset_id ? (
+                  <code className="break-all">{selected.parent_asset_id.slice(0, 8)}…</code>
+                ) : (
+                  zh ? '根版本' : 'root version'
+                )}
+              </span>
+              <span>{zh ? '项目' : 'project'}: {selected.project_id ?? '—'}</span>
             </div>
 
             {/* 录音预览: 服务端受控文件 或 本地 IndexedDB Blob / recording preview */}
@@ -1033,8 +1312,8 @@ export function MusicWorkspace() {
               )
             })()}
 
-            {/* 编辑: 标题 + 标签 / edit title + tags */}
-            <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+            {/* 编辑: 标题 + 标签 + 项目 / edit title + tags + project */}
+            <div className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
               <label className="block text-xs text-silver-meta">
                 {zh ? '标题' : 'Title'}
                 <input
@@ -1053,10 +1332,90 @@ export function MusicWorkspace() {
                   data-testid="mw-edit-tags"
                 />
               </label>
+              <label className="block text-xs text-silver-meta">
+                {zh ? '项目归属(可空)' : 'Project attribution (optional)'}
+                <input
+                  className="studio-input mt-1 w-full"
+                  value={editProject}
+                  onChange={(e) => setEditProject(e.target.value)}
+                  data-testid="mw-edit-project"
+                />
+              </label>
               <button type="button" className="btn-secondary" onClick={() => void saveEdit()} disabled={savingEdit} data-testid="mw-edit-save">
                 {savingEdit ? '…' : zh ? '保存修改' : 'Save changes'}
               </button>
             </div>
+
+            {/* 版本链视图(R5) / version chain viewer (R5) */}
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" className="btn-secondary" onClick={() => void showVersionChain()} disabled={chainLoading} data-testid="mw-version-chain">
+                <Icon name="account_tree" className="text-[16px]" />
+                {chainLoading ? '…' : zh ? '查看版本链' : 'View version chain'}
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => void saveNewVersion()}
+                disabled={savingVersion}
+                data-testid="mw-save-version"
+              >
+                {savingVersion ? '…' : zh ? '另存为新版本' : 'Save as new version'}
+              </button>
+              {/* deep-link: 按 kind 跳对应编辑器(约定见 workspaceClient.
+                  DEEP_LINK_ROUTES)。目标页面读取 ?asset= 的接线点在主代理
+                  协同会话落地 — 此处只保证 URL 真实可跳转。 */}
+              <a
+                className="btn-secondary inline-flex items-center gap-1"
+                href={assetDeepLinkPath(selected.kind, selected.id)}
+                data-testid="mw-deeplink"
+              >
+                <Icon name="open_in_new" className="text-[16px]" />
+                {zh ? '在编辑器打开' : 'Open in editor'}
+              </a>
+              <span className="text-xs text-silver-meta">
+                {zh
+                  ? 'deep-link 为每类资产约定一个默认编辑器路由; 目标页读取 ?asset= 的接线点待集成。'
+                  : 'deep-links fix one default editor route per kind; target pages reading ?asset= are pending integration.'}
+              </span>
+            </div>
+            {versionChain && (
+              <div className="vs-well p-3" data-testid="mw-chain-view">
+                <p className="vs-eyebrow">
+                  {zh ? 'VERSION CHAIN · 版本链' : 'VERSION CHAIN'}
+                  {' '}· {versionChain.count}
+                </p>
+                <ul className="mt-2 space-y-1 text-xs text-silver-meta">
+                  {versionChain.items.map((item) => (
+                    <li key={item.id} className="flex flex-wrap items-center gap-2">
+                      <span className="tabular-metrics">v{item.chain_depth}</span>
+                      <button
+                        type="button"
+                        className="underline decoration-dotted"
+                        onClick={() => setSelectedId(item.id)}
+                      >
+                        {item.title || '(untitled)'}
+                      </button>
+                      <span className="text-[11px]">{item.kind}</span>
+                      {item.deleted && (
+                        <span className="text-[11px] text-amber-glow">{zh ? '已软删' : 'soft-deleted'}</span>
+                      )}
+                      {item.id === versionChain.latest_id && item.id !== versionChain.root_id && (
+                        <span className="text-[11px] text-emerald-400">{zh ? '最新' : 'latest'}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1 text-[11px] text-silver-meta">
+                  {mode === 'server'
+                    ? zh
+                      ? '服务端 /versions 溯源视图(含软删成员, branch 并列按层)。'
+                      : 'Server /versions provenance view (soft-deleted members included; branches listed level by level).'
+                    : zh
+                      ? '本地链由 localStorage 记录推导(本地无软删概念)。'
+                      : 'Local chain derived from localStorage records (no soft-delete concept locally).'}
+                </p>
+              </div>
+            )}
 
             {/* 下载/导出/删除 / download, export, delete */}
             <div className="flex flex-wrap items-center gap-2">

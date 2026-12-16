@@ -44,13 +44,15 @@
 // Types — mirrors of workspace.py response models
 // ---------------------------------------------------------------------------
 
-/** 与迁移 0003 CHECK 约束一致的资产类别 / Kind values (migration 0003 CHECK). */
+/** 与迁移 0003→0005 CHECK 约束一致的资产类别 / Kind values (migrations 0003→0005 CHECK). */
 export type WorkspaceAssetKind =
   | 'score'
   | 'recording'
   | 'generation'
   | 'analysis'
   | 'practice'
+  | 'accompaniment'
+  | 'motion'
 
 export const WORKSPACE_ASSET_KINDS: readonly WorkspaceAssetKind[] = [
   'score',
@@ -58,6 +60,8 @@ export const WORKSPACE_ASSET_KINDS: readonly WorkspaceAssetKind[] = [
   'generation',
   'analysis',
   'practice',
+  'accompaniment',
+  'motion',
 ]
 
 /** GET /workspace/assets 单条资产(带标签数组)。 */
@@ -71,6 +75,12 @@ export interface WorkspaceAsset {
   deleted_at: string | null
   created_at: string | null
   updated_at: string | null
+  /** R5: 产生资产的模块 slug(缺省 workspace; 开放集合, 服务端无 CHECK)。 */
+  source_module: string
+  /** R5: 版本链父指针(null = 根版本)。 */
+  parent_asset_id: string | null
+  /** R5: 项目归属(可选, 不透明标识符; null = 未归属)。 */
+  project_id: string | null
   tags: string[]
 }
 
@@ -78,9 +88,26 @@ export interface AssetListParams {
   owner?: string
   kind?: WorkspaceAssetKind | ''
   tag?: string
+  /** R5: 统一搜索 — 服务端对标题+标签做不区分大小写子串匹配(已转义元字符)。 */
+  q?: string
+  /** R5: 按来源模块精确过滤。 */
+  sourceModule?: string
+  /** R5: 按项目归属精确过滤。 */
+  projectId?: string
   includeDeleted?: boolean
   limit?: number
   offset?: number
+}
+
+/** GET /workspace/assets/{id}/versions 响应: 版本链溯源视图(含软删成员)。 */
+export interface AssetVersionsResult {
+  root_id: string | null
+  /** 最新存活成员 id(链上全是软删时为 null)。 */
+  latest_id: string | null
+  /** 成员总数(含软删)。 */
+  count: number
+  /** 根→叶 breadth-first; 每项附 chain_depth(0 = 根)。 */
+  items: (WorkspaceAsset & { chain_depth: number })[]
 }
 
 export interface AssetListResult {
@@ -108,6 +135,12 @@ export interface AssetCreatePayload {
   meta?: Record<string, unknown>
   file_ref?: string | null
   tags?: string[]
+  /** R5: 来源模块 slug(缺省 workspace; 服务端规范化为小写)。 */
+  source_module?: string
+  /** R5: 版本链父指针(UUID 字符串; 服务端校验存在/同类/未软删)。 */
+  parent_asset_id?: string | null
+  /** R5: 项目归属(可选, ≤128 字符)。 */
+  project_id?: string | null
 }
 
 export interface AssetPatchPayload {
@@ -115,6 +148,10 @@ export interface AssetPatchPayload {
   meta?: Record<string, unknown>
   file_ref?: string | null
   tags?: string[]
+  /** R5: 重挂/清除版本链父指针(显式 null = 脱链成根; 服务端拒绝成环)。 */
+  parent_asset_id?: string | null
+  /** R5: 设置/清除项目归属(显式 null = 清除)。 */
+  project_id?: string | null
 }
 
 // ---------------------------------------------------------------------------
@@ -239,6 +276,12 @@ export function buildAssetListQuery(params: AssetListParams = {}): string {
   if (kind) q.set('kind', kind)
   const tag = (params.tag ?? '').trim()
   if (tag) q.set('tag', tag)
+  const search = (params.q ?? '').trim()
+  if (search) q.set('q', search)
+  const sourceModule = (params.sourceModule ?? '').trim()
+  if (sourceModule) q.set('source_module', sourceModule)
+  const projectId = (params.projectId ?? '').trim()
+  if (projectId) q.set('project_id', projectId)
   if (params.includeDeleted) q.set('include_deleted', 'true')
   // 服务端约束: 1 ≤ limit ≤ 200, offset ≥ 0 / server bounds: 1 ≤ limit ≤ 200.
   const limit = Math.floor(params.limit ?? 50)
@@ -260,8 +303,46 @@ export const WORKSPACE_LIMITS = {
   maxTags: 32,
   maxOwnerLen: 128,
   maxFileRefLen: 512,
+  maxSourceModuleLen: 64,
+  maxProjectIdLen: 128,
   maxMetaBytes: 256 * 1024,
 } as const
+
+/** 服务端约定的来源模块 slug(文档化; 服务端为开放集合, 新模块免迁移)。 */
+export const KNOWN_SOURCE_MODULES: readonly string[] = [
+  'workspace',
+  'score_studio',
+  'academy',
+  'maestro',
+  'motion',
+  'exam',
+  'ensemble',
+  'performance',
+]
+
+/**
+ * 资产 → 编辑器 deep-link 的路由约定(每类资产一个默认去处)。
+ * 目标页面读取 ?asset=<id> 的接线点由主代理协同会话落地 — 本函数只定义
+ * URL 约定并保持纯函数可测。
+ * Asset → editor deep-link route convention (one default destination per
+ * kind). The target pages' ?asset=<id> read-points land via the coordinator;
+ * this helper only fixes the URL convention and stays pure/testable.
+ */
+export const DEEP_LINK_ROUTES: Record<WorkspaceAssetKind, string> = {
+  score: '/scores',
+  recording: '/practice',
+  analysis: '/performance',
+  practice: '/exam',
+  generation: '/studio-music',
+  accompaniment: '/ensemble',
+  motion: '/motion',
+}
+
+/** deep-link 路径(kind → /route?asset=<id>; id 经 encodeURIComponent)。 */
+export function assetDeepLinkPath(kind: WorkspaceAssetKind, assetId: string): string {
+  const route = DEEP_LINK_ROUTES[kind] ?? '/workspace'
+  return `${route}?asset=${encodeURIComponent(assetId)}`
+}
 
 /** JSON 字节数(UTF-8), 与服务端 len(json.dumps(meta)) 对齐的保守口径。 */
 export function estimateJsonBytes(value: unknown): number {
@@ -322,6 +403,23 @@ export function validateAssetPayload(payload: AssetCreatePayload): PayloadValida
     if (trimmed.split(/[/\\]/).includes('..'))
       issues.push({ field: 'file_ref', message: "file_ref must not contain '..' path segments" })
   }
+  // R5 互通字段预校验(镜像服务端 400/长度约束; 服务端仍是权威闸门)。
+  // R5 interop pre-flight checks (mirror of the server 400/length rules).
+  const sourceModule = (payload.source_module ?? '').trim()
+  if (sourceModule.length > WORKSPACE_LIMITS.maxSourceModuleLen)
+    issues.push({
+      field: 'source_module',
+      message: `source_module longer than ${WORKSPACE_LIMITS.maxSourceModuleLen} chars`,
+    })
+  const projectId = (payload.project_id ?? '').trim()
+  if (projectId.length > WORKSPACE_LIMITS.maxProjectIdLen)
+    issues.push({
+      field: 'project_id',
+      message: `project_id longer than ${WORKSPACE_LIMITS.maxProjectIdLen} chars`,
+    })
+  const parentId = (payload.parent_asset_id ?? '').trim()
+  if (parentId && !/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(parentId))
+    issues.push({ field: 'parent_asset_id', message: `invalid parent_asset id: ${parentId.slice(0, 24)}…` })
   return issues
 }
 
@@ -401,6 +499,21 @@ export async function getAsset(
   return readJson<WorkspaceAsset>(res, networkErrorInfo())
 }
 
+/** GET /workspace/assets/{id}/versions — 版本链视图(根→叶, 含软删成员)。 */
+export async function getAssetVersions(
+  apiBase: string,
+  assetId: string,
+  fetchImpl: FetchLike = defaultFetch(),
+): Promise<WorkspaceResult<AssetVersionsResult>> {
+  let res: Response
+  try {
+    res = await fetchImpl(`${apiRoot(apiBase)}/assets/${encodeURIComponent(assetId)}/versions`)
+  } catch {
+    return { ok: false, error: networkErrorInfo() }
+  }
+  return readJson<AssetVersionsResult>(res, networkErrorInfo())
+}
+
 /** POST /workspace/assets — 创建(预校验失败时返回 400 语义, 不发请求)。 */
 export async function createAsset(
   apiBase: string,
@@ -426,6 +539,14 @@ export async function createAsset(
         meta: payload.meta ?? {},
         file_ref: payload.file_ref ?? null,
         tags: normalizeTags(payload.tags),
+        // R5 互通字段: source_module 规范化为小写 slug; 父指针/项目归属
+        // 只在客户端真正给出时发送(与服务端"未提供 ≠ 显式 null"对齐)。
+        // R5 interop: source_module normalized to a lowercase slug; the
+        // parent pointer / project attribution are sent only when the caller
+        // actually provided them ("absent" ≠ "explicit null" on the server).
+        source_module: (payload.source_module ?? '').trim().toLowerCase() || 'workspace',
+        ...(payload.parent_asset_id != null ? { parent_asset_id: payload.parent_asset_id.trim() || null } : {}),
+        ...(payload.project_id != null ? { project_id: payload.project_id.trim() || null } : {}),
       }),
     })
   } catch {

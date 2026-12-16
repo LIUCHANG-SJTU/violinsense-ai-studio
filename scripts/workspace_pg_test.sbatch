@@ -45,7 +45,8 @@ echo "== Stage 1: py_compile of workflow-N files =="
 "$PY" -m py_compile \
   backend/app/api/workspace.py \
   backend/tests/test_workspace.py \
-  backend/alembic/versions/0003_workspace_tables.py
+  backend/alembic/versions/0003_workspace_tables.py \
+  backend/alembic/versions/0005_workspace_asset_interop.py
 COMPILE_RC=$?
 echo "COMPILE_RC=$COMPILE_RC"
 [ "$COMPILE_RC" -ne 0 ] && FINAL_RC=2 && exit "$FINAL_RC"

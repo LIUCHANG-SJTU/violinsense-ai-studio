@@ -44,10 +44,23 @@ const DB_VERSION = 1
 const FILE_STORE = 'files'
 
 /** 本地资产视图: 与服务端字段名对齐, id 为浏览器内 UUID, 无 owner 服务端语义。 */
-export type LocalWorkspaceAsset = Omit<WorkspaceAsset, 'owner' | 'deleted_at'> & {
+export type LocalWorkspaceAsset = Omit<
+  WorkspaceAsset,
+  'owner' | 'deleted_at' | 'source_module' | 'parent_asset_id' | 'project_id'
+> & {
   owner: string
   /** 本地模式恒为 null(软删是服务端引用保护概念); 保留字段名以共用渲染。 */
   deleted_at: null
+  /**
+   * R5 互通字段在旧本地记录上可能缺失(undefined) — 渲染/过滤必须容错;
+   * 新记录由创建方写入(与服务端缺省/规范化语义一致)。
+   * R5 interop fields may be missing (undefined) on records written before
+   * R5 — rendering/filtering must tolerate that; new records carry them
+   * (same default/normalization semantics as the server).
+   */
+  source_module?: string
+  parent_asset_id?: string | null
+  project_id?: string | null
 }
 
 // ---------------------------------------------------------------------------
@@ -154,14 +167,26 @@ export function deleteLocalAsset(
   return saveLocalAssets(next, storage)
 }
 
-/** 本地模式过滤/排序(kind + tag 包含 + 关键词), 与服务端查询语义对齐。 */
+/** 本地模式过滤/排序(kind + tag 包含 + 关键词 + 来源模块/项目精确),
+ * 与服务端查询语义对齐。 */
 export function filterLocalAssets(
   assets: LocalWorkspaceAsset[],
-  opts: { kind?: WorkspaceAssetKind | ''; tag?: string; query?: string } = {},
+  opts: {
+    kind?: WorkspaceAssetKind | ''
+    tag?: string
+    query?: string
+    sourceModule?: string
+    projectId?: string
+  } = {},
 ): LocalWorkspaceAsset[] {
   const kind = (opts.kind ?? '').trim()
   const tag = (opts.tag ?? '').trim().toLowerCase()
   const query = (opts.query ?? '').trim().toLowerCase()
+  // 来源模块/项目与服务端一致做精确匹配; 旧记录缺字段时视为不匹配。
+  // Source module / project match exactly like the server; records from
+  // before R5 lack the field and simply do not match.
+  const sourceModule = (opts.sourceModule ?? '').trim()
+  const projectId = (opts.projectId ?? '').trim()
   return assets
     .filter((a) => (kind ? a.kind === kind : true))
     .filter((a) => (tag ? a.tags.some((t) => t.toLowerCase().includes(tag)) : true))
@@ -171,8 +196,84 @@ export function filterLocalAssets(
           a.tags.some((t) => t.toLowerCase().includes(query))
         : true,
     )
+    .filter((a) => (sourceModule ? (a.source_module ?? '') === sourceModule : true))
+    .filter((a) => (projectId ? (a.project_id ?? '') === projectId : true))
     // created_at DESC, id DESC — 服务端 list_assets 的排序镜像。
     .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? '') || b.id.localeCompare(a.id))
+}
+
+// ---------------------------------------------------------------------------
+// 本地版本链(R5, 与服务端 /versions 语义对齐) / local version chain (R5)
+// ---------------------------------------------------------------------------
+
+/** 与 workspaceClient.AssetVersionsResult 同构, 便于 UI 双模式共用渲染。 */
+export interface LocalVersionChain {
+  root_id: string | null
+  /** 本地无软删概念 — latest 即链上最后一个成员。 */
+  latest_id: string | null
+  count: number
+  items: (LocalWorkspaceAsset & { chain_depth: number })[]
+}
+
+/**
+ * 本地版本链: 从任一成员出发, 先沿 parent_asset_id 向上找根, 再从根向下
+ * breadth-first 收集全部分支成员; 排序 (chain_depth, created_at, id) 与
+ * 服务端 ORDER BY 对齐。深度上限 64 防御脏数据成环(服务端同款防御)。
+ * Local version chain: walk up to the root via parent_asset_id, then BFS
+ * down from the root collecting every branch member; ordering
+ * (chain_depth, created_at, id) mirrors the server's ORDER BY. Depth is
+ * capped at 64 to defend against corrupted cyclic data (same as server).
+ */
+export function localVersionChain(
+  assets: LocalWorkspaceAsset[],
+  assetId: string,
+  maxDepth = 64,
+): LocalVersionChain {
+  const byId = new Map(assets.map((a) => [a.id, a]))
+  if (!byId.has(assetId)) {
+    return { root_id: null, latest_id: null, count: 0, items: [] }
+  }
+  // 向上找根(环防御: seen 集合 + 深度上限)。
+  // Walk up to the root (cycle guard: seen set + depth cap).
+  let rootId = assetId
+  const seen = new Set<string>([rootId])
+  for (let depth = 0; depth < maxDepth; depth += 1) {
+    const parent = byId.get(rootId)?.parent_asset_id ?? null
+    if (!parent || seen.has(parent) || !byId.has(parent)) break
+    seen.add(parent)
+    rootId = parent
+  }
+  // 从根向下 BFS; 每层内按 (created_at, id) 排序, 与服务端同层排序一致。
+  // BFS down from the root; within a depth level sort by (created_at, id),
+  // matching the server's same-level ordering.
+  const items: (LocalWorkspaceAsset & { chain_depth: number })[] = []
+  const visited = new Set<string>()
+  let frontier = [rootId]
+  for (let depth = 0; depth <= maxDepth && frontier.length > 0; depth += 1) {
+    const level: LocalWorkspaceAsset[] = []
+    const next: string[] = []
+    for (const id of frontier) {
+      if (visited.has(id)) continue
+      visited.add(id)
+      const asset = byId.get(id)
+      if (!asset) continue
+      level.push(asset)
+      for (const a of assets) {
+        if (a.parent_asset_id === id && !visited.has(a.id)) next.push(a.id)
+      }
+    }
+    level.sort(
+      (a, b) => (a.created_at ?? '').localeCompare(b.created_at ?? '') || a.id.localeCompare(b.id),
+    )
+    for (const asset of level) items.push({ ...asset, chain_depth: depth })
+    frontier = next
+  }
+  return {
+    root_id: items[0]?.id ?? null,
+    latest_id: items[items.length - 1]?.id ?? null,
+    count: items.length,
+    items,
+  }
 }
 
 // ---------------------------------------------------------------------------
