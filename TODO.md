@@ -55,11 +55,11 @@ acceptance criteria, verified status. Update in place; no duplicate lists.
 | VS-Align V3(T) | DONE(混合结果如实) | align_v3.py(结构先验/自适应重定位/校准置信→HOLD)+30 测试;真实 Matchmaker 数据 BWV862:0.305 beats vs V2.2 20.093(59→29 次错误重定位);**负结果**:batik Mozart V3 0.88-1.30 vs V2.2 0.13-0.18,消融定位结构先验误伤+HOLD 保守性(作业 51477177/51477041/51477256) |
 | VAGI(U) | DONE(TEST 负结果如实) | vagi.py(谐波图+NNLS 模板拟合+逐候选解释+校准)+27 测试;两阶段协议(DEV 冻结→TEST 单次):TEST onset F1 vagi_full 0.707 < bp_tuned 0.864,DEV 的 on-off 优势未迁移;MAESTRO 层出口 BLOCKED;价值=解释性/不确定性层(作业 51476702/51477025) |
 | VS-Arrange 多目标(V) | DONE | multi_objective.py(显式加权+组态空间求解器×3+Pareto 输出+三格式导出)+34 测试;429-run 基准:多目标 vs dp 基线——可演奏性代价 20.7 vs 41.1、交错 0.128 vs 0.231、违规率 0.462 vs 0.513(违规全部来自构造性不可满足输入,如实);难度分=heuristic 标签(作业 51477287) |
-| VS-Expression(S) | WIP | 阶段分割/非对称揉弦/不确定性/双模式开发中;S 代理被 5h 配额上限中断于引擎调试 |
+| VS-Expression(S) | DONE(正负并报) | 主代理接手断点完成:7 引擎根因修复(坐标系/SNR 绝对地板/滑音窗重定义/斜率符号归类/FFT 消偏/帧重叠方差/tracker 时间轴锯齿);35 测试全绿;真实 MTG Vibrato 层(AGPL):DEV 揉弦 F1 0.80、TEST F1 0.909(P=1.0);**乐谱条件修正真实录音整八度陷阱(5.58c vs 无条件 1195.8c)**;A3 消融=FFT 细化已承担八度职能(如实)(51480112/51480181) |
 | Design Phase III(Y) | DONE | 11 页+AudioToolsPanel 仪器面板化+shell 组件(命令面板/走带条/可调面板/波形画布);24/24 路由 dark/light 浏览器验收(51477020);**集成实证抓出交付漏验**:responsive prop 未声明+堆叠未实现(552b92a 修正);npm test 93/93 |
 | Music Academy(AA) | DONE | academy 服务+API+40 测试(E2E 全绿 51477301;抓出 AcademyStore.reports 误初始化缺陷);证据闸门(无测量无任务);ABRSM 非官方标签;存储=进程内存(如实标注);main.py 接线由主代理完成 |
-| Smart Score Studio(X) | WIP | 验收 A(音频→转录→编辑→播放→保存→导出)A1-A6 全过;OMR 验收 B 进行中;X 代理被 5h 配额上限中断 |
-| Workspace 资产互通(Z) | WIP | 代理运行中 |
+| Smart Score Studio(X) | DONE | A/B/C 三段+Transkun 真实推理全过(rc=0, 51481525);OMR 156 音符真实产物链;C 段 FluidSynth 真渲染;集成侧缺陷四处修复(schema 0004/attempt 目录/独立 dist);逐作业 dist 隔离(并发污染实证修复) |
+| Workspace 资产互通(Z) | DONE | 七类资产/版本链/来源模块/项目归属/统一搜索/consent;0005 迁移;双模式;后端+前端+32 项 PG 测试+10 项浏览器冒烟 ALL_OK;集成侧终验裁定:环防御采 ancestor_ids 上行 CTE,拒收其幂等软删测试语义改动(改测试凑实现),实现动态复查(引用仍在→soft,解除→升级 hard),与 FK SET NULL 自洽(51481307 32/0);E2E 51481526 rc=0 |
 | GPU 51365401/02(omni/ace) | BLOCKED(排队) | a100 Priority 持续 PENDING;不重复提交 |
 
 ## P2 — 自研训练
