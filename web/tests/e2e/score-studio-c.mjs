@@ -57,12 +57,15 @@ try {
   assert.ok(/dp/.test(report), `arrange report missing method: ${report}`)
   console.log(`C3_SERVER_ARRANGE ${report.trim().replace(/\s+/g, ' ').slice(0, 100)}`)
 
-  // 4) 播放同步(光标推进)
+  // 4) 播放同步(SVG line 零宽 → attached + x1 推进断言)
   await page.getByTestId('ss-play-all').click()
-  await page.locator('[data-testid="pr-cursor"]').waitFor({ timeout: 15000 })
-  const x1 = await page.locator('[data-testid="pr-cursor"]').getAttribute('x1')
-  await page.waitForTimeout(900)
-  const x2 = await page.locator('[data-testid="pr-cursor"]').getAttribute('x1')
+  await page.locator('[data-testid="pr-cursor"]').waitFor({ state: 'attached', timeout: 15000 })
+  const cur = page.locator('[data-testid="pr-cursor"]')
+  const x1 = await cur.getAttribute('x1')
+  await page.waitForFunction(
+    (prev) => document.querySelector('[data-testid="pr-cursor"]')?.getAttribute('x1') !== prev,
+    x1, { timeout: 15000 })
+  const x2 = await cur.getAttribute('x1')
   assert.notStrictEqual(x1, x2, 'play cursor did not advance')
   await page.getByTestId('ss-stop').click()
   console.log(`C4 PLAYBACK_SYNCED cursor ${x1} -> ${x2}`)
