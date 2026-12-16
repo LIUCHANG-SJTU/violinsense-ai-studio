@@ -5,6 +5,7 @@ import { useI18n } from '../i18n'
 import { detectPitchYIN, hzToMidi, midiToNoteName, studioSynth } from '../lib/audioEngine'
 import { CausalFollowerTS, type AlignmentStepTS } from '../lib/musicir'
 import { useStudio } from '../lib/studioStore'
+import { AdaptiveEnsemblePanel } from '../components/AdaptiveEnsemblePanel'
 
 type FollowMode = 'manual_trigger' | 'synthetic_playback' | 'real_mic'
 
@@ -485,6 +486,7 @@ export function Ensemble() {
           </div>
         )}
       </div>
+      <AdaptiveEnsemblePanel />
     </div>
   )
 }
