@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
     "lint": "tsc --noEmit",
-    "test": "tsc src/data/transcriptionParser.ts --outDir .test-tmp --module es2022 --target es2022 --moduleResolution bundler --skipLibCheck && node --test tests/parser.unit.test.mjs"
+    "test": "tsc src/data/transcriptionParser.ts web/src/lib/scoreEditor.ts web/src/lib/micCapture.ts --outDir .test-tmp --module es2022 --target es2022 --moduleResolution bundler --skipLibCheck && node --test tests/parser.unit.test.mjs tests/scoreEditor.unit.test.mjs tests/micCapture.stateMachine.test.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",
