@@ -132,13 +132,16 @@ export function Research() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-headline-lg text-2xl text-on-surface sm:text-3xl">
+          <span className="vs-eyebrow mb-1 block">
+            {lang === 'zh' ? '工作站 · WORKSTATION' : 'WORKSTATION'}
+          </span>
+          <h1 className="text-[17px] font-semibold text-on-surface sm:text-xl">
             {lang === 'zh' ? '原创算法与 ViolinSense-Bench 科研实验室' : 'Research Lab & ViolinSense-Bench'}
           </h1>
-          <p className="mt-1 text-sm text-on-surface-variant">
+          <p className="mt-1 text-xs text-on-surface-variant">
             {lang === 'zh'
               ? '可复现随机种子、消融实验开关、CSV/JSON 结果导出；严格区分合成基准、CPU 确定性算法与待测 GPU 真实数据集'
               : 'Reproducible seeds, ablation toggles, CSV/JSON export; strictly separates Synthetic, Deterministic CPU, and Pending GPU Real-World benchmarks'}
@@ -148,7 +151,7 @@ export function Research() {
       </header>
 
       {/* Controls */}
-      <div className="studio-surface flex flex-wrap items-center justify-between gap-3 rounded-xl p-4">
+      <div className="vs-panel flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="flex flex-wrap items-center gap-4 text-xs">
           <label className="flex items-center gap-2 text-silver-meta">
             <span>{lang === 'zh' ? '随机种子 (Seed)' : 'Random Seed'}</span>
@@ -156,7 +159,7 @@ export function Research() {
               type="number"
               value={seed}
               onChange={(e) => setSeed(Number(e.target.value) || 42)}
-              className="studio-input w-20 rounded px-2.5 py-1.5 text-xs"
+              className="studio-input w-20 rounded px-2.5 py-1.5 text-xs tabular-metrics"
             />
           </label>
           <label className="flex items-center gap-2 text-on-surface">
@@ -185,20 +188,20 @@ export function Research() {
       </div>
 
       {/* Results Table */}
-      <div className="studio-surface overflow-x-auto rounded-xl p-5">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-on-surface">
+      <div className="vs-panel">
+        <div className="vs-panel-head">
+          <span>
             {lang === 'zh' ? '实测对比结果' : 'Live Benchmark Results'}
-          </h2>
+          </span>
           {lastRunAt && (
-            <span className="tabular-metrics text-xs text-silver-meta">
+            <span className="tabular-metrics text-[10px] text-silver-meta">
               Seed {seed} · {lastRunAt}
             </span>
           )}
         </div>
-
+        <div className="overflow-x-auto p-5">
         {rows.length === 0 ? (
-          <div className="studio-inset rounded-lg p-6 text-center text-xs text-silver-meta">
+          <div className="vs-well p-6 text-center text-xs text-silver-meta">
             {lang === 'zh'
               ? '点击上方「立即运行可复现基准」，在当前浏览器中实时计算 GuitarDP、CausalFollower 与 ScoreRestore 的真实输出（绝不展示硬编码论文假表）。'
               : 'Click Run Reproducible Benchmark to execute GuitarDP, CausalFollower, and ScoreRestore live (zero hardcoded fake paper tables).'}
@@ -206,12 +209,12 @@ export function Research() {
         ) : (
           <table className="w-full min-w-[640px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-outline-variant/50 text-[11px] uppercase text-silver-meta">
-                <th className="py-2.5 pr-3">Module</th>
-                <th className="py-2.5 pr-3">Validation Tier</th>
-                <th className="py-2.5 pr-3">Baseline</th>
-                <th className="py-2.5 pr-3">Proposed</th>
-                <th className="py-2.5">Observed Delta</th>
+              <tr className="vs-eyebrow">
+                <th className="border-b border-outline-variant/50 py-2.5 pr-3">Module</th>
+                <th className="border-b border-outline-variant/50 py-2.5 pr-3">Validation Tier</th>
+                <th className="border-b border-outline-variant/50 py-2.5 pr-3">Baseline</th>
+                <th className="border-b border-outline-variant/50 py-2.5 pr-3">Proposed</th>
+                <th className="border-b border-outline-variant/50 py-2.5">Observed Delta</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/30">
@@ -220,12 +223,13 @@ export function Research() {
                   <td className="py-3 pr-3 font-semibold text-on-surface">{r.module}</td>
                   <td className="py-3 pr-3">
                     <span
-                      className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
+                      className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-[10px] font-semibold ${
                         r.category === 'GPU Validation Pending'
-                          ? 'bg-amber-glow/15 text-amber-glow'
+                          ? 'bg-champagne/15 text-champagne-strong'
                           : 'bg-primary-container/15 text-primary'
                       }`}
                     >
+                      <span className={`vs-status-dot ${r.category === 'GPU Validation Pending' ? 'vs-status-dot-champagne' : ''}`} />
                       {r.category}
                     </span>
                   </td>
@@ -237,6 +241,7 @@ export function Research() {
             </tbody>
           </table>
         )}
+        </div>
       </div>
     </div>
   )

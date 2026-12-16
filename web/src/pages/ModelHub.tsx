@@ -86,13 +86,16 @@ export function ModelHub() {
   ]
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-headline-lg text-2xl text-on-surface sm:text-3xl">
+          <span className="vs-eyebrow mb-1 block">
+            {lang === 'zh' ? '工作站 · WORKSTATION' : 'WORKSTATION'}
+          </span>
+          <h1 className="text-[17px] font-semibold text-on-surface sm:text-xl">
             {lang === 'zh' ? '运行模式与开源模型中心' : 'Runtime Modes & Self-Hosted Model Hub'}
           </h1>
-          <p className="mt-1 text-sm text-on-surface-variant">
+          <p className="mt-1 text-xs text-on-surface-variant">
             {lang === 'zh'
               ? 'Local-first 架构：无需填写任何外部密钥即可运行，并诚实探测自托管后端与 GPU 模型健康状态'
               : 'Local-first architecture: zero mandatory keys to start, with honest live probing of your self-hosted backend and GPU models'}
@@ -101,19 +104,15 @@ export function ModelHub() {
         <CapabilityTag status={backendHealth ? 'tested' : 'implemented'} />
       </header>
 
-      {/* 3 Runtime Modes Cards */}
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      {/* 3 Runtime Modes: 分段选择语法 — 选中 = 抬起层 + 顶部 2px teal 线 */}
+      <section className="vs-strip grid grid-cols-1 lg:grid-cols-3">
         {modes.map((m) => (
-          <div
-            key={m.id}
-            className={`studio-surface rounded-xl p-5 ${
-              m.active ? 'border-primary-container ring-1 ring-primary-container/40' : ''
-            }`}
-          >
+          <div key={m.id} className={`p-4 ${m.active ? 'shadow-[inset_0_2px_0_0_var(--vs-teal-strong)]' : ''}`}>
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-on-surface">{m.title}</h2>
+              <h2 className="text-xs font-semibold text-on-surface">{m.title}</h2>
               {m.active && (
-                <span className="rounded bg-primary-container/15 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                <span className="inline-flex items-center gap-1.5 rounded bg-primary-container/15 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                  <span className="vs-status-dot" />
                   {lang === 'zh' ? '当前运行' : 'ACTIVE'}
                 </span>
               )}
@@ -124,90 +123,102 @@ export function ModelHub() {
       </section>
 
       {/* Self-Hosted Backend Connector */}
-      <section className="studio-surface rounded-xl p-5">
-        <h2 className="text-sm font-semibold text-on-surface">
-          {lang === 'zh' ? '连接自托管 FastAPI 后端（可选）' : 'Connect Self-Hosted FastAPI Backend (Optional)'}
-        </h2>
-        <p className="mt-1 text-xs text-silver-meta">
-          {lang === 'zh'
-            ? '留空即保持纯浏览器本地模式；填写你的本地或服务器地址（如 http://localhost:8000）即可实时探测 /api/v1/health 与 /api/v1/models。'
-            : 'Leave empty to stay in Browser Local Mode; enter your FastAPI URL (e.g. http://localhost:8000) to probe /api/v1/health & /api/v1/models.'}
-        </p>
+      <section className="vs-panel">
+        <div className="vs-panel-head">
+          <span>
+            {lang === 'zh' ? '连接自托管 FastAPI 后端（可选）' : 'Connect Self-Hosted FastAPI Backend (Optional)'}
+          </span>
+          <span className="tabular-metrics text-[10px] text-silver-meta">GET /api/v1/health · /api/v1/models</span>
+        </div>
+        <div className="p-5">
+          <p className="text-xs text-silver-meta">
+            {lang === 'zh'
+              ? '留空即保持纯浏览器本地模式；填写你的本地或服务器地址（如 http://localhost:8000）即可实时探测 /api/v1/health 与 /api/v1/models。'
+              : 'Leave empty to stay in Browser Local Mode; enter your FastAPI URL (e.g. http://localhost:8000) to probe /api/v1/health & /api/v1/models.'}
+          </p>
 
-        <div className="mt-3 flex flex-wrap gap-2">
-          <input
-            type="url"
-            value={urlDraft}
-            onChange={(e) => setUrlDraft(e.target.value)}
-            placeholder="http://localhost:8000"
-            className="studio-input min-w-[240px] flex-1 rounded-lg px-3.5 py-2 text-xs"
-          />
-          <button
-            type="button"
-            disabled={probingBackend}
-            onClick={() => void updateApiBaseUrl(urlDraft)}
-            className="btn-primary text-xs"
-          >
-            <Icon name="link" className="text-[16px]" />
-            <span>{probingBackend ? (lang === 'zh' ? '探测中…' : 'Probing…') : lang === 'zh' ? '保存并探测' : 'Save & Probe'}</span>
-          </button>
-          {apiBaseUrl && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <input
+              type="url"
+              value={urlDraft}
+              onChange={(e) => setUrlDraft(e.target.value)}
+              placeholder="http://localhost:8000"
+              aria-label={lang === 'zh' ? '后端地址' : 'Backend URL'}
+              className="studio-input min-w-[240px] flex-1 rounded-lg px-3.5 py-2 text-xs"
+            />
             <button
               type="button"
-              onClick={() => {
-                setUrlDraft('')
-                void updateApiBaseUrl('')
-              }}
-              className="btn-secondary text-xs"
+              disabled={probingBackend}
+              onClick={() => void updateApiBaseUrl(urlDraft)}
+              className="btn-primary text-xs"
             >
-              {lang === 'zh' ? '切回浏览器本地模式' : 'Switch to Local Mode'}
+              <Icon name="link" className="text-[16px]" />
+              <span>{probingBackend ? (lang === 'zh' ? '探测中…' : 'Probing…') : lang === 'zh' ? '保存并探测' : 'Save & Probe'}</span>
             </button>
-          )}
-          {apiBaseUrl && (
-            <button type="button" onClick={() => void refreshBackend()} className="btn-secondary text-xs">
-              <Icon name="refresh" className="text-[16px]" />
-            </button>
-          )}
-        </div>
+            {apiBaseUrl && (
+              <button
+                type="button"
+                onClick={() => {
+                  setUrlDraft('')
+                  void updateApiBaseUrl('')
+                }}
+                className="btn-secondary text-xs"
+              >
+                {lang === 'zh' ? '切回浏览器本地模式' : 'Switch to Local Mode'}
+              </button>
+            )}
+            {apiBaseUrl && (
+              <button type="button" onClick={() => void refreshBackend()} aria-label={lang === 'zh' ? '刷新后端状态' : 'Refresh backend'} className="btn-secondary text-xs">
+                <Icon name="refresh" className="text-[16px]" />
+              </button>
+            )}
+          </div>
 
-        <div className="studio-inset mt-4 rounded-lg p-3.5 text-xs">
-          {backendHealth ? (
-            <div className="flex flex-wrap items-center gap-4 text-emerald-400">
-              <span className="font-semibold">
-                {lang === 'zh' ? '后端在线' : 'Backend Online'} · v{backendHealth.version}
-              </span>
-              <span className="text-silver-meta">
-                Engines: {backendHealth.engines.join(', ') || 'CPU'}
-              </span>
-            </div>
-          ) : (
-            <div className="text-silver-meta">
-              {apiBaseUrl
-                ? lang === 'zh'
-                  ? `未能连接 ${apiBaseUrl} — 已自动回退至浏览器本地模式，本地功能完全可用。`
-                  : `Could not reach ${apiBaseUrl} — safely running in Browser Local Mode.`
-                : lang === 'zh'
-                  ? '当前未配置远程后端（Browser Local Mode 正常运行中）。'
-                  : 'No backend URL configured (Browser Local Mode active).'}
-            </div>
-          )}
+          {/* 状态井: 青点 = 在线(Vercel ● Ready); 未连接如实描述, 不伪造健康 */}
+          <div className="vs-well mt-4 p-3.5 text-xs">
+            {backendHealth ? (
+              <div className="flex flex-wrap items-center gap-4 text-primary">
+                <span className="inline-flex items-center gap-2 font-semibold">
+                  <span className="vs-status-dot" />
+                  {lang === 'zh' ? '后端在线' : 'Backend Online'} · v{backendHealth.version}
+                </span>
+                <span className="text-silver-meta">
+                  Engines: {backendHealth.engines.join(', ') || 'CPU'}
+                </span>
+              </div>
+            ) : (
+              <div className="text-silver-meta">
+                {apiBaseUrl
+                  ? lang === 'zh'
+                    ? `未能连接 ${apiBaseUrl} — 已自动回退至浏览器本地模式，本地功能完全可用。`
+                    : `Could not reach ${apiBaseUrl} — safely running in Browser Local Mode.`
+                  : lang === 'zh'
+                    ? '当前未配置远程后端（Browser Local Mode 正常运行中）。'
+                    : 'No backend URL configured (Browser Local Mode active).'}
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
       {/* Honest Model & Engine Status Table */}
-      <section className="studio-surface overflow-x-auto rounded-xl p-5">
-        <h2 className="mb-3 text-sm font-semibold text-on-surface">
-          {lang === 'zh' ? '引擎与模型资产状态清单' : 'Engine & Model Asset Inventory'}
-        </h2>
+      <section className="vs-panel">
+        <div className="vs-panel-head">
+          <span>
+            {lang === 'zh' ? '引擎与模型资产状态清单' : 'Engine & Model Asset Inventory'}
+          </span>
+          <span className="tabular-metrics text-[10px] text-silver-meta">{STATIC_ENGINE_INVENTORY.length}</span>
+        </div>
+        <div className="overflow-x-auto p-5">
         <table className="w-full min-w-[660px] border-collapse text-left text-xs">
           <thead>
-            <tr className="border-b border-outline-variant/50 text-[11px] uppercase text-silver-meta">
-              <th className="py-2 pr-3">Engine / Model</th>
-              <th className="py-2 pr-3">Role</th>
-              <th className="py-2 pr-3">Runtime Tier</th>
-              <th className="py-2 pr-3">Hardware</th>
-              <th className="py-2 pr-3">License</th>
-              <th className="py-2">Live Status</th>
+            <tr className="vs-eyebrow">
+              <th className="border-b border-outline-variant/50 py-2 pr-3">Engine / Model</th>
+              <th className="border-b border-outline-variant/50 py-2 pr-3">Role</th>
+              <th className="border-b border-outline-variant/50 py-2 pr-3">Runtime Tier</th>
+              <th className="border-b border-outline-variant/50 py-2 pr-3">Hardware</th>
+              <th className="border-b border-outline-variant/50 py-2 pr-3">License</th>
+              <th className="border-b border-outline-variant/50 py-2">Live Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant/30">
@@ -244,12 +255,13 @@ export function ModelHub() {
                   <td className="py-3 pr-3 text-silver-meta">{item.license}</td>
                   <td className="py-3">
                     <span
-                      className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
+                      className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-[10px] font-semibold ${
                         isReady
                           ? 'bg-primary-container/15 text-primary'
-                          : 'bg-amber-glow/15 text-amber-glow'
+                          : 'bg-champagne/15 text-champagne-strong'
                       }`}
                     >
+                      <span className={`vs-status-dot ${isReady ? '' : 'vs-status-dot-champagne'}`} />
                       {statusText}
                     </span>
                   </td>
@@ -258,23 +270,26 @@ export function ModelHub() {
             })}
           </tbody>
         </table>
+        </div>
       </section>
 
       {/* Cross-OS Self-Hosting Quick Commands */}
-      <section className="studio-surface rounded-xl p-5">
-        <h2 className="text-sm font-semibold text-on-surface">
-          {lang === 'zh' ? '跨平台自托管启动参考 (Linux / macOS / Windows)' : 'Cross-OS Self-Hosting Quick Start'}
-        </h2>
-        <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-          <div className="studio-inset rounded-lg p-3.5 font-mono text-[11px] text-on-surface-variant">
+      <section className="vs-panel">
+        <div className="vs-panel-head">
+          <span>
+            {lang === 'zh' ? '跨平台自托管启动参考 (Linux / macOS / Windows)' : 'Cross-OS Self-Hosting Quick Start'}
+          </span>
+        </div>
+        <div className="grid grid-cols-1 gap-1 border-t border-outline-variant/30 md:grid-cols-2 md:divide-x md:divide-outline-variant/30">
+          <div className="vs-well m-4 p-3.5 font-mono text-[11px] text-on-surface-variant">
             <div className="mb-1.5 font-sans text-xs font-semibold text-primary">
               Docker Compose (PostgreSQL + FastAPI + Web)
             </div>
             <div>cp .env.example .env</div>
             <div>docker compose up --build</div>
           </div>
-          <div className="studio-inset rounded-lg p-3.5 font-mono text-[11px] text-on-surface-variant">
-            <div className="mb-1.5 font-sans text-xs font-semibold text-amber-glow">
+          <div className="vs-well m-4 p-3.5 font-mono text-[11px] text-on-surface-variant">
+            <div className="mb-1.5 font-sans text-xs font-semibold text-champagne-strong">
               Local Dev (Zero Env Required)
             </div>
             <div>npm install && npm run dev</div>

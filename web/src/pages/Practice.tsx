@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CapabilityTag } from '../components/CapabilityTag'
 import { Icon } from '../components/Icon'
+import { CommandPalette, type CommandItem } from '../components/shell/CommandPalette'
 import { useI18n } from '../i18n'
 import {
   analyzeAudioBuffer,
@@ -100,23 +101,23 @@ function ChordDiagramSvg({ chord }: { chord: GuitarChordDiagram }) {
           <g key={s}>
             <line x1={x} y1="22" x2={x} y2="102" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.2" />
             {fr === 'x' && (
-              <text x={x} y="14" textAnchor="middle" fontSize="11" fill="#ef4444" fontWeight="700">
+              <text x={x} y="14" textAnchor="middle" fontSize="11" fill="var(--vs-danger)" fontWeight="700">
                 ×
               </text>
             )}
             {fr === 0 && (
-              <circle cx={x} cy="11" r="4" fill="none" stroke="#2ea89c" strokeWidth="1.6" />
+              <circle cx={x} cy="11" r="4" fill="none" stroke="var(--vs-teal)" strokeWidth="1.6" />
             )}
             {typeof fr === 'number' && fr > 0 && (
               <>
-                <circle cx={x} cy={22 + (fr - 0.5) * 20} r="6.2" fill="#b87333" />
+                <circle cx={x} cy={22 + (fr - 0.5) * 20} r="6.2" fill="var(--vs-champagne)" />
                 {chord.fingers[s] && (
                   <text
                     x={x}
                     y={22 + (fr - 0.5) * 20 + 3.5}
                     textAnchor="middle"
                     fontSize="9"
-                    fill="#ffffff"
+                    fill="var(--vs-champagne-fg)"
                     fontWeight="700"
                   >
                     {chord.fingers[s]}
@@ -459,20 +460,35 @@ export function Practice() {
     liveCents !== null ? Math.max(2, Math.min(98, 50 + (liveCents / 50) * 48)) : 50
   const detectedChord = useMemo(() => recognizeChord(activeMidiNotes), [activeMidiNotes])
 
+  // ---- Ctrl+K 命令面板: 本页真实动作(切乐器/节拍器/MIDI/试听) ----
+  const commands: CommandItem[] = [
+    { id: 'tab-violin', label: lang === 'zh' ? '切换到小提琴' : 'Switch to Violin', hint: 'TAB', run: () => setTab('violin') },
+    { id: 'tab-piano', label: lang === 'zh' ? '切换到钢琴' : 'Switch to Piano', run: () => setTab('piano') },
+    { id: 'tab-guitar', label: lang === 'zh' ? '切换到吉他' : 'Switch to Guitar', run: () => setTab('guitar') },
+    { id: 'metro-toggle', label: metroOn ? (lang === 'zh' ? '停止节拍器' : 'Stop metronome') : lang === 'zh' ? '开启节拍器' : 'Start metronome', run: () => setMetroOn((v) => !v) },
+    { id: 'midi-connect', label: lang === 'zh' ? '连接 Web MIDI' : 'Connect Web MIDI', run: () => void connectWebMidi() },
+    { id: 'guitar-play', label: lang === 'zh' ? '试听吉他乐句' : 'Play guitar phrase', run: () => playGuitarPhrase() },
+    { id: 'guitar-reset', label: lang === 'zh' ? '重置吉他音列' : 'Reset guitar notes', run: () => setGuitarNotes([52, 59, 64, 67, 71, 67, 64, 59]) },
+    { id: 'clear-roll', label: lang === 'zh' ? '清空 Piano Roll' : 'Clear piano roll', run: () => setPianoRoll([]) },
+  ]
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-headline-lg text-2xl text-on-surface sm:text-3xl">
+          <span className="vs-eyebrow mb-1 block">
+            {lang === 'zh' ? '工作站 · WORKSTATION' : 'WORKSTATION'}
+          </span>
+          <h1 className="text-[17px] font-semibold text-on-surface sm:text-xl">
             {lang === 'zh' ? '三乐器专业练琴室' : 'Multi-Instrument Practice Room'}
           </h1>
-          <p className="mt-1 text-sm text-on-surface-variant">
+          <p className="mt-1 text-xs text-on-surface-variant">
             {lang === 'zh'
               ? '小提琴 YIN 音准/揉弦/长音录音 · 钢琴 Web MIDI/踏板/和弦识别 · 吉他多调弦/变调夹/和弦图与维特比指法'
               : 'Violin YIN tuner/vibrato/recording · Piano Web MIDI/sustain/chords · Guitar tunings/capo/chord diagrams & Viterbi DP'}
           </p>
         </div>
-        <div className="studio-inset flex rounded-lg p-1">
+        <div className="flex rounded border border-outline-variant/50">
           {(
             [
               { id: 'violin', icon: 'graphic_eq', label: lang === 'zh' ? '小提琴' : 'Violin' },
@@ -483,12 +499,9 @@ export function Practice() {
             <button
               key={item.id}
               type="button"
+              aria-pressed={tab === item.id}
               onClick={() => setTab(item.id)}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-medium transition-colors ${
-                tab === item.id
-                  ? 'bg-primary-container text-on-primary-fixed'
-                  : 'text-silver-meta hover:text-on-surface'
-              }`}
+              className={`vs-segment inline-flex items-center gap-1.5 ${tab === item.id ? 'vs-segment-active' : ''}`}
             >
               <Icon name={item.icon} className="text-[16px]" />
               <span>{item.label}</span>
@@ -499,90 +512,95 @@ export function Practice() {
 
       {/* ==================== VIOLIN TAB ==================== */}
       {tab === 'violin' && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="studio-surface rounded-xl p-6 lg:col-span-8">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-semibold text-on-surface">
-                  {lang === 'zh' ? '小提琴声学调音、揉弦与长音录制' : 'Violin Acoustic Tuner, Vibrato & Recording'}
-                </h2>
-                <p className="text-xs text-silver-meta">
-                  {lang === 'zh'
-                    ? '浏览器本地 Web Audio YIN 实时计算，录音自动保存为 WAV 并加入底部全局播放器'
-                    : 'Local Web Audio YIN pitch tracker; recordings save as PCM WAV directly into the Global Player'}
-                </p>
-              </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="vs-panel lg:col-span-8">
+            <div className="vs-panel-head">
+              <span>
+                {lang === 'zh' ? '小提琴声学调音、揉弦与长音录制' : 'Violin Acoustic Tuner, Vibrato & Recording'}
+              </span>
               <CapabilityTag status="tested" />
             </div>
+            <div className="p-5">
+              <p className="mb-4 text-xs text-silver-meta">
+                {lang === 'zh'
+                  ? '浏览器本地 Web Audio YIN 实时计算，录音自动保存为 WAV 并加入底部全局播放器'
+                  : 'Local Web Audio YIN pitch tracker; recordings save as PCM WAV directly into the Global Player'}
+              </p>
 
-            {/* Live Pitch + Vibrato + Long-Tone Readout */}
-            <div className="studio-inset mt-5 rounded-xl p-6">
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                <div>
-                  <div className="text-[11px] uppercase text-silver-meta">
-                    {lang === 'zh' ? '实时音高' : 'Detected'}
-                  </div>
-                  <div className="tabular-metrics mt-1 text-4xl font-bold text-on-surface">
-                    {liveHz ? liveNote : '—'}
-                  </div>
-                  <div className="tabular-metrics text-xs text-silver-meta">
-                    {liveHz ? `${liveHz.toFixed(1)} Hz` : '0.0 Hz'}
-                  </div>
+            {/* 四联读数: 一行等分四格共享 1px 缝; 数值全 mono tabular, 无数据写 — (Blackmagic) */}
+            {/* Quad readout: four equal cells with 1px seams; mono tabular values */}
+            <div className="vs-strip grid grid-cols-2 sm:grid-cols-4">
+              <div className="p-4">
+                <div className="vs-readout-label">
+                  {lang === 'zh' ? '实时音高' : 'Detected'}
                 </div>
-
-                <div>
-                  <div className="text-[11px] uppercase text-silver-meta">
-                    {lang === 'zh' ? '音分偏差' : 'Cents Error'}
-                  </div>
-                  <div
-                    className={`tabular-metrics mt-1 text-3xl font-semibold ${
-                      liveCents === null
-                        ? 'text-silver-meta'
-                        : Math.abs(liveCents) <= 8
-                          ? 'text-emerald-400'
-                          : Math.abs(liveCents) <= 18
-                            ? 'text-amber-glow'
-                            : 'text-error-red'
-                    }`}
-                  >
-                    {liveCents !== null ? `${liveCents > 0 ? '+' : ''}${liveCents.toFixed(1)} c` : '—'}
-                  </div>
-                  <div className="text-[11px] text-silver-meta">A4 = {a4Hz} Hz</div>
+                <div className="tabular-metrics mt-1 text-3xl font-semibold text-on-surface">
+                  {liveHz ? liveNote : '—'}
                 </div>
-
-                <div>
-                  <div className="text-[11px] uppercase text-silver-meta">
-                    {lang === 'zh' ? '实时揉弦' : 'Live Vibrato'}
-                  </div>
-                  <div className="tabular-metrics mt-1 text-2xl font-semibold text-primary">
-                    {liveVibRate ? `${liveVibRate} Hz` : '—'}
-                  </div>
-                  <div className="text-[11px] text-silver-meta">
-                    {liveVibExtent ? `±${liveVibExtent} c` : lang === 'zh' ? '稳定音/待检测' : 'Steady / waiting'}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-[11px] uppercase text-silver-meta">
-                    {lang === 'zh' ? '长音稳定度' : 'Long-Tone'}
-                  </div>
-                  <div className="tabular-metrics mt-1 text-2xl font-semibold text-amber-glow">
-                    {longToneScore !== null ? `${longToneScore}/100` : '—'}
-                  </div>
-                  <div className="text-[11px] text-silver-meta">
-                    RMS {Math.round(Math.min(1, liveRms * 12) * 100)}%
-                  </div>
+                <div className="tabular-metrics text-xs text-silver-meta">
+                  {liveHz ? `${liveHz.toFixed(1)} Hz` : '— Hz'}
                 </div>
               </div>
 
-              {/* Cents Gauge */}
+              <div className="p-4">
+                <div className="vs-readout-label">
+                  {lang === 'zh' ? '音分偏差' : 'Cents Error'}
+                </div>
+                <div
+                  className={`tabular-metrics mt-1 text-3xl font-semibold ${
+                    liveCents === null
+                      ? 'text-silver-meta'
+                      : Math.abs(liveCents) <= 18
+                        ? 'text-primary'
+                        : 'text-error'
+                  }`}
+                >
+                  {liveCents !== null ? `${liveCents > 0 ? '+' : ''}${liveCents.toFixed(1)} c` : '—'}
+                </div>
+                <div className="text-[11px] text-silver-meta">A4 = {a4Hz} Hz</div>
+              </div>
+
+              <div className="p-4">
+                <div className="vs-readout-label">
+                  {lang === 'zh' ? '实时揉弦' : 'Live Vibrato'}
+                </div>
+                <div className="tabular-metrics mt-1 text-2xl font-semibold text-primary">
+                  {liveVibRate ? `${liveVibRate} Hz` : '—'}
+                </div>
+                <div className="text-[11px] text-silver-meta">
+                  {liveVibExtent ? `±${liveVibExtent} c` : lang === 'zh' ? '稳定音/待检测' : 'Steady / waiting'}
+                </div>
+              </div>
+
+              <div className="p-4">
+                <div className="vs-readout-label">
+                  {lang === 'zh' ? '长音稳定度' : 'Long-Tone'}
+                </div>
+                <div className="tabular-metrics mt-1 text-2xl font-semibold text-primary">
+                  {longToneScore !== null ? `${longToneScore}/100` : '—'}
+                </div>
+                <div className="text-[11px] text-silver-meta">
+                  RMS {Math.round(Math.min(1, liveRms * 12) * 100)}%
+                </div>
+              </div>
+            </div>
+
+              {/* Cents Gauge: 井底 + teal 指针 + 阈值硬切(不渐进过渡色) */}
+              {/* Cents gauge: well base + teal needle; color flips hard at threshold */}
               <div className="mt-5">
-                <div className="relative h-3 overflow-hidden rounded-full bg-graphite-deep">
-                  <div className="absolute left-[42%] top-0 h-full w-[16%] bg-emerald-500/25" />
+                <div className="vs-well relative h-3 overflow-hidden">
+                  <div className="absolute left-[42%] top-0 h-full w-[16%] bg-primary/15" />
                   <div className="absolute left-1/2 top-0 h-full w-[2px] -translate-x-1/2 bg-primary-container" />
                   <div
-                    className="absolute top-1/2 h-4 w-2 -translate-x-1/2 -translate-y-1/2 rounded bg-amber-glow transition-all duration-75"
-                    style={{ left: `${centsNeedlePct}%` }}
+                    aria-hidden="true"
+                    className="absolute top-1/2 h-4 w-2 -translate-x-1/2 -translate-y-1/2 rounded transition-all duration-75"
+                    style={{
+                      left: `${centsNeedlePct}%`,
+                      backgroundColor:
+                        liveCents !== null && Math.abs(liveCents) > 18
+                          ? 'var(--vs-danger)'
+                          : 'var(--vs-teal)',
+                    }}
                   />
                 </div>
                 <div className="tabular-metrics mt-1.5 flex justify-between text-[10px] text-silver-meta">
@@ -594,13 +612,13 @@ export function Practice() {
             </div>
 
             {micError && (
-              <div className="mt-4 rounded-lg border border-error-red/40 bg-error-red/10 px-4 py-2.5 text-xs text-error">
+              <div className="mx-5 mb-5 rounded-lg border border-error/40 bg-error/10 px-4 py-2.5 text-xs text-error">
                 {micError}
               </div>
             )}
 
             {/* Action Controls */}
-            <div className="mt-5 flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5 border-t border-outline-variant/40 px-5 py-4">
               {!micActive ? (
                 <button type="button" onClick={startMic} className="btn-primary">
                   <Icon name="mic" className="text-[18px]" />
@@ -624,10 +642,11 @@ export function Practice() {
                 <button
                   type="button"
                   onClick={stopAndAnalyzeTake}
-                  className="inline-flex items-center gap-2 rounded-lg bg-error-red px-4 py-2 text-xs font-semibold text-white"
+                  className="btn-secondary border-error/60 bg-error/10 text-error"
                 >
+                  <span className="vs-status-dot vs-status-dot-danger" />
                   <Icon name="stop" className="text-[18px]" />
-                  <span>
+                  <span className="tabular-metrics">
                     {lang === 'zh' ? `停止并分析 (${recSec}s)` : `Stop & Analyze (${recSec}s)`}
                   </span>
                 </button>
@@ -654,12 +673,12 @@ export function Practice() {
           </div>
 
           {/* Right Rail: Open-String Drones + Metronome + History */}
-          <div className="space-y-4 lg:col-span-4">
-            <div className="studio-surface rounded-xl p-5">
-              <h3 className="text-sm font-semibold text-on-surface">
-                {lang === 'zh' ? '空弦标准音持续监听' : 'Open-String Reference Drones'}
-              </h3>
-              <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="space-y-2.5 lg:col-span-4">
+            <div className="vs-panel">
+              <div className="vs-panel-head">
+                <span>{lang === 'zh' ? '空弦标准音持续监听' : 'Open-String Reference Drones'}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 p-4">
                 {VIOLIN_STRINGS.map((st) => (
                   <button
                     key={st.name}
@@ -681,21 +700,22 @@ export function Practice() {
               </div>
             </div>
 
-            {/* Built-in Metronome */}
-            <div className="studio-surface rounded-xl p-5">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-on-surface">
-                  {lang === 'zh' ? '节拍器' : 'Metronome'}
-                </h3>
-                <span className="tabular-metrics text-sm font-semibold text-amber-glow">{metroBpm} BPM</span>
+            {/* Built-in Metronome: 金 = 当前拍/「正在发生」标记 */}
+            {/* Metronome: champagne = current beat marker */}
+            <div className="vs-panel">
+              <div className="vs-panel-head">
+                <span>{lang === 'zh' ? '节拍器' : 'Metronome'}</span>
+                <span className="tabular-metrics text-sm font-semibold text-champagne-strong">{metroBpm} BPM</span>
               </div>
+              <div className="p-4">
               <input
                 type="range"
                 min={44}
                 max={176}
+                aria-label={lang === 'zh' ? '节拍器速度' : 'Metronome tempo'}
                 value={metroBpm}
                 onChange={(e) => setMetroBpm(Number(e.target.value))}
-                className="mt-3 w-full accent-amber-glow"
+                className="mt-1 w-full accent-amber-glow"
               />
               <div className="mt-3 flex items-center justify-between">
                 <div className="flex gap-1.5">
@@ -721,27 +741,29 @@ export function Practice() {
                   <span>{metroOn ? (lang === 'zh' ? '停止' : 'Stop') : lang === 'zh' ? '开启节拍器' : 'Start'}</span>
                 </button>
               </div>
+              </div>
             </div>
 
             {/* Real Local Practice History */}
-            <div className="studio-surface rounded-xl p-5">
-              <h3 className="text-sm font-semibold text-on-surface">
-                {lang === 'zh' ? '历史练习对比' : 'Practice History'}
-              </h3>
+            <div className="vs-panel">
+              <div className="vs-panel-head">
+                <span>{lang === 'zh' ? '历史练习对比' : 'Practice History'}</span>
+              </div>
+              <div className="p-4 text-xs">
               {practiceRecords.length === 0 ? (
-                <p className="mt-2 text-xs text-silver-meta">
+                <p className="text-silver-meta">
                   {lang === 'zh'
                     ? '完成首次录音或上传音频后，此处将显示真实的历次偏差对比。'
                     : 'Your real recordings & uploads will appear here for session-to-session comparison.'}
                 </p>
               ) : (
-                <div className="mt-2.5 space-y-1.5">
+                <div className="space-y-1.5">
                   {practiceRecords.slice(0, 4).map((rec) => (
                     <button
                       key={rec.id}
                       type="button"
                       onClick={() => rec.analysisId && navigate(`/analysis/${rec.analysisId}`)}
-                      className="studio-inset flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs hover:border-primary-container/50"
+                      className="vs-well flex w-full items-center justify-between px-3 py-2 text-left hover:border-primary-container/50"
                     >
                       <span className="truncate font-medium text-on-surface">{rec.title}</span>
                       <span className="tabular-metrics shrink-0 text-primary">
@@ -753,6 +775,7 @@ export function Practice() {
                   ))}
                 </div>
               )}
+              </div>
             </div>
           </div>
         </div>
@@ -760,30 +783,24 @@ export function Practice() {
 
       {/* ==================== PIANO TAB ==================== */}
       {tab === 'piano' && (
-        <div className="space-y-5">
-          <div className="studio-surface rounded-xl p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-semibold text-on-surface">
-                  {lang === 'zh'
-                    ? '钢琴 Web MIDI、延音踏板、Piano Roll 与和弦识别'
-                    : 'Piano Web MIDI, Sustain Pedal, Piano Roll & Chord Recognition'}
-                </h2>
-                <p className="text-xs text-silver-meta">
-                  {lang === 'zh'
-                    ? '支持标准 USB/蓝牙 MIDI 键盘与左右手分声部训练；多声部音频转谱由自托管后端 Transkun/Basic Pitch 执行'
-                    : 'Supports USB/BLE MIDI keyboards & L/R hand split drills; polyphonic audio AMT uses self-hosted Transkun/Basic Pitch'}
-                </p>
-              </div>
+        <div className="space-y-2.5">
+          <div className="vs-panel">
+            <div className="vs-panel-head">
+              <span>
+                {lang === 'zh'
+                  ? '钢琴 Web MIDI、延音踏板、Piano Roll 与和弦识别'
+                  : 'Piano Web MIDI, Sustain Pedal, Piano Roll & Chord Recognition'}
+              </span>
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={connectWebMidi} className="btn-primary">
-                  <Icon name="usb" className="text-[18px]" />
+                <button type="button" onClick={connectWebMidi} className="btn-primary px-3 py-1.5 text-xs">
+                  <Icon name="usb" className="text-[16px]" />
                   <span>{lang === 'zh' ? '连接 Web MIDI' : 'Connect Web MIDI'}</span>
                 </button>
                 <button
                   type="button"
+                  aria-pressed={sustainPedal}
                   onClick={() => setSustainPedal((s) => !s)}
-                  className={sustainPedal ? 'btn-amber text-xs' : 'btn-secondary text-xs'}
+                  className={sustainPedal ? 'btn-amber px-3 py-1.5 text-xs' : 'btn-secondary px-3 py-1.5 text-xs'}
                 >
                   <span>
                     {lang === 'zh' ? '延音踏板 (CC64)' : 'Sustain (CC64)'}: {sustainPedal ? 'ON' : 'OFF'}
@@ -791,9 +808,15 @@ export function Practice() {
                 </button>
               </div>
             </div>
+            <div className="p-5">
+              <p className="mb-3 text-xs text-silver-meta">
+                {lang === 'zh'
+                  ? '支持标准 USB/蓝牙 MIDI 键盘与左右手分声部训练；多声部音频转谱由自托管后端 Transkun/Basic Pitch 执行'
+                  : 'Supports USB/BLE MIDI keyboards & L/R hand split drills; polyphonic audio AMT uses self-hosted Transkun/Basic Pitch'}
+              </p>
 
             {midiStatus !== 'idle' && (
-              <div className="studio-inset mt-3 rounded-lg px-3.5 py-2 text-xs text-on-surface-variant">
+              <div className="vs-well mb-3 px-3.5 py-2 text-xs text-on-surface-variant">
                 {midiStatus === 'connected' && `${lang === 'zh' ? 'MIDI 状态' : 'MIDI Status'}: ${midiDeviceName}`}
                 {midiStatus === 'unsupported' &&
                   (lang === 'zh'
@@ -839,8 +862,9 @@ export function Practice() {
               </div>
             </div>
 
-            {/* Interactive 2-Octave Keyboard */}
-            <div className="studio-inset mt-4 overflow-x-auto rounded-xl p-4">
+            {/* Interactive 2-Octave Keyboard — 键皮用语义 token, 双主题不破(禁 bg-white 硬编码) */}
+            {/* Keyboard: semantic tokens only, no raw bg-white */}
+            <div className="vs-well mt-4 overflow-x-auto p-4">
               <div className="flex min-w-[660px] gap-1">
                 {PIANO_KEYS.map((k) => {
                   const active = activeMidiNotes.includes(k.midi)
@@ -850,6 +874,7 @@ export function Practice() {
                     <button
                       key={k.midi}
                       type="button"
+                      aria-label={lang === 'zh' ? `弹奏 ${k.name}` : `Play ${k.name}`}
                       onClick={() => triggerPianoKey(k.midi)}
                       className={`flex flex-1 flex-col items-center justify-end rounded-b-md border pb-2 text-[10px] font-medium transition-all ${
                         dimmed ? 'opacity-35' : ''
@@ -860,7 +885,7 @@ export function Practice() {
                             : 'h-24 border-outline-variant bg-graphite-deep text-silver-meta hover:bg-graphite-elevated'
                           : active
                             ? 'h-36 border-primary-container bg-primary-container/25 text-primary'
-                            : 'h-36 border-outline-variant/70 bg-white text-zinc-800 hover:bg-amber-50'
+                            : 'h-36 border-outline-variant/70 bg-surface-bright text-on-surface hover:bg-surface-container-high'
                       }`}
                     >
                       <span>{k.name}</span>
@@ -882,18 +907,18 @@ export function Practice() {
                   {lang === 'zh' ? '清空' : 'Clear'}
                 </button>
               </div>
-              <div className="studio-inset flex min-h-[54px] flex-wrap items-center gap-1.5 rounded-lg p-3">
+              <div className="vs-well flex min-h-[54px] flex-wrap items-center gap-1.5 p-3">
                 {pianoRoll.length === 0 ? (
-                  <span className="text-xs text-silver-meta">
+                  <span className="text-xs text-silver-meta" data-testid="practice-roll-empty">
                     {lang === 'zh' ? '弹奏键盘或连接 MIDI 即可记录音符事件…' : 'Play keys or connect MIDI to record note events…'}
                   </span>
                 ) : (
                   pianoRoll.map((ev) => (
                     <span
                       key={ev.id}
-                      className={`rounded px-2 py-1 text-xs font-medium ${
+                      className={`rounded px-2 py-1 font-data-mono text-xs font-medium ${
                         ev.midi < 72
-                          ? 'bg-amber-glow/20 text-amber-glow'
+                          ? 'bg-champagne/15 text-champagne-strong'
                           : 'bg-primary-container/20 text-primary'
                       }`}
                     >
@@ -903,56 +928,54 @@ export function Practice() {
                 )}
               </div>
             </div>
+            </div>
           </div>
         </div>
       )}
 
       {/* ==================== GUITAR TAB ==================== */}
       {tab === 'guitar' && (
-        <div className="space-y-5">
-          <div className="studio-surface rounded-xl p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-semibold text-on-surface">
-                  {lang === 'zh'
-                    ? '吉他指板、多调弦、变调夹与维特比 DP 指法优化'
-                    : 'Guitar Fretboard, Alternate Tunings, Capo & Viterbi DP'}
-                </h2>
-                <p className="text-xs text-silver-meta">
-                  {lang === 'zh'
-                    ? '真实计算换把总距离、可演奏性评分并检测超音域不可达音符'
-                    : 'Computes physical hand shift, playability score, and flags unreachable notes under current tuning/capo'}
-                </p>
-              </div>
+        <div className="space-y-2.5">
+          <div className="vs-panel">
+            <div className="vs-panel-head">
+              <span>
+                {lang === 'zh'
+                  ? '吉他指板、多调弦、变调夹与维特比 DP 指法优化'
+                  : 'Guitar Fretboard, Alternate Tunings, Capo & Viterbi DP'}
+              </span>
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  aria-pressed={guitarAlgo === 'viterbi'}
                   onClick={() => setGuitarAlgo('viterbi')}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
-                    guitarAlgo === 'viterbi'
-                      ? 'bg-primary-container text-on-primary-fixed'
-                      : 'border border-outline-variant/60 text-silver-meta'
-                  }`}
+                  className={`vs-segment ${guitarAlgo === 'viterbi' ? 'vs-segment-active' : 'border border-outline-variant/60'}`}
                 >
-                  Viterbi DP ({dpResult.total_hand_shift} shifts)
+                  <span className="tabular-metrics">Viterbi DP ({dpResult.total_hand_shift})</span>
                 </button>
                 <button
                   type="button"
+                  aria-pressed={guitarAlgo === 'greedy'}
                   onClick={() => setGuitarAlgo('greedy')}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
+                  className={`vs-segment ${
                     guitarAlgo === 'greedy'
-                      ? 'bg-amber-glow text-white'
-                      : 'border border-outline-variant/60 text-silver-meta'
+                      ? 'bg-champagne/15 text-champagne-strong shadow-[inset_0_2px_0_0_var(--vs-champagne)]'
+                      : 'border border-outline-variant/60'
                   }`}
                 >
-                  Greedy ({greedyResult.total_hand_shift} shifts)
+                  <span className="tabular-metrics">Greedy ({greedyResult.total_hand_shift})</span>
                 </button>
-                <button type="button" onClick={playGuitarPhrase} className="btn-secondary text-xs">
+                <button type="button" onClick={playGuitarPhrase} className="btn-secondary px-3 py-1.5 text-xs">
                   <Icon name="play_arrow" className="text-[16px]" />
                   <span>{lang === 'zh' ? '试听乐句' : 'Play Phrase'}</span>
                 </button>
               </div>
             </div>
+            <div className="p-5">
+              <p className="mb-4 text-xs text-silver-meta">
+                {lang === 'zh'
+                  ? '真实计算换把总距离、可演奏性评分并检测超音域不可达音符'
+                  : 'Computes physical hand shift, playability score, and flags unreachable notes under current tuning/capo'}
+              </p>
 
             {/* Tuning & Capo Controls */}
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -1002,7 +1025,7 @@ export function Practice() {
             </div>
 
             {shownGuitar.infeasible_indices.length > 0 && (
-              <div className="mt-3 rounded-lg border border-error-red/40 bg-error-red/10 px-3.5 py-2 text-xs text-error">
+              <div className="mt-3 rounded-lg border border-error/40 bg-error/10 px-3.5 py-2 text-xs text-error">
                 {lang === 'zh'
                   ? `警告：当前调弦与变调夹 (Capo ${capo}) 下，有 ${shownGuitar.infeasible_indices.length} 个音符超出指板音域（索引：${shownGuitar.infeasible_indices.map((i) => i + 1).join(', ')}）。请降低变调夹或切换调弦。`
                   : `Infeasible fingering alert: ${shownGuitar.infeasible_indices.length} note(s) unreachable under current tuning/Capo ${capo} (steps: ${shownGuitar.infeasible_indices.map((i) => i + 1).join(', ')}).`}
@@ -1047,7 +1070,7 @@ export function Practice() {
             </div>
 
             {/* Interactive 6-String x 13-Fret Fretboard */}
-            <div className="studio-inset mt-4 overflow-x-auto rounded-xl p-4">
+            <div className="vs-well mt-4 overflow-x-auto p-4">
               <div className="min-w-[660px] space-y-1.5">
                 {currentTuningMidis.map((openMidi, sIdx) => {
                   const stringNum = sIdx + 1
@@ -1087,49 +1110,51 @@ export function Practice() {
                 })}
               </div>
             </div>
+            </div>
           </div>
 
           {/* Guitar Chord Diagrams & Switching Trainer */}
-          <div className="studio-surface rounded-xl p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-semibold text-on-surface">
-                  {lang === 'zh' ? '常用和弦指法图与扫弦切换练习' : 'Chord Diagrams & Strum Practice'}
-                </h3>
-                <p className="text-xs text-silver-meta">
-                  {lang === 'zh'
-                    ? '点击任意和弦即可试听当前变调夹下的分解扫弦并查看按弦指法'
-                    : 'Click any chord card to audition strummed voicing (with active Capo) and inspect fingering'}
-                </p>
-              </div>
-              <span className="text-xs font-medium text-amber-glow">
+          <div className="vs-panel">
+            <div className="vs-panel-head">
+              <span>
+                {lang === 'zh' ? '常用和弦指法图与扫弦切换练习' : 'Chord Diagrams & Strum Practice'}
+              </span>
+              <span className="text-xs font-medium normal-case tracking-normal text-champagne-strong">
                 {lang === 'zh' ? '当前选中：' : 'Active:'} {selectedChord.name}
               </span>
             </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              {GUITAR_CHORDS.map((ch) => {
-                const active = selectedChord.name === ch.name
-                return (
-                  <button
-                    key={ch.name}
-                    type="button"
-                    onClick={() => strumChord(ch)}
-                    className={`flex flex-col items-center rounded-xl border p-3 transition-colors ${
-                      active
-                        ? 'border-amber-glow bg-amber-glow/10 text-on-surface'
-                        : 'border-outline-variant/50 bg-graphite-surface text-on-surface-variant hover:border-primary-container/50'
-                    }`}
-                  >
-                    <span className="text-xs font-semibold text-on-surface">{ch.name}</span>
-                    <ChordDiagramSvg chord={ch} />
-                  </button>
-                )
-              })}
+            <div className="p-5">
+              <p className="mb-4 text-xs text-silver-meta">
+                {lang === 'zh'
+                  ? '点击任意和弦即可试听当前变调夹下的分解扫弦并查看按弦指法'
+                  : 'Click any chord card to audition strummed voicing (with active Capo) and inspect fingering'}
+              </p>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                {GUITAR_CHORDS.map((ch) => {
+                  const active = selectedChord.name === ch.name
+                  return (
+                    <button
+                      key={ch.name}
+                      type="button"
+                      onClick={() => strumChord(ch)}
+                      className={`flex flex-col items-center rounded-xl border p-3 transition-colors ${
+                        active
+                          ? 'border-champagne bg-champagne/10 text-on-surface'
+                          : 'border-outline-variant/50 bg-graphite-surface text-on-surface-variant hover:border-primary-container/50'
+                      }`}
+                    >
+                      <span className="text-xs font-semibold text-on-surface">{ch.name}</span>
+                      <ChordDiagramSvg chord={ch} />
+                    </button>
+                  )
+                })}
+              </div>
             </div>
           </div>
         </div>
       )}
+
+      <CommandPalette commands={commands} kbdHint="Ctrl K" />
     </div>
   )
 }

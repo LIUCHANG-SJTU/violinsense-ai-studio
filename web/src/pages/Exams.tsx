@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CapabilityTag } from '../components/CapabilityTag'
 import { Icon } from '../components/Icon'
+import { CommandPalette, type CommandItem } from '../components/shell/CommandPalette'
 import { useI18n } from '../i18n'
 import { midiToNoteName, studioSynth } from '../lib/audioEngine'
 import {
@@ -174,14 +175,27 @@ export function Exams() {
     navigate('/scores')
   }
 
+  // ---- Ctrl+K: 本页真实动作 ----
+  const commands: CommandItem[] = [
+    { id: 'new-phrase', label: lang === 'zh' ? '生成新视奏片段' : 'New sight-reading phrase', run: generateSightReading },
+    { id: 'hear-phrase', label: lang === 'zh' ? '试听视奏片段' : 'Hear sight-reading phrase', run: () => sightNotes.forEach((m, i) => studioSynth.playNote(m, 0.45, 'violin', 0.65, i * 0.42)) },
+    { id: 'new-interval', label: lang === 'zh' ? '播放新听力音程' : 'Play new aural interval', run: () => playAuralQuestion(true) },
+    { id: 'replay-interval', label: lang === 'zh' ? '重听当前音程' : 'Replay current interval', run: () => playAuralQuestion(false) },
+    { id: 'apply-scales', label: lang === 'zh' ? '填入实测音阶建议分' : 'Apply measured scales score', run: applyMeasuredScales },
+    { id: 'clear-scores', label: lang === 'zh' ? '清空重填评分表' : 'Clear the scorecard', run: clearAllScores },
+  ]
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-headline-lg text-2xl text-on-surface sm:text-3xl">
+          <span className="vs-eyebrow mb-1 block">
+            {lang === 'zh' ? '工作站 · WORKSTATION' : 'WORKSTATION'}
+          </span>
+          <h1 className="text-[17px] font-semibold text-on-surface sm:text-xl">
             {lang === 'zh' ? 'ABRSM 考级训练与严谨 150 分自测系统' : 'Exam Academy & Exact 150-Point Self-Check'}
           </h1>
-          <p className="mt-1 text-sm text-on-surface-variant">
+          <p className="mt-1 text-xs text-on-surface-variant">
             {lang === 'zh'
               ? '严格遵循 30+30+30+21+21+18 = 150 精确加总，零虚假默认分数，明确区分平台练习自测与官方考级成绩'
               : 'Exact 30+30+30+21+21+18 = 150 arithmetic, zero fabricated defaults, clear boundary between platform self-check and official ABRSM grades'}
@@ -217,8 +231,8 @@ export function Exams() {
         </div>
       </header>
 
-      {/* Honest Disclaimer Banner */}
-      <div className="studio-surface rounded-xl border-l-4 border-l-amber-glow px-4 py-3 text-xs text-on-surface-variant">
+      {/* Honest Disclaimer Banner — 香槟金左缘细线(身份/边界, 非数据) */}
+      <div className="vs-panel border-l-2 border-l-champagne px-4 py-3 text-xs text-on-surface-variant">
         <strong className="text-on-surface">
           {lang === 'zh' ? '评分合规声明：' : 'Scoring Integrity Notice: '}
         </strong>
@@ -228,68 +242,78 @@ export function Exams() {
       </div>
 
       {/* Exact 150-Point Scorecard */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="studio-surface rounded-xl p-6 lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold text-on-surface">
-                {grade} — {lang === 'zh' ? '6 项精确加总评分表' : '6-Component Exact Scorecard'}
-              </h2>
-              <p className="tabular-metrics text-xs text-silver-meta">
+      <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-12">
+        <div className="vs-panel lg:col-span-7">
+          <div className="vs-panel-head">
+            <span>
+              {grade} — {lang === 'zh' ? '6 项精确加总评分表' : '6-Component Exact Scorecard'}
+            </span>
+            <span className="tabular-metrics text-[10px] text-silver-meta">
+              {lang === 'zh'
+                ? `${evaluation.completedCount} / 6 项 · ${evaluation.scoredPoints} / ${evaluation.possiblePoints || 150}`
+                : `${evaluation.completedCount} / 6 entered · ${evaluation.scoredPoints} / ${evaluation.possiblePoints || 150}`}
+            </span>
+          </div>
+          <div className="p-5">
+            {/* hero-num: 一屏唯一大数字 — 未填齐时诚实显示 “— / 150”(禁虚构总分) */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-silver-meta">
                 {lang === 'zh'
                   ? `已填写 ${evaluation.completedCount} / 6 项 · 已填小计 ${evaluation.scoredPoints} / ${evaluation.possiblePoints || 150}`
                   : `${evaluation.completedCount} / 6 entered · Scored ${evaluation.scoredPoints} / ${evaluation.possiblePoints || 150}`}
               </p>
-            </div>
-            <div className="text-right">
-              <div className="tabular-metrics text-3xl font-bold text-primary">
-                {evaluation.isComplete ? `${evaluation.scoredPoints} / 150` : '— / 150'}
-              </div>
-              <div className="text-xs font-semibold text-amber-glow">
-                {lang === 'zh' ? evaluation.bandLabelZh : evaluation.bandLabelEn}
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {ABRSM_COMPONENTS.map((comp) => {
-              const val = scores[comp.key]
-              return (
-                <div key={comp.key} className="studio-inset rounded-lg p-3.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-on-surface">
-                      {lang === 'zh' ? comp.labelZh : comp.labelEn}
-                    </span>
-                    <span className="tabular-metrics text-silver-meta">
-                      {val !== null ? val : '—'} / {comp.max}
-                    </span>
-                  </div>
-                  <div className="mt-2 flex items-center gap-2">
-                    <input
-                      type="number"
-                      min={0}
-                      max={comp.max}
-                      placeholder={`0–${comp.max}`}
-                      value={val === null ? '' : val}
-                      onChange={(e) => updateComponent(comp.key, e.target.value, comp.max)}
-                      className="studio-input w-24 rounded-md px-2.5 py-1.5 text-xs"
-                    />
-                    <input
-                      type="range"
-                      min={0}
-                      max={comp.max}
-                      value={val ?? 0}
-                      onChange={(e) => updateComponent(comp.key, e.target.value, comp.max)}
-                      className="flex-1 accent-primary-container"
-                    />
-                  </div>
+              <div className="text-right">
+                <div className="tabular-metrics text-3xl font-semibold text-primary">
+                  {evaluation.isComplete ? `${evaluation.scoredPoints} / 150` : '— / 150'}
                 </div>
-              )
-            })}
+                <div className="text-xs font-semibold text-champagne-strong">
+                  {lang === 'zh' ? evaluation.bandLabelZh : evaluation.bandLabelEn}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {ABRSM_COMPONENTS.map((comp) => {
+                const val = scores[comp.key]
+                return (
+                  <div key={comp.key} className="vs-well p-3.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-on-surface">
+                        {lang === 'zh' ? comp.labelZh : comp.labelEn}
+                      </span>
+                      <span className="tabular-metrics text-silver-meta">
+                        {val !== null ? val : '—'} / {comp.max}
+                      </span>
+                    </div>
+                    <div className="mt-2 flex items-center gap-2">
+                      <input
+                        type="number"
+                        min={0}
+                        max={comp.max}
+                        aria-label={`${lang === 'zh' ? comp.labelZh : comp.labelEn} 分数`}
+                        placeholder={`0–${comp.max}`}
+                        value={val === null ? '' : val}
+                        onChange={(e) => updateComponent(comp.key, e.target.value, comp.max)}
+                        className="studio-input w-24 rounded-md px-2.5 py-1.5 text-xs tabular-metrics"
+                      />
+                      <input
+                        type="range"
+                        min={0}
+                        max={comp.max}
+                        aria-label={`${lang === 'zh' ? comp.labelZh : comp.labelEn} 滑块`}
+                        value={val ?? 0}
+                        onChange={(e) => updateComponent(comp.key, e.target.value, comp.max)}
+                        className="flex-1 accent-primary-container"
+                      />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
           </div>
 
           {/* Evidence-Grounded Scales Helper + Save */}
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-2.5 border-t border-outline-variant/40 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-outline-variant/40 p-5 pt-4">
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -325,23 +349,23 @@ export function Exams() {
           </div>
 
           {saveMsg && (
-            <div className="mt-3 rounded-lg border border-primary-container/50 bg-primary-container/15 px-3 py-2 text-xs text-primary">
+            <div className="mx-5 mb-5 rounded-lg border border-primary-container/50 bg-primary-container/15 px-3 py-2 text-xs text-primary">
               {saveMsg}
             </div>
           )}
         </div>
 
         {/* Right Rail: Interactive Exam Drills */}
-        <div className="space-y-4 lg:col-span-5">
+        <div className="space-y-2.5 lg:col-span-5">
           {/* 1. Scales & Arpeggios Audition */}
-          <div className="studio-surface rounded-xl p-5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-on-surface">
+          <div className="vs-panel">
+            <div className="vs-panel-head">
+              <span>
                 {lang === 'zh' ? '音阶与琶音示范' : 'Scales & Arpeggios Reference'}
-              </h3>
+              </span>
               <CapabilityTag status="tested" />
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2 p-4">
               {SCALES.map((sc) => (
                 <button
                   key={sc.name}
@@ -349,7 +373,7 @@ export function Exams() {
                   onClick={() => {
                     sc.midis.forEach((m, i) => studioSynth.playNote(m, 0.36, 'violin', 0.65, i * 0.28))
                   }}
-                  className="studio-inset rounded-lg px-3 py-2 text-left text-xs font-medium text-on-surface transition-colors hover:border-primary-container/60"
+                  className="vs-well px-3 py-2 text-left text-xs font-medium text-on-surface transition-colors hover:border-primary-container/60"
                 >
                   <Icon name="play_arrow" className="mr-1 align-middle text-[14px] text-primary" />
                   {sc.name}
@@ -359,13 +383,13 @@ export function Exams() {
           </div>
 
           {/* 2. Sight-Reading Generator */}
-          <div className="studio-surface rounded-xl p-5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-on-surface">
+          <div className="vs-panel">
+            <div className="vs-panel-head">
+              <span>
                 {lang === 'zh' ? '随机视奏片段训练' : 'Sight-Reading Phrase Drill'}
-              </h3>
+              </span>
               <div className="flex gap-1.5">
-                <button type="button" onClick={generateSightReading} className="btn-secondary py-1 text-xs">
+                <button type="button" onClick={generateSightReading} className="btn-secondary px-2 py-1 text-xs">
                   {lang === 'zh' ? '换一题' : 'New Phrase'}
                 </button>
                 <button
@@ -373,17 +397,17 @@ export function Exams() {
                   onClick={() =>
                     sightNotes.forEach((m, i) => studioSynth.playNote(m, 0.45, 'violin', 0.65, i * 0.42))
                   }
-                  className="btn-primary py-1 text-xs"
+                  className="btn-primary px-2 py-1 text-xs"
                 >
                   {lang === 'zh' ? '试听' : 'Hear'}
                 </button>
               </div>
             </div>
-            <div className="studio-inset mt-3 flex flex-wrap gap-1.5 rounded-lg p-3">
+            <div className="vs-well m-4 flex flex-wrap gap-1.5 p-3">
               {sightNotes.map((m, i) => (
                 <span
                   key={`${i}-${m}`}
-                  className="rounded bg-graphite-surface px-2.5 py-1 text-xs font-semibold text-on-surface"
+                  className="rounded bg-graphite-surface px-2.5 py-1 font-data-mono text-xs font-semibold text-on-surface"
                 >
                   {midiToNoteName(m)}
                 </span>
@@ -392,16 +416,17 @@ export function Exams() {
           </div>
 
           {/* 3. Aural Interval Quiz & Rhythm Tap */}
-          <div className="studio-surface space-y-4 rounded-xl p-5">
-            <div>
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-on-surface">
-                  {lang === 'zh' ? '听力音程辨别（满 3 题自动计入听力参考分）' : 'Aural Interval Quiz'}
-                </h3>
-                <span className="tabular-metrics text-xs text-primary">
-                  {auralStats.correct}/{auralStats.total}
-                </span>
-              </div>
+          <div className="vs-panel">
+            <div className="vs-panel-head">
+              <span>
+                {lang === 'zh' ? '听力音程辨别（满 3 题自动计入听力参考分）' : 'Aural Interval Quiz'}
+              </span>
+              <span className="tabular-metrics text-xs normal-case tracking-normal text-primary">
+                {auralStats.correct}/{auralStats.total}
+              </span>
+            </div>
+            <div className="space-y-4 p-5">
+              <div>
               <div className="mt-2.5 flex flex-wrap gap-2">
                 <button type="button" onClick={() => playAuralQuestion(true)} className="btn-amber py-1.5 text-xs">
                   <Icon name="hearing" className="text-[15px]" />
@@ -424,61 +449,69 @@ export function Exams() {
                 ))}
               </div>
               {auralFeedback && <p className="mt-2 text-xs font-medium text-primary">{auralFeedback}</p>}
-            </div>
-
-            <div className="border-t border-outline-variant/40 pt-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-on-surface">
-                  {lang === 'zh' ? '节奏稳定性点击测试 (目标 100 BPM = 600ms)' : 'Rhythm Tap Drill (100 BPM = 600ms)'}
-                </span>
-                <button type="button" onClick={handleRhythmTap} className="btn-secondary py-1 text-xs">
-                  {lang === 'zh' ? '点击打拍' : 'Tap Beat'}
-                </button>
               </div>
-              <p className="tabular-metrics mt-1.5 text-xs text-silver-meta">
-                {rhythmMsErr !== null
-                  ? lang === 'zh'
-                    ? `最近 4 拍平均时值偏差：±${rhythmMsErr} ms`
-                    : `Mean timing error over last 4 beats: ±${rhythmMsErr} ms`
-                  : lang === 'zh'
-                    ? '连续稳定点击 4 下即可测出毫秒级节奏偏差。'
-                    : 'Tap steadily 4 times to measure millisecond timing accuracy.'}
-              </p>
+
+              <div className="border-t border-outline-variant/40 pt-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-on-surface">
+                    {lang === 'zh' ? '节奏稳定性点击测试 (目标 100 BPM = 600ms)' : 'Rhythm Tap Drill (100 BPM = 600ms)'}
+                  </span>
+                  <button type="button" onClick={handleRhythmTap} className="btn-secondary px-2 py-1 text-xs">
+                    {lang === 'zh' ? '点击打拍' : 'Tap Beat'}
+                  </button>
+                </div>
+                <p className="tabular-metrics mt-1.5 text-xs text-silver-meta">
+                  {rhythmMsErr !== null
+                    ? lang === 'zh'
+                      ? `最近 4 拍平均时值偏差：±${rhythmMsErr} ms`
+                      : `Mean timing error over last 4 beats: ±${rhythmMsErr} ms`
+                    : lang === 'zh'
+                      ? '连续稳定点击 4 下即可测出毫秒级节奏偏差。'
+                      : 'Tap steadily 4 times to measure millisecond timing accuracy.'}
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
       {/* Persistent Exam Self-Check History */}
-      <div className="studio-surface rounded-xl p-5">
-        <h3 className="text-sm font-semibold text-on-surface">
-          {lang === 'zh' ? '历史考级自测记录 (IndexedDB 持久化)' : 'Saved Self-Check History (IndexedDB)'}
-        </h3>
+      <div className="vs-panel">
+        <div className="vs-panel-head">
+          <span>
+            {lang === 'zh' ? '历史考级自测记录 (IndexedDB 持久化)' : 'Saved Self-Check History (IndexedDB)'}
+          </span>
+          <span className="tabular-metrics text-[10px] text-silver-meta">{examAttempts.length}</span>
+        </div>
+        <div className="p-5 text-xs">
         {examAttempts.length === 0 ? (
-          <p className="mt-2 text-xs text-silver-meta">
+          <p className="text-silver-meta">
             {lang === 'zh'
               ? '暂无已保存的考级自测记录。填满全部 6 项并点击「保存本次自测记录」后将永久留存。'
               : 'No saved attempts yet. Complete all 6 components and click Save Self-Check.'}
           </p>
         ) : (
-          <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {examAttempts.map((att) => (
-              <div key={att.id} className="studio-inset rounded-lg p-3.5 text-xs">
+              <div key={att.id} className="vs-well p-3.5 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-on-surface">ABRSM Grade {att.grade}</span>
-                  <span className="tabular-metrics font-bold text-primary">
+                  <span className="tabular-metrics font-semibold text-primary">
                     {att.scoredPoints} / {att.possiblePoints}
                   </span>
                 </div>
                 <div className="mt-1 flex items-center justify-between text-[11px] text-silver-meta">
-                  <span className="text-amber-glow">{att.band}</span>
-                  <span>{new Date(att.createdAt).toLocaleDateString()}</span>
+                  <span className="text-champagne-strong">{att.band}</span>
+                  <span className="tabular-metrics">{new Date(att.createdAt).toLocaleDateString()}</span>
                 </div>
               </div>
             ))}
           </div>
         )}
+        </div>
       </div>
+
+      <CommandPalette commands={commands} kbdHint="Ctrl K" />
     </div>
   )
 }
