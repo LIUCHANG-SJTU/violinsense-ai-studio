@@ -66,9 +66,19 @@ try {
   console.log('AE_E2E_PASS 9/9 伴奏音符, 零残留, 零异常')
 } catch (e) {
   exitCode = 1
-  console.error('AE_E2E_FAIL:', e.message)
+  let diagDump = 'unavailable'
   try {
-    await page.screenshot({ path: '/tmp/ae_e2e_failure.png' })
+    diagDump = await page.evaluate(() => JSON.stringify({
+      diag: window.__aeDiag,
+      ws: document.querySelector('[data-testid="ae-ws-state"]')?.textContent,
+      engine: document.querySelector('[data-testid="ae-engine-state"]')?.textContent,
+      frames: window.__aeDiag?.committed?.length ?? 0,
+    }))
+  } catch { /* page may be gone */ }
+  console.error('AE_E2E_FAIL:', e.message)
+  console.error('AE_E2E_DIAG:', diagDump)
+  try {
+    await page.screenshot({ path: `logs/ae_e2e_failure.png` })
   } catch { /* ignore */ }
 } finally {
   await browser.close()
