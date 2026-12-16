@@ -38,7 +38,7 @@ from engines.score_following.online_align import (  # noqa: E402
 )
 
 import os
-OUT = Path(os.environ.get("VIOLINSENSE_BENCH_OUT", "/tmp/violinsense_bench/align_benchmark"))
+OUT = Path(os.environ.get("VIOLINSENSE_BENCH_OUT", f"/tmp/violinsense_bench/{os.environ.get("SLURM_JOB_ID", "manual")}/align_benchmark"))
 OUT.mkdir(parents=True, exist_ok=True)
 
 N_NOTES = 16
