@@ -69,11 +69,19 @@ try {
   )
   console.log('SMOKE_2_SEEDED_LIST_OK (>=6 cards rendered)')
 
-  // 3) 七类: kind 过滤器包含新类别的中英文选项。
-  // 3) seven kinds: the kind filter lists the new entries.
+  // 3) 七类: kind 过滤器包含新类别选项(页面语言随浏览器 locale, 断言
+  //    中英双语兼容 — 由 KIND_LABELS 提供的两套文案)。
+  // 3) seven kinds: the kind filter lists the new entries. The page language
+  //    follows the browser locale, so the assertion accepts BOTH label sets.
   const kindOptions = await page.getByTestId('mw-filter-kind').locator('option').allTextContents()
-  assert.ok(kindOptions.some((t) => t.includes('伴奏记录')), `kind filter must offer 伴奏记录: ${kindOptions}`)
-  assert.ok(kindOptions.some((t) => t.includes('动作分析')), `kind filter must offer 动作分析: ${kindOptions}`)
+  assert.ok(
+    kindOptions.some((t) => t.includes('伴奏记录') || t.includes('Accompaniment')),
+    `kind filter must offer the accompaniment entry: ${kindOptions}`,
+  )
+  assert.ok(
+    kindOptions.some((t) => t.includes('动作分析') || t.includes('Motion')),
+    `kind filter must offer the motion entry: ${kindOptions}`,
+  )
   console.log('SMOKE_3_SEVEN_KINDS_OK (accompaniment + motion listed)')
 
   // 4) R5 列徽标: 来源模块 / 版本成员 / 项目归属真实渲染。
@@ -161,9 +169,22 @@ try {
     null, { timeout: 15000 },
   )
   console.log('SMOKE_9_SOURCE_FILTER_OK (server-side source_module filter)')
+  // 清掉来源过滤后, 统一搜索词(query=Kreutzer)仍然生效 → 此时是 3 张卡;
+  // 先等 3 张, 再清搜索词回到全量, 再做项目过滤 — 过滤轴彼此独立组合,
+  // 断言必须反映这一真实语义而非假设清轴即回全量。
+  // After clearing the source filter the unified search term (query=Kreutzer)
+  // is STILL active → 3 cards; wait for 3, clear the search to return to the
+  // full list, and only then run the project filter — filter axes combine,
+  // and assertions must reflect that real semantics.
   await page.getByTestId('mw-filter-source').selectOption('')
   await page.waitForFunction(
-    () => document.querySelectorAll('[data-testid="mw-card"]').length >= 6,
+    () => document.querySelectorAll('[data-testid="mw-card"]').length === 3,
+    null, { timeout: 15000 },
+  )
+  await page.getByTestId('mw-search').fill('')
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(
+    () => document.querySelectorAll('[data-testid="mw-card"]').length >= 7,
     null, { timeout: 15000 },
   )
   await page.getByTestId('mw-filter-project').fill('proj-b')
@@ -182,7 +203,7 @@ try {
   await page.getByTestId('mw-filter-project').fill('')
   await page.keyboard.press('Enter')
   await page.waitForFunction(
-    () => document.querySelectorAll('[data-testid="mw-card"]').length >= 6,
+    () => document.querySelectorAll('[data-testid="mw-card"]').length >= 7,
     null, { timeout: 15000 },
   )
   await page.getByTestId('mw-filter-kind').selectOption('motion')
