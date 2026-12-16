@@ -23,7 +23,7 @@ try {
   page.on('requestfailed', (r) => {
     if (r.url().includes('/api/')) failedRequests.push(r.url())
   })
-  await page.goto(BASE, { waitUntil: 'load', timeout: 20000 })
+  await page.goto(BASE + '/ensemble', { waitUntil: 'load', timeout: 20000 })
   await page.getByTestId('adaptive-ensemble-panel').waitFor({ timeout: 15000 })
 
   await page.getByTestId('ae-start').click()
