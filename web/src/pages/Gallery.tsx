@@ -5,6 +5,19 @@ import { fetchManifest } from '../data/api'
 import type { Difficulty, RecordingType, Sample } from '../data/types'
 import { Icon } from '../components/Icon'
 import { Waveform } from '../components/Waveform'
+import { Reveal } from '../components/shell/Reveal'
+
+/**
+ * Gallery — V1.0 设计语言 Phase III 换装(DESIGN.md §6: 样本库 = 数据化的品牌面)。
+ * Gallery — V1.0 Phase III restyle (brand register with data content).
+ *
+ * 范围 (Scope): 纯视觉重写 — 发丝线行/素色基座/去装饰发光(移除 hover glow 阴影)、
+ *   三态(加载/错误/空)统一 vs-panel + vs-well、克制的滚动渐显(Reveal, 尊重
+ *   prefers-reduced-motion)。数据源(fetchManifest 真实 manifest)与过滤逻辑零改动。
+ * Scope: visual rewrite only — hairlines, plain plinths, decorative glow shadows
+ *   removed, unified loading/error/empty states, restrained reveal. The real
+ *   fetchManifest data source and filter logic are unchanged.
+ */
 
 const RECORDING_TYPES: RecordingType[] = ['single_note', 'open_string', 'scale', 'phrase']
 const DIFFICULTIES: Difficulty[] = ['beginner', 'intermediate', 'advanced', 'error']
@@ -68,8 +81,8 @@ export function Gallery() {
 
   return (
     <div className="mx-auto w-full max-w-page flex-1 px-4 py-10 md:px-8">
-      <header className="mb-10 border-b border-white/5 pb-8">
-        <span className="font-data-mono text-data-mono mb-3 block text-pitch-curve uppercase">
+      <header className="mb-10 border-b border-outline-variant/40 pb-8">
+        <span className="vs-eyebrow vs-eyebrow-champagne mb-3 block">
           {t.gallery.eyebrow}
         </span>
         <h1 className="font-headline-xl text-headline-xl mb-3 text-on-surface">{t.gallery.title}</h1>
@@ -78,104 +91,107 @@ export function Gallery() {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
         {/* Filters */}
-        <aside className="glass-panel sticky top-28 h-fit rounded-lg p-6 md:col-span-3">
-          <div className="mb-6 flex items-center gap-2">
+        <aside className="vs-panel sticky top-28 h-fit rounded-lg md:col-span-3">
+          <div className="vs-panel-head">
+            <span>{t.gallery.filtersTitle}</span>
+          </div>
+          <div className="p-6">
             <Icon name="tune" className="text-pitch-curve" />
-            <h2 className="font-headline-md text-headline-md text-on-surface">{t.gallery.filtersTitle}</h2>
-          </div>
 
-          <div className="mb-6">
-            <h3 className="font-label-sm text-label-sm mb-3 uppercase tracking-wider text-silver-meta">
-              {t.gallery.typeLabel}
-            </h3>
-            <div className="flex flex-col gap-3">
-              {RECORDING_TYPES.map((rt) => (
-                <label key={rt} className="group flex cursor-pointer items-center gap-3">
-                  <input
-                    type="checkbox"
-                    checked={types.has(rt)}
-                    onChange={() => toggle(types, rt, setTypes)}
-                    className="rounded border-white/20 bg-graphite-deep text-pitch-curve focus:ring-pitch-curve"
-                  />
-                  <span className="font-body-md text-body-md text-on-surface-variant transition-colors group-hover:text-on-surface">
-                    {typeLabel[rt]}
-                  </span>
-                </label>
-              ))}
+            <div className="mb-6 mt-3">
+              <h3 className="vs-eyebrow mb-3">
+                {t.gallery.typeLabel}
+              </h3>
+              <div className="flex flex-col gap-3">
+                {RECORDING_TYPES.map((rt) => (
+                  <label key={rt} className="group flex cursor-pointer items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={types.has(rt)}
+                      onChange={() => toggle(types, rt, setTypes)}
+                      className="rounded border-outline-variant bg-graphite-deep text-pitch-curve focus:ring-pitch-curve"
+                    />
+                    <span className="font-body-md text-body-md text-on-surface-variant transition-colors group-hover:text-on-surface">
+                      {typeLabel[rt]}
+                    </span>
+                  </label>
+                ))}
+              </div>
             </div>
-          </div>
 
-          <div>
-            <h3 className="font-label-sm text-label-sm mb-3 uppercase tracking-wider text-silver-meta">
-              {t.gallery.diffLabel}
-            </h3>
-            <div className="flex flex-col gap-3">
-              {DIFFICULTIES.map((d) => (
-                <label key={d} className="group flex cursor-pointer items-center gap-3">
-                  <input
-                    type="checkbox"
-                    checked={diffs.has(d)}
-                    onChange={() => toggle(diffs, d, setDiffs)}
-                    className={`rounded bg-graphite-deep focus:ring-offset-graphite-surface ${
-                      d === 'error'
-                        ? 'border-white/20 text-error-red focus:ring-error-red'
-                        : 'border-white/20 text-pitch-curve focus:ring-pitch-curve'
-                    }`}
-                  />
-                  <span
-                    className={`font-body-md text-body-md transition-colors ${
-                      d === 'error'
-                        ? 'text-error-red group-hover:opacity-80'
-                        : 'text-on-surface-variant group-hover:text-on-surface'
-                    }`}
-                  >
-                    {diffLabel[d]}
-                  </span>
-                </label>
-              ))}
+            <div>
+              <h3 className="vs-eyebrow mb-3">
+                {t.gallery.diffLabel}
+              </h3>
+              <div className="flex flex-col gap-3">
+                {DIFFICULTIES.map((d) => (
+                  <label key={d} className="group flex cursor-pointer items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={diffs.has(d)}
+                      onChange={() => toggle(diffs, d, setDiffs)}
+                      className={`rounded bg-graphite-deep focus:ring-offset-graphite-surface ${
+                        d === 'error'
+                          ? 'border-outline-variant text-error-red focus:ring-error-red'
+                          : 'border-outline-variant text-pitch-curve focus:ring-pitch-curve'
+                      }`}
+                    />
+                    <span
+                      className={`font-body-md text-body-md transition-colors ${
+                        d === 'error'
+                          ? 'text-error-red group-hover:opacity-80'
+                          : 'text-on-surface-variant group-hover:text-on-surface'
+                      }`}
+                    >
+                      {diffLabel[d]}
+                    </span>
+                  </label>
+                ))}
+              </div>
             </div>
-          </div>
 
-          {(types.size > 0 || diffs.size > 0) && (
-            <button
-              type="button"
-              onClick={() => {
-                setTypes(new Set())
-                setDiffs(new Set())
-              }}
-              className="font-label-sm text-label-sm mt-6 text-silver-meta underline-offset-2 hover:text-pitch-curve hover:underline"
-            >
-              {t.gallery.reset}
-            </button>
-          )}
+            {(types.size > 0 || diffs.size > 0) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTypes(new Set())
+                  setDiffs(new Set())
+                }}
+                className="font-label-sm text-label-sm mt-6 text-silver-meta underline-offset-2 hover:text-pitch-curve hover:underline"
+              >
+                {t.gallery.reset}
+              </button>
+            )}
+          </div>
         </aside>
 
-        {/* Gallery grid */}
+        {/* Gallery grid — 三态统一: 加载/错误/空 vs-panel 井 */}
         <section className="grid grid-cols-1 gap-4 md:col-span-9 lg:grid-cols-2">
           {loading && (
-            <div className="glass-panel col-span-full rounded-xl p-12 text-center text-silver-meta">
+            <div className="vs-panel col-span-full p-12 text-center text-silver-meta" data-testid="gallery-loading">
+              <span className="vs-status-dot mr-2 inline-block" />
               {t.analysis.loading}
             </div>
           )}
           {error && (
-            <div className="glass-panel col-span-full rounded-xl border-l-2 border-l-error-red p-8 text-error-red">
+            <div className="vs-panel col-span-full border-l-2 border-l-error-red p-8 text-error-red" data-testid="gallery-error" role="alert">
               {error}
             </div>
           )}
           {!loading && !error && filtered.length === 0 && (
-            <div className="glass-panel col-span-full rounded-xl p-12 text-center text-silver-meta">
+            <div className="vs-panel col-span-full p-12 text-center text-silver-meta" data-testid="gallery-empty">
               {t.gallery.empty}
             </div>
           )}
           {!loading &&
             !error &&
             filtered.map((s) => (
+              <Reveal key={s.sample_id}>
               <article
-                key={s.sample_id}
-                className={`glass-panel group flex flex-col rounded-xl p-6 transition-all duration-300 ${
+                className={`vs-panel group flex h-full flex-col rounded-xl p-6 transition-colors ${
                   isError(s)
-                    ? 'border-error/20 hover:border-error-red/50 hover:shadow-[0_0_15px_rgba(255,75,75,0.15)]'
-                    : 'hover:border-pitch-curve/30 hover:shadow-[0_0_15px_rgba(0,212,255,0.1)]'
+                    ? 'hover:border-error-red/50'
+                    : 'hover:border-pitch-curve/30'
                 }`}
               >
                 <div className="mb-4 flex items-start justify-between gap-3">
@@ -195,7 +211,7 @@ export function Gallery() {
                     <p className="font-label-sm text-label-sm text-silver-meta">{s.source_name}</p>
                   </div>
                   <span
-                    className={`shrink-0 rounded border border-white/10 bg-graphite-deep px-2 py-1 font-data-mono text-data-mono ${
+                    className={`vs-well shrink-0 px-2 py-1 font-data-mono text-data-mono ${
                       isError(s) ? 'text-error-red' : 'text-pitch-curve'
                     }`}
                   >
@@ -204,7 +220,7 @@ export function Gallery() {
                   </span>
                 </div>
 
-                <div className="relative mb-5 overflow-hidden rounded border border-white/5 bg-graphite-deep p-4">
+                <div className="vs-well relative mb-5 overflow-hidden p-4">
                   <div className="h-12">
                     <Waveform
                       bars={s.waveform}
@@ -218,7 +234,7 @@ export function Gallery() {
                   {s.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded border border-white/5 bg-surface-container-high px-2 py-0.5 font-data-mono text-[10px] text-on-surface-variant"
+                      className="rounded border border-outline-variant/40 bg-surface-container-high px-2 py-0.5 font-data-mono text-[10px] text-on-surface-variant"
                     >
                       {tag}
                     </span>
@@ -239,9 +255,9 @@ export function Gallery() {
                   </div>
                   <Link
                     to={`/analysis/${s.sample_id}`}
-                    className={`flex shrink-0 items-center gap-2 rounded border font-label-sm text-label-sm px-4 py-2 transition-all duration-200 ${
+                    className={`flex shrink-0 items-center gap-2 rounded border font-label-sm text-label-sm px-4 py-2 transition-colors ${
                       isError(s)
-                        ? 'border-error-red/30 bg-error-red/10 text-error-red hover:bg-error-red hover:text-white'
+                        ? 'border-error-red/30 bg-error-red/10 text-error-red hover:bg-error-red hover:text-on-error'
                         : 'border-pitch-curve/30 bg-pitch-curve/10 text-pitch-curve hover:bg-pitch-curve hover:text-on-primary'
                     }`}
                   >
@@ -250,6 +266,7 @@ export function Gallery() {
                   </Link>
                 </div>
               </article>
+              </Reveal>
             ))}
         </section>
       </div>

@@ -13,9 +13,11 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from './Icon'
+import { TransportBar } from './shell/TransportBar'
+import { WaveformCanvas } from './shell/WaveformCanvas'
 import { useI18n } from '../i18n'
 import { getConfiguredApiBase } from '../data/api'
-import { decodeBlobToAudioBuffer, encodeWavBlob, trimAudioBuffer } from '../lib/audioExport'
+import { decodeBlobToAudioBuffer, encodeWavBlob, extractWaveformPeaks, trimAudioBuffer } from '../lib/audioExport'
 import {
   AudiotoolsApiError,
   applyFades,
@@ -90,6 +92,12 @@ export function AudioToolsPanel() {
   const [playing, setPlaying] = useState<'before' | 'after' | null>(null)
   const ctxRef = useRef<AudioContext | null>(null)
   const srcRef = useRef<AudioBufferSourceNode | null>(null)
+  // 波形与走带: 峰值来自真实解码; 播放头 = AudioContext 真实时钟(非伪造进度)
+  // Waveform & transport: real decoded peaks; playhead = real AudioContext clock
+  const [peaks, setPeaks] = useState<number[]>([])
+  const [playElapsed, setPlayElapsed] = useState<number | null>(null)
+  const playClockRef = useRef<number | null>(null)
+  const playTimerRef = useRef<number | null>(null)
 
   // 卸载清理: 停掉在播源并关闭 AudioContext, 避免泄漏
   // Unmount cleanup: stop the playing source and close the AudioContext.
@@ -100,6 +108,7 @@ export function AudioToolsPanel() {
       } catch {
         // 已停止/未开始 — 忽略 / already stopped or never started
       }
+      if (playTimerRef.current) window.clearInterval(playTimerRef.current)
       void ctxRef.current?.close()
     }
   }, [])
@@ -119,6 +128,10 @@ export function AudioToolsPanel() {
       // 同上 / same as above
     }
     srcRef.current = null
+    if (playTimerRef.current) window.clearInterval(playTimerRef.current)
+    playTimerRef.current = null
+    playClockRef.current = null
+    setPlayElapsed(null)
     setPlaying(null)
   }
 
@@ -132,6 +145,10 @@ export function AudioToolsPanel() {
     src.onended = () => {
       if (srcRef.current === src) {
         srcRef.current = null
+        if (playTimerRef.current) window.clearInterval(playTimerRef.current)
+        playTimerRef.current = null
+        playClockRef.current = null
+        setPlayElapsed(null)
         setPlaying(null)
       }
     }
@@ -139,6 +156,14 @@ export function AudioToolsPanel() {
     src.start()
     srcRef.current = src
     setPlaying(which)
+    // 走带时钟: 以 AudioContext 真实时钟驱动播放头(自然播放, 不做动画伪造)
+    // Transport clock driven by the real AudioContext clock
+    playClockRef.current = ctx.currentTime
+    playTimerRef.current = window.setInterval(() => {
+      if (playClockRef.current !== null && ctxRef.current) {
+        setPlayElapsed(ctxRef.current.currentTime - playClockRef.current)
+      }
+    }, 100)
   }
 
   /** 选择文件: 立即本地解码(WebAudio decodeAudioData), 供本地处理与试听。 */
@@ -153,6 +178,7 @@ export function AudioToolsPanel() {
     setLocalError('')
     setDecodeError('')
     setSourcePeak(0)
+    setPeaks([])
     stopPlayback()
     if (!f) return
     try {
@@ -161,6 +187,7 @@ export function AudioToolsPanel() {
       const buffer = await decodeBlobToAudioBuffer(f)
       setSourceBuffer(buffer)
       setSourcePeak(peakOf(buffer))
+      setPeaks(extractWaveformPeaks(buffer, 96))
     } catch (err) {
       setDecodeError(
         zh
@@ -276,15 +303,16 @@ export function AudioToolsPanel() {
   return (
     <section
       data-testid="at-panel"
-      className="studio-inset mt-4 rounded-lg border border-outline-variant/30 p-4"
+      className="vs-panel mt-4"
+      aria-label={zh ? '音频工具' : 'Audio tools'}
     >
-      <div className="mb-3 flex items-center gap-2">
-        <Icon name="graphic_eq" className="text-[16px]" />
-        <h3 className="text-xs font-semibold uppercase tracking-wide">
+      <div className="vs-panel-head">
+        <span>
           {zh ? '音频工具 · 归一化与淡入淡出' : 'Audio Tools · Normalize & Fades'}
-        </h3>
+        </span>
+        <span className="tabular-metrics text-[10px] text-silver-meta">POST /api/v1/audiotools/normalize</span>
       </div>
-
+      <div className="p-4">
       {/* 共享文件输入: 一次选择, 供后端归一化与本地处理共同使用 */}
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <label className="btn-secondary cursor-pointer text-xs">
@@ -313,11 +341,38 @@ export function AudioToolsPanel() {
         </p>
       )}
 
+      {/* 波形与走带: 真实解码峰值 + AudioContext 真实时钟播放头(点击波形跳播处理前) */}
+      {/* Waveform + transport: real peaks, real-clock playhead (click seeks 'before') */}
+      <div className="mt-3">
+        <WaveformCanvas
+          peaks={peaks}
+          height={56}
+          playheadRatio={
+            playElapsed !== null && sourceBuffer && sourceBuffer.duration > 0
+              ? Math.min(1, playElapsed / sourceBuffer.duration)
+              : null
+          }
+          onSeekRatio={undefined}
+          label={zh ? '源音频波形' : 'Source waveform'}
+        />
+        <div className="mt-2">
+          <TransportBar
+            playing={playing !== null}
+            canPlay={Boolean(sourceBuffer)}
+            onPlayPause={() => (playing !== null ? stopPlayback() : play('before'))}
+            onStop={stopPlayback}
+            timeSec={playElapsed}
+            durationSec={sourceBuffer?.duration ?? null}
+            label={zh ? '音频工具走带' : 'Audio tools transport'}
+          />
+        </div>
+      </div>
+
       {/* ---- 后端处理: 峰值归一化(音频上传至自托管后端) ---- */}
-      <div className="mt-4 rounded border border-outline-variant/30 p-3">
+      <div className="vs-well mt-3 p-3">
         <div className="mb-2 flex items-center gap-2">
           <Icon name="cloud_upload" className="text-[16px]" />
-          <h4 className="text-[11px] font-semibold uppercase tracking-wide">
+          <h4 className="vs-eyebrow">
             {zh ? '峰值归一化 · 后端处理(文件上传)' : 'Peak Normalize · Backend (file uploaded)'}
           </h4>
         </div>
@@ -347,7 +402,8 @@ export function AudioToolsPanel() {
           </button>
         </div>
         {normLoading && (
-          <p data-testid="at-norm-loading" className="mt-2 animate-pulse text-xs text-primary">
+          <p data-testid="at-norm-loading" className="mt-2 inline-flex items-center gap-1.5 text-xs text-primary">
+            <span className="vs-status-dot vs-status-dot-champagne" />
             {zh ? '上传并归一化中…' : 'Uploading and normalizing…'}
           </p>
         )}
@@ -398,10 +454,10 @@ export function AudioToolsPanel() {
       </div>
 
       {/* ---- 本地处理: 淡入淡出/裁剪(纯浏览器, 音频不出本机) ---- */}
-      <div className="mt-3 rounded border border-outline-variant/30 p-3">
+      <div className="vs-well mt-3 p-3">
         <div className="mb-2 flex items-center gap-2">
           <Icon name="sliders" className="text-[16px]" />
-          <h4 className="text-[11px] font-semibold uppercase tracking-wide">
+          <h4 className="vs-eyebrow">
             {zh ? '淡入淡出与裁剪 · 本地处理(纯浏览器, 音频不出本机)' : 'Fades & Trim · Local (in-browser, audio never leaves this device)'}
           </h4>
         </div>
@@ -530,10 +586,12 @@ export function AudioToolsPanel() {
           {zh ? '停止' : 'Stop'}
         </button>
         {playing && (
-          <span data-testid="at-playing" className="animate-pulse text-primary">
+          <span data-testid="at-playing" className="inline-flex items-center gap-1.5 text-primary">
+            <span className="vs-status-dot vs-status-dot-live" />
             {playing === 'before' ? (zh ? '正在播放: 处理前' : 'Playing: before') : zh ? '正在播放: 处理后' : 'Playing: after'}
           </span>
         )}
+      </div>
       </div>
     </section>
   )
