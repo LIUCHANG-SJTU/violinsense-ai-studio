@@ -197,6 +197,32 @@ html.light .vs-cmdk-overlay {
   outline: none;
   box-shadow: inset 2px 0 0 0 var(--vs-focus);
 }
+/* 纵向堆叠模式(responsive + <1280px, 断点与组件 STACK_MQ 一致):
+   上下布局、栏满宽、拖柄转横缝、光标改行向调整。
+   Stacked mode (responsive + <1280px, breakpoint matches STACK_MQ):
+   vertical layout, full-width panes, horizontal handle seam. */
+.vs-split-stacked {
+  flex-direction: column;
+}
+.vs-split-stacked .vs-split-pane {
+  width: 100%;
+}
+.vs-split-stacked .vs-split-handle {
+  flex: 0 0 6px;
+  width: 100%;
+  cursor: row-resize;
+  border-left: none;
+  border-right: none;
+  border-top: 1px solid var(--vs-border);
+  border-bottom: 1px solid var(--vs-border);
+}
+.vs-split-stacked .vs-split-handle::after {
+  width: 40px;
+  height: 1px;
+}
+.vs-split-stacked .vs-split-handle:focus-visible {
+  box-shadow: inset 0 2px 0 0 var(--vs-focus);
+}
 
 /* ============ 滚动显现(品牌页)/ Scroll reveal (brand pages) ============ */
 .vs-reveal {
