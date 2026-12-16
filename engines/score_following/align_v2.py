@@ -69,6 +69,7 @@ class BeamStep:
     relocalization_pending: bool = False
     confirmation_count: int = 0
     committed_epoch: int = 0      # 每次正式重定位 +1(调度版本)
+    committed_tempo_ratio: float = 1.0   # 已确认速度(调度唯一合法速度输入)
 
 
 @dataclass
@@ -433,4 +434,5 @@ class BeamSearchFollower:
             relocalization_pending=self.relo_pending,
             confirmation_count=best.confirm_streak,
             committed_epoch=self.committed_epoch,
+            committed_tempo_ratio=self.committed_ratio,
         )

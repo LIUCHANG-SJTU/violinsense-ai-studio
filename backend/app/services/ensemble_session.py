@@ -28,6 +28,7 @@ class EnsembleSession:
     observations: int = 0
     closed: bool = False
     last_step: object = None
+    last_t: float | None = None      # 单调时钟校验(会话相对时间)
 
 
 class EnsembleSessionError(KeyError):
@@ -40,8 +41,22 @@ class EnsembleSessionManager:
     def __init__(self) -> None:
         self._sessions: dict[str, EnsembleSession] = {}
 
+    def available(self, sid: str) -> bool:
+        return sid not in self._sessions
+
+    def reset(self, sid: str) -> None:
+        """显式重置: 用原乐谱重建 Align+调度器(唯一能离开 STOP 的入口)。"""
+        sess = self.get(sid)
+        spec = sess.rebuild_spec
+        new_sid = self.create(spec["solo"], spec["accomp"], spec["bpm"])
+        self._sessions[sid] = self._sessions.pop(new_sid)
+        self._sessions[sid].session_id = sid
+        # 保留原 session_id 的新周期已就位
+
     def create(self, solo_notes: list[dict], accomp_notes: list[dict],
                bpm: float = 96.0, session_id: str | None = None) -> str:
+        if session_id is not None and session_id in self._sessions:
+            raise ValueError(f"session_id 已存在: {session_id}")
         if len(self._sessions) >= MAX_SESSIONS:
             raise RuntimeError(f"会话数超上限 {MAX_SESSIONS}")
         if not solo_notes or not accomp_notes:
@@ -68,6 +83,8 @@ class EnsembleSessionManager:
         self._sessions[sid] = EnsembleSession(
             session_id=sid, follower=follower, scheduler=scheduler,
             created_at=time.time())
+        self._sessions[sid].rebuild_spec = {"solo": solo_notes,
+                                            "accomp": accomp_notes, "bpm": bpm}
         return sid
 
     def get(self, sid: str) -> EnsembleSession:
@@ -77,17 +94,26 @@ class EnsembleSessionManager:
         return sess
 
     def observe(self, sid: str, t_sec: float, midi: int | None) -> dict:
-        """单次演奏观测 → Align step → 调度器 → 状态+事件(确定性)。"""
+        """单次演奏观测 → Align step → 调度器 → 状态+事件(确定性)。
+
+        committed-only 契约: 调度器只消费 committed_* 字段与明确状态/
+        安全信号(tentative tempo 不得驱动伴奏时钟 — 评审 1.4)。
+        """
         sess = self.get(sid)
         if sess.observations >= MAX_OBSERVATIONS:
             raise RuntimeError("观测数超上限")
         if sess.closed:
             raise EnsembleSessionError(sid)
+        if midi is not None and not 0 <= midi <= 127:
+            raise ValueError(f"midi 越界: {midi}")
+        if sess.last_t is not None and t_sec < sess.last_t - 1e-9:
+            raise ValueError(f"会话时钟倒退: {t_sec} < {sess.last_t}")
+        sess.last_t = t_sec
         sess.observations += 1
         step = sess.follower.step(t_sec, midi)
         events = sess.scheduler.on_follow(
             committed_beats=step.committed_beats,
-            committed_tempo=step.tempo_ratio,
+            committed_tempo=step.committed_tempo_ratio,
             epoch=step.committed_epoch,
             pending=step.relocalization_pending,
             align_state=step.state,
@@ -102,6 +128,7 @@ class EnsembleSessionManager:
             "committed_index": step.committed_index,
             "committed_beats": step.committed_beats,
             "committed_epoch": step.committed_epoch,
+            "committed_tempo_ratio": step.committed_tempo_ratio,
             "tempo_ratio": step.tempo_ratio,
             "estimated_beats": step.estimated_beats,
             "confidence": step.confidence,
@@ -109,8 +136,11 @@ class EnsembleSessionManager:
             "relocalization_pending": step.relocalization_pending,
             "state": step.state,
             "scheduler_state": sess.scheduler.state,
-            "events": [{"kind": e.kind, "chan": e.chan, "key": e.key,
-                        "vel": e.vel, "note_id": e.note_id}
+            "events": [{"event_id": e.event_id, "kind": e.kind,
+                        "channel": e.chan, "key": e.key, "velocity": e.vel,
+                        "when_sec": round(e.when_sec, 4),
+                        "epoch": e.epoch, "note_id": e.note_id,
+                        "program": e.program}
                        for e in events],
         }
 
