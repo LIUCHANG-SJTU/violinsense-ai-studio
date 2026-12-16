@@ -173,14 +173,28 @@ class TestPlatformInfrastructure(unittest.TestCase):
         self.assertIsNotNone(claimed)
         assert claimed is not None
         self.assertEqual(claimed.status, "running")
-        self.assertTrue(q.heartbeat(claimed.id, "worker-1"))
-        q.fail(claimed.id, "transient OOM", retryable=True)
+        # V1.0 租约所有权模型(验收矩阵 51474365 实证的过时测试): claim 铸造
+        # lease_token, 心跳/失败/完成必须出示凭证 — 与 PG 队列(lease_token
+        # keyword-only 必填)语义一致。此处同时锁定"无凭证一律拒绝"的安全语义。
+        # V1.0 lease-ownership model (stale test caught by QA matrix 51474365):
+        # claim mints a lease_token; heartbeat/fail/complete must present it —
+        # matching the PG queue (lease_token keyword-only). Also locks the
+        # security property: token-less calls are always rejected.
+        self.assertIsNotNone(claimed.lease_token)
+        self.assertFalse(q.heartbeat(claimed.id, "worker-1"),
+                         "无 lease_token 的心跳必须被拒绝 / token-less heartbeat must be rejected")
+        self.assertFalse(q.heartbeat(claimed.id, "worker-1", lease_token="forged"),
+                         "伪造 lease_token 必须被拒绝 / forged token must be rejected")
+        self.assertTrue(
+            q.heartbeat(claimed.id, "worker-1", lease_token=claimed.lease_token))
+        q.fail(claimed.id, "transient OOM", retryable=True,
+               lease_token=claimed.lease_token)
         retry_job = q.get(job.id)
         assert retry_job is not None
         self.assertEqual(retry_job.status, "queued")
         claimed2 = q.claim_next("worker-2")
         assert claimed2 is not None
-        q.complete(claimed2.id, {"ok": True})
+        q.complete(claimed2.id, {"ok": True}, lease_token=claimed2.lease_token)
         done = q.get(job.id)
         assert done is not None
         self.assertEqual(done.status, "succeeded")

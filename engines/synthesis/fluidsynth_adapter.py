@@ -30,7 +30,15 @@ _LIB_LOADED = False
 
 
 def _ensure_lib() -> None:
-    """预加载用户级 libfluidsynth(pyfluidsynth 按名加载前先 CDLL 绝对路径)。"""
+    """预加载用户级 libfluidsynth(pyfluidsynth 按名加载前先 CDLL 绝对路径)。
+
+    缺陷修复(工作流 W 验收矩阵 51474365 实证): pyfluidsynth 顶层 import 仍经
+    ctypes.util.find_library 按名找库, 而用户级(~/.local/lib64)不在 ldconfig
+    缓存 — 进程若未带 LD_LIBRARY_PATH 启动, 文档中的裸 `pytest backend/tests`
+    会在 import 处 ImportError(渲染类测试全挂)。修法: CDLL 绝对路径预载后,
+    把库目录补进 LD_LIBRARY_PATH 环境变量并重试一次 import(find_library 的
+    gcc/ld 子进程继承环境, 可解析用户级目录); 计算节点实证 CASE_B_OK。
+    """
     global _LIB_LOADED
     if _LIB_LOADED:
         return
@@ -41,6 +49,25 @@ def _ensure_lib() -> None:
         raise RuntimeError(
             "libfluidsynth 未找到(~/.local/lib*) — 先跑 scripts/fluidsynth_build.sbatch")
     ctypes.CDLL(soname[0])
+    try:
+        import fluidsynth  # noqa: PLC0415 — 预载后首试(进程已带 LD_LIBRARY_PATH 时即成)
+    except ImportError:
+        # 用户级目录不在 ld 缓存 → 补环境变量后重试; 失败的 import 不留
+        # sys.modules 残留, 直接重新 import 即可完整重执行模块初始化。
+        # The user-level dir is not in the ld cache; extend LD_LIBRARY_PATH
+        # and retry once — a failed import leaves no sys.modules residue.
+        libdir = os.path.dirname(os.path.abspath(soname[0]))
+        current = os.environ.get("LD_LIBRARY_PATH", "")
+        if libdir not in current.split(os.pathsep):
+            os.environ["LD_LIBRARY_PATH"] = (
+                f"{libdir}{os.pathsep}{current}" if current else libdir)
+        try:
+            import fluidsynth  # noqa: PLC0415
+        except ImportError as exc:
+            raise RuntimeError(
+                "pyfluidsynth import 失败(CDLL 预载成功但 find_library 仍找不到) — "
+                f"尝试库目录 {libdir}; 请以 LD_LIBRARY_PATH={libdir} 启动进程"
+            ) from exc
     _LIB_LOADED = True
 
 

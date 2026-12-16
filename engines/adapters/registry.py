@@ -25,13 +25,34 @@ class AdapterCapability:
 
 
 def _pkg_version(module_name: str) -> tuple[bool, str | None]:
-    if importlib.util.find_spec(module_name) is None:
-        return False, None
+    """诚实探测已安装引擎版本 — 用发行元数据而非 __import__。
+
+    缺陷修复(QA 矩阵 51475355 实证): 旧实现 __import__("partitura") 会执行
+    其包 __init__ → partitura.utils.fluidsynth 在 fluidsynth 可导入时于导入期
+    从 ftp:// 下载 40MB MuseScore_General.sf3(score_studio.py 对此早有警示) —
+    让单元测试背上隐性网络依赖并拖慢 291s。importlib.metadata 只读 dist
+    元数据, 零副作用, 报告的版本仍是真实安装版本。
+    Defect fix (QA matrix job 51475355): the old __import__ executed the
+    package __init__, which — once fluidsynth is importable — downloads a
+    40MB soundfont over ftp at import time (score_studio.py already warns
+    about this hazard), adding a hidden network dependency to unit tests.
+    importlib.metadata reads dist metadata with zero side effects; the
+    reported version is still the actually installed one.
+    """
+    from importlib.metadata import PackageNotFoundError
+    from importlib.metadata import version as _dist_version
+
     try:
-        mod = __import__(module_name)
-        return True, getattr(mod, "__version__", "installed")
-    except Exception:
-        return False, None
+        return True, _dist_version(module_name)
+    except PackageNotFoundError:
+        # dist 元数据缺失不等于模块不存在(极少数非 pip 安装) — 仅回退 find_spec
+        # 判可用性, 不导入模块本身。
+        # Missing dist metadata does not imply the module is absent (rare
+        # non-pip installs) — fall back to find_spec for availability only,
+        # never importing the module itself.
+        if importlib.util.find_spec(module_name) is None:
+            return False, None
+        return True, "installed"
 
 
 def probe_all_adapters() -> list[AdapterCapability]:

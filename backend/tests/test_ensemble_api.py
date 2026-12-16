@@ -266,9 +266,22 @@ def test_instrument_same_pitch_three_programs_differ():
         assert 110 <= f <= 650, f"基频异常: {f}"
 
 
+@pytest.mark.skipif(
+    not (REPO / "web" / "dist" / "index.html").exists(),
+    reason="SPA fallback 路由仅在 web/dist 构建后由 main.py 挂载 — "
+           "无 dist 的裸仓库此契约不存在, 如实 skip; "
+           "构建态契约由 scripts/qa_matrix.sbatch L4a 真实浏览器验收覆盖")
 def test_spa_fallback_security_contract():
     """评审 P0.2: /ensemble HTML 200; 未匹配 API 保持 JSON 404; 缺失静态
-    404; 路径穿越不读外部文件。"""
+    404; 路径穿越不读外部文件。
+
+    前置声明(验收矩阵 51474365 实证): SPA 路由挂载依赖 web/dist 存在
+    (main.py `if _DIST.exists()`), 未构建的裸仓库跑单元测试时此测试必须
+    skip 而不是伪造失败/通过 — 构建态契约归 L4a(L4 在同作业强制构建)。
+    Precondition (caught by QA matrix job 51474365): the SPA mount only
+    exists when web/dist is built; on a bare checkout this test skips
+    honestly, and the built-state contract is verified by matrix layer L4a.
+    """
     r = client.get("/ensemble")
     assert r.status_code == 200
     assert r.headers["content-type"].startswith("text/html")
