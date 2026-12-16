@@ -12,7 +12,7 @@ from fastapi.responses import RedirectResponse
 from . import config
 from pathlib import Path
 
-from .api import analysis, audiotools, expression, health, transcribe, jobs, maestro, research, scores, ensemble, ensemble_instruments, score_studio
+from .api import analysis, audiotools, expression, health, omr, transcribe, jobs, maestro, research, scores, ensemble, ensemble_instruments, score_studio
 
 config.ensure_dirs()
 
@@ -74,6 +74,7 @@ if _DIST.exists():
             return FileResponse(f)
         return FileResponse(_DIST / "index.html")
 app.include_router(audiotools.router, prefix=config.API_PREFIX)
+app.include_router(omr.router, prefix=config.API_PREFIX)
 
 
 @app.get("/", include_in_schema=False)
