@@ -26,6 +26,7 @@ export default function App() {
         <Route path="/ensemble" element={<Ensemble />} />
         <Route path="/performance" element={<PerformancePractice />} />
         <Route path="/exam" element={<ExamAcademy />} />
+        <Route path="/instrument-doctor" element={<InstrumentDoctor />} />
         <Route path="/exams" element={<Exams />} />
         <Route path="/maestro" element={<Maestro />} />
         <Route path="/diagnostics" element={<Diagnostics />} />
