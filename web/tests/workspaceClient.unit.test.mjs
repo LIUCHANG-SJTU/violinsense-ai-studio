@@ -23,6 +23,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  assetDeepLinkPath,
   assetFileUrl,
   assetPayloadFromEnsembleSession,
   assetPayloadFromPerformanceEntry,
@@ -44,6 +45,7 @@ import {
   deleteLocalAsset,
   filterLocalAssets,
   loadLocalAssets,
+  localVersionChain,
   newLocalAssetId,
   saveLocalAssets,
   upsertLocalAsset,
@@ -106,9 +108,15 @@ test('buildAssetListQuery emits pagination + filters and clamps bounds', () => {
     buildAssetListQuery({ owner: 'local', kind: 'recording', tag: 'scale', includeDeleted: true, limit: 25, offset: 50 }),
     '?owner=local&kind=recording&tag=scale&include_deleted=true&limit=25&offset=50',
   )
+  // R5 互通参数: q 统一搜索 + source_module / project_id 精确过滤
+  // R5 interop params: unified q + exact source_module / project_id filters
+  assert.equal(
+    buildAssetListQuery({ q: 'sonata', sourceModule: 'score_studio', projectId: 'proj-42' }),
+    '?q=sonata&source_module=score_studio&project_id=proj-42&limit=50&offset=0',
+  )
   // 空参数省略 / empty params omitted
   assert.equal(
-    buildAssetListQuery({ kind: '   ', tag: '', owner: undefined, limit: 10, offset: 0 }),
+    buildAssetListQuery({ kind: '   ', tag: '', owner: undefined, q: '   ', sourceModule: '', projectId: ' ', limit: 10, offset: 0 }),
     '?limit=10&offset=0',
   )
   // 钳制镜像服务端 ge/le: limit ∈ [1,200], offset ≥ 0
@@ -342,8 +350,102 @@ test('reserved builders produce practice-kind payloads for Ensemble/Performance'
   assert.equal(perf.meta.provenance, 'expression_api')
 })
 
-test('WORKSPACE_ASSET_KINDS matches the migration 0003 CHECK constraint', () => {
-  assert.deepEqual([...WORKSPACE_ASSET_KINDS], ['score', 'recording', 'generation', 'analysis', 'practice'])
+test('WORKSPACE_ASSET_KINDS matches the migration 0003→0005 CHECK constraint', () => {
+  // R5: kind 扩到七类 — 新增 accompaniment(伴奏记录)/motion(动作分析)。
+  // R5: seven kinds — accompaniment and motion join the original five.
+  assert.deepEqual(
+    [...WORKSPACE_ASSET_KINDS],
+    ['score', 'recording', 'generation', 'analysis', 'practice', 'accompaniment', 'motion'],
+  )
+})
+
+// ---------------------------------------------------------------------------
+// 2b. R5 资产互通(纯函数) / R5 asset interop (pure functions)
+// ---------------------------------------------------------------------------
+test('assetDeepLinkPath maps each kind to its editor route with ?asset=', () => {
+  const id = 'abc-123'
+  assert.equal(assetDeepLinkPath('score', id), `/scores?asset=${id}`)
+  assert.equal(assetDeepLinkPath('recording', id), `/practice?asset=${id}`)
+  assert.equal(assetDeepLinkPath('analysis', id), `/performance?asset=${id}`)
+  assert.equal(assetDeepLinkPath('practice', id), `/exam?asset=${id}`)
+  assert.equal(assetDeepLinkPath('generation', id), `/studio-music?asset=${id}`)
+  assert.equal(assetDeepLinkPath('accompaniment', id), `/ensemble?asset=${id}`)
+  assert.equal(assetDeepLinkPath('motion', id), `/motion?asset=${id}`)
+  // id 经过 encodeURIComponent / the id is URL-encoded
+  assert.equal(assetDeepLinkPath('score', 'a/b?c'), '/scores?asset=a%2Fb%3Fc')
+})
+
+test('validateAssetPayload mirrors the R5 interop rules (source/project/parent)', () => {
+  // 合法组合零告警 / a valid interop combination is clean
+  assert.deepEqual(
+    validateAssetPayload({
+      kind: 'score', title: 'ok',
+      source_module: 'score_studio', project_id: 'proj-1',
+      parent_asset_id: '123e4567-e89b-12d3-a456-426614174000',
+    }),
+    [],
+  )
+  // source_module / project_id 超长 / overlong slug / project
+  assert.ok(
+    validateAssetPayload({ kind: 'score', title: 'x', source_module: 'm'.repeat(65) })
+      .some((i) => i.field === 'source_module'),
+  )
+  assert.ok(
+    validateAssetPayload({ kind: 'score', title: 'x', project_id: 'p'.repeat(129) })
+      .some((i) => i.field === 'project_id'),
+  )
+  // 父指针非 UUID / parent pointer must be a UUID
+  const bad = validateAssetPayload({ kind: 'score', title: 'x', parent_asset_id: 'not-a-uuid' })
+  assert.ok(bad.some((i) => i.field === 'parent_asset_id' && i.message.includes('invalid parent_asset id')))
+  // 空父指针不告警 / an absent parent pointer stays silent
+  assert.ok(!validateAssetPayload({ kind: 'score', title: 'x' }).some((i) => i.field === 'parent_asset_id'))
+})
+
+test('createAsset sends normalized source_module and passes parent/project through', async () => {
+  const f = makeFetch(() =>
+    jsonResponse(201, {
+      id: 'a1', owner: 'local', kind: 'score', title: 'v2', meta: {}, file_ref: null,
+      deleted_at: null, created_at: null, updated_at: null,
+      source_module: 'score_studio', parent_asset_id: null, project_id: null, tags: [],
+    }),
+  )
+  const res = await createAsset(
+    'http://b',
+    {
+      kind: 'score', title: 'v2',
+      source_module: '  Score_Studio ',
+      parent_asset_id: '123e4567-e89b-12d3-a456-426614174000',
+      project_id: ' proj-1 ',
+    },
+    f,
+  )
+  assert.equal(res.ok, true)
+  const body = JSON.parse(f.calls[0].init.body)
+  assert.equal(body.source_module, 'score_studio', 'slug stripped + lowercased')
+  assert.equal(body.parent_asset_id, '123e4567-e89b-12d3-a456-426614174000')
+  assert.equal(body.project_id, 'proj-1')
+})
+
+test('createAsset omits parent/project fields the caller did not provide', async () => {
+  const f = makeFetch(() => jsonResponse(201, { id: 'a1' }))
+  await createAsset('http://b', { kind: 'score', title: 'plain' }, f)
+  const body = JSON.parse(f.calls[0].init.body)
+  // 未提供 ≠ 显式 null: 不发键, 服务端保持其默认/未归属语义。
+  // "absent" ≠ "explicit null": keys omitted, server keeps its defaults.
+  assert.equal('parent_asset_id' in body, false)
+  assert.equal('project_id' in body, false)
+  assert.equal(body.source_module, 'workspace', 'default source_module always sent')
+})
+
+test('updateAsset forwards the R5 patch fields verbatim (snake_case body)', async () => {
+  const f = makeFetch((input, init) => {
+    const body = JSON.parse(init.body)
+    assert.equal(body.parent_asset_id, null, 'explicit null clears the pointer')
+    assert.equal(body.project_id, 'proj-9')
+    return jsonResponse(200, { id: 'a1' })
+  })
+  const res = await updateAsset('http://b', 'a1', { parent_asset_id: null, project_id: 'proj-9' }, f)
+  assert.equal(res.ok, true)
 })
 
 // ---------------------------------------------------------------------------
@@ -421,6 +523,82 @@ test('filterLocalAssets filters by kind, tag substring (case-insensitive) and ti
   assert.deepEqual(filterLocalAssets(assets, { query: 'warmup' }).map((x) => x.id), ['c'])
   // 排序镜像服务端 created_at DESC, id DESC / mirrors server created_at DESC, id DESC
   assert.deepEqual(filterLocalAssets(assets, {}).map((x) => x.id), ['b', 'c', 'a'])
+})
+
+test('filterLocalAssets matches source_module / project_id exactly and tolerates pre-R5 records', () => {
+  const now = '2026-12-16T10:00:00.000Z'
+  const mk = (id, kind, title, created, extra = {}) => ({
+    id, owner: 'local', kind, title, meta: {}, file_ref: null, deleted_at: null,
+    created_at: created, updated_at: created, tags: [], ...extra,
+  })
+  const assets = [
+    mk('a', 'score', 'Studio score', now, { source_module: 'score_studio', project_id: 'proj-1' }),
+    mk('b', 'motion', 'Motion capture', now, { source_module: 'motion' }),
+    // R5 之前的本地记录: 没有互通字段 / a pre-R5 record: no interop fields
+    mk('c', 'score', 'Legacy record', now),
+  ]
+  assert.deepEqual(filterLocalAssets(assets, { sourceModule: 'score_studio' }).map((x) => x.id), ['a'])
+  assert.deepEqual(filterLocalAssets(assets, { sourceModule: 'motion' }).map((x) => x.id), ['b'])
+  // 精确匹配: 前缀/大小写不放大 / exact match: no prefix or case widening
+  assert.deepEqual(filterLocalAssets(assets, { sourceModule: 'score' }).map((x) => x.id), [])
+  assert.deepEqual(filterLocalAssets(assets, { sourceModule: 'SCORE_STUDIO' }).map((x) => x.id), [])
+  assert.deepEqual(filterLocalAssets(assets, { projectId: 'proj-1' }).map((x) => x.id), ['a'])
+  // 旧记录缺字段 → 不匹配精确过滤(如实, 不猜默认值)。
+  // Pre-R5 records lack the field → never match exact filters (honest).
+  assert.deepEqual(filterLocalAssets(assets, { projectId: 'proj-1', sourceModule: 'workspace' }).map((x) => x.id), [])
+  // 空过滤条件 = 不过滤 / empty filter axes do not constrain
+  assert.deepEqual(filterLocalAssets(assets, { sourceModule: ' ', projectId: '' }).length, 3)
+})
+
+test('localVersionChain walks the whole chain from any member (server-shape mirror)', () => {
+  const t = (s) => `2026-12-16T10:0${s}:00.000Z`
+  const mk = (id, title, parent, created) => ({
+    id, owner: 'local', kind: 'score', title, meta: {}, file_ref: null, deleted_at: null,
+    created_at: created, updated_at: created, tags: [], source_module: 'workspace',
+    parent_asset_id: parent, project_id: null,
+  })
+  const v1 = mk('v1', 'Kreutzer v1', null, t('0'))
+  const v2 = mk('v2', 'Kreutzer v2', 'v1', t('1'))
+  const v3 = mk('v3', 'Kreutzer v3', 'v2', t('2'))
+  const assets = [v3, v2, v1] // 存储顺序为倒序, 与真实 localStorage 一致
+  const fromLeaf = localVersionChain(assets, 'v3')
+  assert.equal(fromLeaf.count, 3)
+  assert.equal(fromLeaf.root_id, 'v1')
+  assert.equal(fromLeaf.latest_id, 'v3')
+  assert.deepEqual(fromLeaf.items.map((i) => i.id), ['v1', 'v2', 'v3'], 'root → leaf order')
+  assert.deepEqual(fromLeaf.items.map((i) => i.chain_depth), [0, 1, 2])
+  // 从中间成员出发仍是整条链 / starting from a middle member still yields the full chain
+  const fromMid = localVersionChain(assets, 'v2')
+  assert.equal(fromMid.count, 3)
+  assert.deepEqual(fromMid.items.map((i) => i.id), ['v1', 'v2', 'v3'])
+
+  // 分支链: 两子同父, breadth-first 同层相邻, 同层按 created_at, id 排序。
+  // Branching chain: two children of one parent, breadth-first with
+  // same-level (created_at, id) ordering.
+  const b1 = mk('b1', 'branch A', 'v2', t('4'))
+  const b2 = mk('b2', 'branch B', 'v2', t('3'))
+  const branched = localVersionChain([v3, v2, v1, b1, b2], 'b1')
+  // 深度 2 同层有三个成员(v3/b1/b2), 按 created_at 升序: v3(t2), b2(t3), b1(t4)。
+  // Depth 2 holds three members (v3/b1/b2), sorted by created_at ascending.
+  assert.equal(branched.count, 5)
+  assert.deepEqual(branched.items.map((i) => i.chain_depth), [0, 1, 2, 2, 2])
+  assert.deepEqual(branched.items.map((i) => i.id), ['v1', 'v2', 'v3', 'b2', 'b1'], 'same level sorted by created_at')
+  assert.equal(branched.root_id, 'v1')
+  assert.equal(branched.latest_id, 'b1')
+
+  // 环防御: 脏数据 v1.parent = v2 时不得死循环/重复(深度上限兜底)。
+  // Cycle guard: corrupted v1.parent = v2 must not loop forever or duplicate.
+  const corrupt = [
+    { ...v1, parent_asset_id: 'v2' },
+    { ...v2, parent_asset_id: 'v1' },
+  ]
+  const guarded = localVersionChain(corrupt, 'v1')
+  const ids = guarded.items.map((i) => i.id)
+  assert.equal(new Set(ids).size, ids.length, 'no duplicated members under cyclic data')
+  assert.ok(ids.length > 0 && ids.length <= 2, 'the walk terminates')
+
+  // 缺失 id → 空链(如实) / a missing id yields an honest empty chain
+  assert.deepEqual(localVersionChain(assets, 'missing'), { root_id: null, latest_id: null, count: 0, items: [] })
 })
 
 test('newLocalAssetId is unique and uuid-shaped when crypto is available', () => {

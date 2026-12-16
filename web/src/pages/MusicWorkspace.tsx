@@ -103,6 +103,7 @@ import {
   WORKSPACE_ASSET_KINDS,
 } from '../lib/workspaceClient'
 import type {
+  AssetPatchPayload,
   WorkspaceAsset,
   WorkspaceAssetKind,
 } from '../lib/workspaceClient'
@@ -127,21 +128,19 @@ const RECORDING_TYPES: RecordingType[] = ['single_note', 'open_string', 'scale',
 // ---------------------------------------------------------------------------
 // Shared view shape — server asset 与 local asset 渲染同构
 // ---------------------------------------------------------------------------
+// R5 互通字段在服务端恒有值, 在 R5 之前的本地记录上可能缺失 — 声明为可选,
+// 渲染层如实处理(undefined = 旧记录, 不猜默认值)。
+// R5 interop fields are always present on server assets but may be missing
+// on pre-R5 local records — typed optional and rendered honestly
+// (undefined = pre-R5 record, never guessed).
 type AssetView = Pick<
   WorkspaceAsset,
-  | 'id'
-  | 'owner'
-  | 'kind'
-  | 'title'
-  | 'meta'
-  | 'file_ref'
-  | 'created_at'
-  | 'updated_at'
-  | 'source_module'
-  | 'parent_asset_id'
-  | 'project_id'
-  | 'tags'
->
+  'id' | 'owner' | 'kind' | 'title' | 'meta' | 'file_ref' | 'created_at' | 'updated_at' | 'tags'
+> & {
+  source_module?: string
+  parent_asset_id?: string | null
+  project_id?: string | null
+}
 
 const KIND_LABELS: Record<WorkspaceAssetKind, { zh: string; en: string }> = {
   score: { zh: '乐谱', en: 'Score' },
@@ -374,19 +373,20 @@ export function MusicWorkspace() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // 过滤条件变化 → 回第 0 页并按当前层重取。
-  // Filter change → back to page 0 and reload from the ACTIVE tier.
+  // 过滤条件变化 → 回第 0 页并按当前层重取。加载在 setState 更新器之外执行 —
+  // 更新器必须保持纯函数(StrictMode 会双调, 副作用放里面会双取列表)。
+  // Filter change → back to page 0 and reload from the ACTIVE tier. The load
+  // runs OUTSIDE the setState updater — updaters must stay pure (StrictMode
+  // double-invokes them; side effects there would fetch the list twice).
   const applyFilters = useCallback(
     (patch: Partial<ListFilters>, p = 0) => {
-      setFilters((prev) => {
-        const next = { ...prev, ...patch }
-        if (mode === 'server') void loadServerList(apiBase, p, next)
-        else if (mode === 'local') loadLocalList(next)
-        return next
-      })
+      const next = { ...filters, ...patch }
+      setFilters(next)
       setPage(p)
+      if (mode === 'server') void loadServerList(apiBase, p, next)
+      else if (mode === 'local') loadLocalList(next)
     },
-    [mode, apiBase, loadServerList, loadLocalList],
+    [mode, apiBase, filters, loadServerList, loadLocalList],
   )
 
   const gotoPage = useCallback(
@@ -488,9 +488,9 @@ export function MusicWorkspace() {
       // 语义在客户端如实保持。
       // project_id enters the PATCH only when the user actually changed it —
       // the server's "absent ≠ explicit null" semantics are kept honestly.
-      const patch: Record<string, unknown> = { title, tags }
+      const patch: AssetPatchPayload = { title, tags }
       if (editProject.trim() !== (selected.project_id ?? '')) {
-        patch['project_id'] = editProject.trim() || null
+        patch.project_id = editProject.trim() || null
       }
       const res = await updateAsset(apiBase, selected.id, patch)
       setSavingEdit(false)
