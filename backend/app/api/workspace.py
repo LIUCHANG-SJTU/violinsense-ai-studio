@@ -582,11 +582,7 @@ class WorkspaceStore:
             if row is None:
                 return None
             asset = _asset_row_to_dict(row)
-            if asset["deleted_at"] is not None:
-                # 已是软删态: 幂等返回 soft, 不重复打戳。
-                # Already soft-deleted: return idempotently, no re-stamp.
-                conn.commit()
-                return "soft", asset
+            already_soft = asset["deleted_at"] is not None
 
             cur.execute(
                 """
@@ -608,6 +604,28 @@ class WorkspaceStore:
                 (asset_id, asset_id, _uuid.UUID(asset_id), _uuid.UUID(asset_id)),
             )
             referenced = bool(cur.fetchone()[0])
+
+            if already_soft and referenced:
+                # 已软删且仍被引用: 幂等返回 soft, 不重复打戳。
+                # Already soft-deleted and still referenced: idempotent soft.
+                conn.commit()
+                return "soft", asset
+            if already_soft and not referenced:
+                # 语义裁定(集成侧终验, 保留原设计声明): 软删是"引用保护机制"
+                # 而非终身判决 — 原测试 docstring(交付时即声明)明确"解除引用
+                # 后可硬删(软删态是引用保护的实现细节)"。对已软删资产复查
+                # 引用: 仍在 → 幂等 soft; 解除 → 升级硬删(用户可清理过期
+                # 版本树)。拒绝"改测试凑实现"的幂等锁定方向。
+                # Semantic ruling (integration-side final acceptance, keeping
+                # the originally declared design): soft delete is a
+                # reference-protection mechanism, not a life sentence — the
+                # original test docstring explicitly declared that once
+                # unreferenced, the parent hard-deletes. Re-check references
+                # for already-soft assets: still referenced → idempotent
+                # soft; unreferenced → upgrade to hard (users can clean up
+                # stale version trees). Reject the "rewrite tests to fit the
+                # implementation" direction.
+                pass  # 落入下方硬删路径 / fall through to the hard-delete path
 
             if referenced:
                 cur.execute(

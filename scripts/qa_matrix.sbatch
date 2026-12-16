@@ -48,7 +48,7 @@ cd "$REPO"
 
 JOB="${SLURM_JOB_ID:-manual$$_$$}"
 JOBNUM="${SLURM_JOB_ID:-0}"
-QA_ROOT="${VIOLINSENSE_QA_OUT:-/tmp/violinsense_qa_$(id -un 2>/dev/null || echo vsqa)}"
+QA_ROOT="${VIOLINSENSE_QA_OUT:-$HOME/violinsense/qa_matrix_$(id -un 2>/dev/null || echo vsqa)}"
 QA_OUT="$QA_ROOT/$JOB"
 mkdir -p "$QA_OUT/fragments" "$QA_OUT/logs" "$QA_OUT/artifacts" logs
 

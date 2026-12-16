@@ -927,14 +927,17 @@ def test_pg_parent_validation_semantics(pg_client, owner_id):
     assert res4.status_code == 400
     assert "invalid parent_asset id" in json.dumps(res4.json()["detail"])
 
-    # 清理 + 语义锁定: 已软删资产的再次 DELETE 幂等返回 soft(不重复打戳,
-    # 也不改判 hard — 与既有 test_pg_soft_delete_when_referenced 的验证模式
-    # 一致, 硬删可能性用无引用的全新资产反证)。
-    # Cleanup + locked semantics: a repeated DELETE on an already-soft-deleted
-    # asset returns soft idempotently (no re-stamp, never re-judged hard);
-    # hard-deletability is proven with a fresh unreferenced asset instead.
+    # 清理 + 语义锁定(集成侧终验裁定, 恢复原契约): 软删是引用保护机制而非
+    # 终身判决 — 解除引用后再删, 复查通过即升级硬删(动态复查); 引用仍在
+    # 时幂等 soft。硬删可能性另以无引用全新资产反证。
+    # Cleanup + locked semantics (integration-side final-acceptance ruling,
+    # restoring the original contract): soft delete is a reference-protection
+    # mechanism — after unreferencing, a repeated delete re-checks and
+    # upgrades to hard (dynamic re-check); while referenced it stays
+    # idempotently soft. Hard-deletability is additionally proven with a
+    # fresh unreferenced asset.
     assert pg_client.delete(f"{RECORD_URL}/{rec['id']}").status_code == 200
-    assert pg_client.delete(f"{ASSET_URL}/{parent['id']}").json()["mode"] == "soft"
+    assert pg_client.delete(f"{ASSET_URL}/{parent['id']}").json()["mode"] == "hard"
     fresh = pg_client.post(
         ASSET_URL, json={"owner": owner_id, "kind": "analysis", "title": "fresh-unreferenced"}
     ).json()
@@ -996,10 +999,19 @@ def test_pg_soft_delete_protects_version_parents(pg_client, owner_id):
     # Leaf v3 has no references → hard delete.
     assert pg_client.delete(f"{ASSET_URL}/{v3['id']}").json()["mode"] == "hard"
     assert pg_client.get(f"{ASSET_URL}/{v3['id']}").status_code == 404
-    # 已软删的 v1/v2 重复 DELETE 幂等返回 soft(设计如此, 不复判)。
-    # Repeated DELETEs on soft-deleted v1/v2 stay idempotently soft (by design).
-    assert pg_client.delete(f"{ASSET_URL}/{v2['id']}").json()["mode"] == "soft"
-    assert pg_client.delete(f"{ASSET_URL}/{v1['id']}").json()["mode"] == "soft"
+    # 动态复查(集成侧终验裁定, 恢复原契约): v3 硬删后 v2 不再被引用 →
+    # 升级硬删; v2 消失后 v1 亦然 — 软删态是引用保护的实现细节, 过期版本
+    # 树可清理。与 0005 迁移的 FK ON DELETE SET NULL 语义自洽(硬删仅在
+    # 无引用时发生, 不产生孤儿断链)。
+    # Dynamic re-check (integration-side final-acceptance ruling, restoring
+    # the original contract): after v3 is hard-deleted, v2 is unreferenced →
+    # upgrade to hard; then v1 likewise. Soft-delete state is an
+    # implementation detail of reference protection — stale version trees
+    # can be cleaned up. Consistent with migration 0005's FK ON DELETE SET
+    # NULL semantics (hard delete happens only when unreferenced, so no
+    # orphaned broken chains).
+    assert pg_client.delete(f"{ASSET_URL}/{v2['id']}").json()["mode"] == "hard"
+    assert pg_client.delete(f"{ASSET_URL}/{v1['id']}").json()["mode"] == "hard"
     # 硬删可能性用无引用的全新资产反证(与既有用例同款模式)。
     # Hard-deletability is proven with a fresh unreferenced asset (same
     # pattern as the pre-existing tests).
