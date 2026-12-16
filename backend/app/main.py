@@ -28,6 +28,7 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
+        expose_headers=["X-Violinsense-Gain", "X-Violinsense-Peak-In", "X-Violinsense-Peak-Out"],
 )
 
 app.include_router(health.router, prefix=config.API_PREFIX)
@@ -43,6 +44,8 @@ app.include_router(ensemble_instruments.router, prefix=config.API_PREFIX)
 # Score Studio (B1): 转录 MusicIR 读取/编辑 + MIDI/MusicXML 导出(挂载在前作契约前缀 /score-studio)
 # Score Studio (B1): transcription MusicIR read/edit + MIDI/MusicXML export mounts.
 app.include_router(score_studio.router, prefix=config.API_PREFIX)
+app.include_router(omr.router, prefix=config.API_PREFIX)
+app.include_router(audiotools.router, prefix=config.API_PREFIX)
 
 # E2E 单进程方案: 构建产物存在时由后端直接服务前端(loopback 验收)
 from fastapi.staticfiles import StaticFiles  # noqa: E402
@@ -73,10 +76,3 @@ if _DIST.exists():
         if f.is_file() and f.is_relative_to(_DIST.resolve()):
             return FileResponse(f)
         return FileResponse(_DIST / "index.html")
-app.include_router(audiotools.router, prefix=config.API_PREFIX)
-app.include_router(omr.router, prefix=config.API_PREFIX)
-
-
-@app.get("/", include_in_schema=False)
-def root() -> RedirectResponse:
-    return RedirectResponse(url="/docs")
