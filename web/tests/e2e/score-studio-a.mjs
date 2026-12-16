@@ -28,6 +28,11 @@ try {
   })
   page = await browser.newPage()
   page.on('pageerror', (e) => { if (pageErrors.length < 20) pageErrors.push(String(e)) })
+  page.on('requestfailed', (r) => {
+    if (r.url().includes('/api/')) {
+      ;(page.__failedRequests ??= []).push(`${r.method()} ${r.url()} :: ${r.failure()?.errorText}`)
+    }
+  })
   page.on('response', (r) => {
     if (r.status() >= 400 && httpErrors.length < 30) httpErrors.push(`${r.status()} ${r.url()}`)
   })
@@ -36,8 +41,18 @@ try {
   await page.getByTestId('audio-to-score-panel').waitFor({ timeout: 15000 })
 
   // 1) 上传音频并提交转录(真实队列 + Basic Pitch worker)
+  // 先等 studio store 的后端探测完成(否则 submit 在 !backendHealth 处早退,
+  // 不发任何请求 — 上轮实证)。/ Wait for the backend probe before submitting.
+  await page.waitForFunction(
+    () => document.body.textContent?.includes('Connected to self-hosted'),
+    null, { timeout: 30000 })
   await page.setInputFiles('[data-testid="audio-file-input"]', WAV)
   await page.getByTestId('transcribe-submit').click()
+  // 提交后必须出现 tx-status 或 tx-error(二选一) — 否则如实失败并打印错误面
+  await page.waitForFunction(
+    () => document.querySelector('[data-testid="tx-status"]')
+      || document.querySelector('.text-error'),
+    null, { timeout: 30000 })
   await page.waitForFunction(
     () => document.querySelector('[data-testid="tx-status"]')?.textContent?.includes('queued')
       || document.querySelector('[data-testid="tx-status"]')?.textContent?.includes('running')
@@ -112,6 +127,11 @@ try {
   if (httpErrors.length) console.error('HTTP_ERRORS:', JSON.stringify(httpErrors.slice(0, 15)))
   try {
     if (page) {
+      // 提交面板/错误面文本(诊断 POST 未达的原因) / dump panel + error text
+      const panel = await page.getByTestId('audio-to-score-panel').textContent().catch(() => '')
+      if (panel) console.error('PANEL_TEXT:', panel.replace(/\s+/g, ' ').slice(0, 300))
+      const failed = page.__failedRequests ?? []
+      if (failed.length) console.error('REQ_FAILED:', JSON.stringify(failed.slice(0, 10)))
       await page.screenshot({ path: SHOT, fullPage: true })
       console.error('BODY_SNIPPET:', (await page.locator('body').textContent()).slice(0, 600))
       console.error('SHOT_SAVED', SHOT)

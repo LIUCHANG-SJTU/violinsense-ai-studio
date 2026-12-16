@@ -40,9 +40,19 @@ try {
   await page.goto(`${BASE}/scores`, { waitUntil: 'load', timeout: 30000 })
   await page.getByTestId('omr-panel').waitFor({ timeout: 15000 })
 
-  // 1) 上传真实乐谱图片 → Audiveris 异步任务
+  // 1) 上传真实乐谱图片 → Audiveris 异步任务(先等后端探测完成)
+  await page.waitForFunction(
+    () => document.body.textContent?.includes('Connected to self-hosted'),
+    null, { timeout: 30000 })
   await page.setInputFiles('[data-testid="omr-input"]', PNG)
   await page.getByTestId('omr-submit').click()
+  // 提交后必须出现 omr-status 或 omr-error — 否则如实失败
+  await page.waitForFunction(
+    () => document.querySelector('[data-testid="omr-status"]')
+      || document.querySelector('[data-testid="omr-error"]'),
+    null, { timeout: 30000 })
+  const errNow = await page.locator('[data-testid="omr-error"]').textContent().catch(() => '')
+  if (errNow) throw new Error(`omr submit rejected: ${errNow}`)
   await page.waitForFunction(
     () => document.querySelector('[data-testid="omr-status"]')?.textContent?.includes('succeeded'),
     null, { timeout: 300000 })

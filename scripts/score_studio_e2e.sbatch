@@ -44,6 +44,11 @@ cleanup() {
 trap cleanup EXIT
 
 echo "== 1) frontend build(每次验收强制构建当前源码) =="
+# VITE_API_BASE_URL 编译期指向 loopback — 浏览器端 backendHealth 探测依赖
+# 显式 base(probeBackendHealth 对空 base 返回 null, 页面会诚实显示未连接)
+# Build-time VITE_API_BASE_URL pinned to loopback: probeBackendHealth returns
+# null for an empty base, so the page would honestly show "not connected".
+export VITE_API_BASE_URL="$BASE"
 (cd web && "$NPM" run build) > logs/ss_e2e_fe_$SLURM_JOB_ID.log 2>&1
 FE_RC=$?
 tail -3 logs/ss_e2e_fe_$SLURM_JOB_ID.log
@@ -69,7 +74,7 @@ export DATABASE_URL="postgresql://violinsense_test:$PW@127.0.0.1:$PGPORT/$DBNAME
 echo "ALEMBIC_RC=$?"
 
 echo "== 3) uvicorn(loopback) =="
-"$PY" -m uvicorn backend.app.main:app --host 127.0.0.1 --port $PORT --log-level warning \
+"$PY" -m uvicorn backend.app.main:app --host 127.0.0.1 --port $PORT --log-level info \
   > logs/ss_e2e_uvicorn_$SLURM_JOB_ID.log 2>&1 &
 UVPID=$!
 UP=0
@@ -89,7 +94,10 @@ sleep 3
 echo "workers launched tx=$TXPID ss=$SSPID"
 
 echo "== 5) fixtures =="
-FIX="$SLURM_TMPDIR/ss_fixtures"; mkdir -p "$FIX"
+# 本节点无 SLURM_TMPDIR(set -u 会直接炸) — 用作业级 /tmp 目录(有界, 作业结束随节点回收)
+# This cluster does not export SLURM_TMPDIR (set -u would abort) — use a
+# job-scoped /tmp directory instead.
+FIX="/tmp/ss_fix_${SLURM_JOB_ID}"; mkdir -p "$FIX"
 E2E_WAV="$SLURM_SUBMIT_DIR/backend/tests/fixtures/a4_440_sine.wav"
 E2E_PNG="$HOME/violinsense/external/extracted/audiveris-master/audiveris-master/data/examples/cucaracha.png"
 cat > "$FIX/gen_midi.py" <<'PYEOF'
@@ -128,7 +136,9 @@ cd "$SLURM_SUBMIT_DIR"
 
 echo "== 7) Transkun 钢琴转录 API 级真实推理检查 =="
 # 提交 WAV(Worker 转 MP3)→ 轮询到终态; 如实打印耗时/音符数/置信度标注
-TK_RES=$("$PY" - <<'PYEOF'
+# heredoc python 需要 E2E_BASE/E2E_WAV — 显式传入(上轮 KeyError 教训)
+# Export env explicitly for the heredoc python (previous run: KeyError).
+TK_RES=$(E2E_BASE="$BASE" E2E_WAV="$E2E_WAV" "$PY" - <<'PYEOF'
 import json, os, time, urllib.request, uuid
 BASE = os.environ["E2E_BASE"]
 wav = os.environ["E2E_WAV"]

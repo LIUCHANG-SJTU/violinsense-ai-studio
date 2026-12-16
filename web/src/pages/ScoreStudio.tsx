@@ -486,11 +486,21 @@ export function ScoreStudio() {
   async function commitEdits() {
     if (!session || !dirty || ssBusy) return
     const ops = diffToNoteOps(committedEvents, session.present)
-    if (!ops.length) return
-    const summaryZh = `已提交 ${ops.length} 条编辑` + (txJobId ? '到服务器覆盖层' : '到本地乐谱')
-    const summaryEn = `committed ${ops.length} edit(s)` + (txJobId ? ' to the server overlay' : ' to the local score')
+    // R5-X: 覆盖层词汇(set_pitch/delete/add)不含 voice — 纯声部变更 ops 为空
+    // 时如实地走本地版本持久化(不假装服务器已保存声部), 也不静默丢弃。
+    // R5-X: voice-only changes produce no overlay ops (set_pitch/delete/add
+    // vocabulary); they persist honestly to a local version instead of being
+    // silently dropped or faked as server-saved.
+    if (!ops.length && !dirty) return
+    const toServer = txJobId && txStatus === 'succeeded' && ops.length > 0
+    const summaryZh = ops.length > 0
+      ? `已提交 ${ops.length} 条编辑${toServer ? '到服务器覆盖层' : '到本地乐谱'}`
+      : `已提交声部编辑到本地乐谱(服务器覆盖层不支持声部, 如实本地持久化)`
+    const summaryEn = ops.length > 0
+      ? `committed ${ops.length} edit(s)${toServer ? ' to the server overlay' : ' to the local score'}`
+      : 'committed voice edits to the local score (overlay vocabulary has no voice op — honest local persistence)'
     setCommitMsg('')
-    if (txJobId && txStatus === 'succeeded') {
+    if (toServer) {
       setSsBusy(true)
       setSsError('')
       const view = await updateScoreStudioNotes(txJobId, ops)
