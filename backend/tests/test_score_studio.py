@@ -29,7 +29,10 @@ sys.path.insert(0, str(REPO))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from musicir.converters.midi import musicir_to_midi_bytes  # noqa: E402
+from musicir.converters.midi import (  # noqa: E402
+    midi_bytes_to_musicir,
+    musicir_to_midi_bytes,
+)
 from musicir.models import (  # noqa: E402
     MusicIRDocument,
     Provenance,
@@ -316,3 +319,109 @@ def test_multi_op_batch_applied_in_order(client, seeded_job_id):
     assert [e["midi"] for e in events] == [61, 64, 69]
     # 追加音接续尾部: n2 结束于 2.0 拍
     assert events[-1]["onset_beats"] == 2.0
+
+
+# ---- V1.0-F: MIDI/MusicXML 往返验证 --------------------------------------------
+# 链路: 编辑(改音高/删除/指定 onset 插入) → 导出字节 → 后端解析器回读 →
+# 与 score-studio GET(transcriptions/{id})读回的已提交态断言音高集合一致。
+# Chain: edit → export bytes → backend parser read-back → pitch-set equality
+# against the committed state returned by the score-studio GET endpoint.
+
+def _f_edit_ops() -> dict:
+    """F 编辑链路代表操作: 改音高 + 删除 + 指定 onset 插入(含半拍中点 2.5)。"""
+    return {
+        "ops": [
+            {"op": "set_pitch", "event_id": "n1", "pitch": 62},
+            {"op": "delete", "event_id": "n3"},
+            {"op": "add", "event_id": "f_add_a", "pitch": 72, "onset_beats": 3.0, "duration_beats": 1.0},
+            {"op": "add", "event_id": "f_add_b", "pitch": 71, "onset_beats": 2.5, "duration_beats": 0.5},
+        ]
+    }
+
+
+def _committed_note_state(client, job_id: str) -> list[tuple[float, int, float]]:
+    """score-studio GET 读回的已提交音符态(onset, midi, duration), 按 onset 排序。"""
+    r = client.get(f"{SS}/transcriptions/{job_id}")
+    assert r.status_code == 200, r.text
+    events = [e for e in r.json()["musicir"]["parts"][0]["events"] if e["kind"] == "note"]
+    return sorted(
+        (float(e["onset_beats"]), int(e["midi"]), float(e["duration_beats"])) for e in events
+    )
+
+
+def test_midi_roundtrip_pitch_set_after_edits(client, seeded_job_id):
+    """编辑态 → MIDI 导出字节 → midi_bytes_to_musicir 回读: 音高集合与 onset 全保真。"""
+    r = client.put(f"{SS}/transcriptions/{seeded_job_id}/notes", json=_f_edit_ops())
+    assert r.status_code == 200, r.text
+
+    committed = _committed_note_state(client, seeded_job_id)
+    assert committed == [(0.0, 62, 1.0), (1.0, 64, 1.0), (2.5, 71, 0.5), (3.0, 72, 1.0)]
+
+    r = client.get(f"{SS}/transcriptions/{seeded_job_id}/export/midi")
+    assert r.status_code == 200, r.text
+    assert r.content[:4] == b"MThd", "MIDI export missing MThd header"
+    back = midi_bytes_to_musicir(r.content)
+    readback = [
+        (round(e.onset_beats, 6), int(e.midi), round(e.duration_beats, 6))
+        for e in back.parts[0].events
+        if e.kind == "note"
+    ]
+    assert sorted(readback) == committed, (
+        f"MIDI round-trip mismatch: readback={sorted(readback)} vs committed={committed}"
+    )
+
+
+def test_musicxml_roundtrip_pitch_set_after_edits(client, seeded_job_id):
+    """编辑态 → MusicXML 导出 → musicxml_to_musicir 回读: 音高集合一致。
+
+    诚实边界(与 score_studio.py 端点文档一致): MusicXML 记谱按小节内顺序累积
+    onset 且不插显式 rest 填充空拍, 回读 onset 会漂移 — 故此处只断言音高集合
+    与小节号; 绝对 onset 保真由 MIDI 往返测试(test_midi_roundtrip_*)覆盖。
+    """
+    from musicir.converters.musicxml import musicxml_to_musicir
+
+    r = client.put(f"{SS}/transcriptions/{seeded_job_id}/notes", json=_f_edit_ops())
+    assert r.status_code == 200, r.text
+
+    r = client.get(f"{SS}/transcriptions/{seeded_job_id}/export/musicxml")
+    assert r.status_code == 200, r.text
+    xml_text = r.content.decode("utf-8")
+    assert "<score-partwise" in xml_text
+
+    back = musicxml_to_musicir(xml_text)
+    committed_pitches = sorted(midi for _, midi, _ in _committed_note_state(client, seeded_job_id))
+    readback_pitches = sorted(
+        int(e.midi) for e in back.parts[0].events if e.kind == "note"
+    )
+    assert readback_pitches == committed_pitches, (
+        f"MusicXML round-trip pitch set mismatch: {readback_pitches} vs {committed_pitches}"
+    )
+    # 小节号保真: 全部音符仍在 measure 1(4/4, onsets < 4 拍)
+    assert all(e.measure == 1 for e in back.parts[0].events if e.kind == "note")
+
+
+def test_edit_undo_via_inverse_ops_restores_pitch_set(client, seeded_job_id):
+    """编辑 → 逆操作序列(对应前端 undo→diff→提交链路) → 音高集合还原为初始态。
+
+    前端 scoreEditor.undoEdit 只在本地草稿栈回退; 提交时 diffToNoteOps 生成
+    delete/set_pitch/add 的逆序列(deletes 先发, 复用同 event_id 重加)。本测试
+    以相同词汇与顺序验证服务端覆盖层支持该逆操作链路。
+    """
+    r = client.put(f"{SS}/transcriptions/{seeded_job_id}/notes", json=_f_edit_ops())
+    assert r.status_code == 200, r.text
+
+    inverse = {
+        "ops": [
+            {"op": "delete", "event_id": "f_add_a"},
+            {"op": "delete", "event_id": "f_add_b"},
+            {"op": "set_pitch", "event_id": "n1", "pitch": 60},
+            {"op": "add", "event_id": "n3", "pitch": 67, "onset_beats": 2.0, "duration_beats": 1.0},
+        ]
+    }
+    r = client.put(f"{SS}/transcriptions/{seeded_job_id}/notes", json=inverse)
+    assert r.status_code == 200, r.text
+
+    committed = _committed_note_state(client, seeded_job_id)
+    assert committed == [(0.0, 60, 1.0), (1.0, 64, 1.0), (2.0, 67, 1.0)], (
+        f"inverse ops did not restore the original pitch set: {committed}"
+    )
