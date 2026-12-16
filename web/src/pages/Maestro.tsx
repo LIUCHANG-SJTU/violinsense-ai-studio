@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CapabilityTag } from '../components/CapabilityTag'
 import { Icon } from '../components/Icon'
+import { CommandPalette, type CommandItem } from '../components/shell/CommandPalette'
 import { getConfiguredApiBase, requestBackendMaestro } from '../data/api'
 import type { Analysis } from '../data/types'
 import { useI18n } from '../i18n'
@@ -331,18 +332,20 @@ export function MaestroStudioSection() {
   const expNotes = result?.evidence.tools.expression_analyze?.notes ?? []
   const arrange = result?.evidence.tools.arrange
   const acoustics = result?.evidence.tools.acoustics_ingest
+  // 语义色只打在 ≤14pt 的维度标签上; 数值本身不染色(DESIGN.md §2.5)
   const severityClass = (severity: string): string =>
-    severity === 'good' ? 'text-primary' : severity === 'warning' ? 'text-error' : 'text-amber-glow'
+    severity === 'good' ? 'text-primary' : severity === 'warning' ? 'text-error' : 'text-silver-meta'
 
   return (
-    <section className="studio-surface space-y-4 rounded-xl p-5" data-testid="maestro-studio">
-      {/* 模式横幅: 如实标注当前反馈模式 / Honest mode banner */}
+    <section className="vs-panel space-y-4" data-testid="maestro-studio">
+      {/* 模式横幅: 如实标注当前反馈模式(青=模型已接入 / 金=规则式) / Honest mode banner */}
       <div
-        className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs ${
-          qwenReady ? 'bg-primary-container text-on-primary-fixed' : 'studio-inset text-amber-glow'
+        className={`flex items-center gap-2 px-3 py-2 text-xs ${
+          qwenReady ? 'bg-primary/15 text-primary' : 'bg-champagne/10 text-champagne-strong'
         }`}
         data-testid="maestro-mode-banner"
       >
+        <span className={`vs-status-dot ${qwenReady ? '' : 'vs-status-dot-champagne'}`} />
         <Icon name={qwenReady ? 'auto_awesome' : 'rule'} className="text-[16px]" />
         {qwenReady
           ? lang === 'zh'
@@ -353,10 +356,10 @@ export function MaestroStudioSection() {
             : 'Rules-based feedback (GPU not connected) — deterministic tool orchestration, all numbers measured'}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-1 border-t border-outline-variant/30 lg:grid-cols-3 lg:divide-x lg:divide-outline-variant/30">
         {/* 会话 / Session */}
-        <div className="studio-inset space-y-2 rounded-lg p-4">
-          <h3 className="text-sm font-semibold text-on-surface">
+        <div className="space-y-2 p-4">
+          <h3 className="vs-readout-label">
             {lang === 'zh' ? '教学会话' : 'Teaching Session'}
           </h3>
           <div className="text-xs text-silver-meta">
@@ -394,8 +397,8 @@ export function MaestroStudioSection() {
         </div>
 
         {/* 数据导入 / Import */}
-        <div className="studio-inset space-y-2 rounded-lg p-4">
-          <h3 className="text-sm font-semibold text-on-surface">
+        <div className="space-y-2 p-4">
+          <h3 className="vs-readout-label">
             {lang === 'zh' ? '录音分析导入' : 'Import Recording Analysis'}
           </h3>
           {localAnalyses.length === 0 ? (
@@ -447,8 +450,8 @@ export function MaestroStudioSection() {
         </div>
 
         {/* 运行 / Run */}
-        <div className="studio-inset space-y-2 rounded-lg p-4">
-          <h3 className="text-sm font-semibold text-on-surface">
+        <div className="space-y-2 p-4">
+          <h3 className="vs-readout-label">
             {lang === 'zh' ? '生成反馈' : 'Generate Feedback'}
           </h3>
           <p className="text-xs text-silver-meta">
@@ -507,7 +510,7 @@ export function MaestroStudioSection() {
                         </td>
                       ) : (
                         <>
-                          <td className="tabular-metrics py-1.5 pr-3 text-amber-glow">
+                          <td className="tabular-metrics py-1.5 pr-3 text-primary">
                             {n.pitch_center_cents !== null && n.pitch_center_cents !== undefined
                               ? `${n.pitch_center_cents > 0 ? '+' : ''}${n.pitch_center_cents.toFixed(1)}`
                               : '—'}
@@ -535,9 +538,9 @@ export function MaestroStudioSection() {
             </div>
           )}
 
-          {/* 编配/声学摘要 / Arrangement & acoustics summaries */}
+          {/* 编配/声学摘要 / Arrangement & acoustics summaries — 规格行 */}
           {arrange?.status === 'ok' && (
-            <div className="studio-inset rounded-lg p-3 text-xs text-on-surface" data-testid="maestro-arrange-summary">
+            <div className="vs-well p-3 text-xs text-on-surface" data-testid="maestro-arrange-summary">
               {lang === 'zh' ? '编配建议' : 'Arrangement'}: {arrange.target} / {arrange.method} —{' '}
               {arrange.n_notes} {lang === 'zh' ? '音符' : 'notes'}, {arrange.n_unplayable}{' '}
               {lang === 'zh' ? '不可演奏' : 'unplayable'}, {arrange.transposed_count}{' '}
@@ -546,7 +549,7 @@ export function MaestroStudioSection() {
             </div>
           )}
           {acoustics?.status === 'ok' && acoustics.acoustics && (
-            <div className="studio-inset rounded-lg p-3 text-xs text-on-surface" data-testid="maestro-acoustics-summary">
+            <div className="vs-well p-3 text-xs text-on-surface" data-testid="maestro-acoustics-summary">
               {lang === 'zh' ? '声学证据' : 'Acoustics'}:{' '}
               {acoustics.acoustics.tuning?.deviation_cents !== null &&
               acoustics.acoustics.tuning?.deviation_cents !== undefined
@@ -563,7 +566,7 @@ export function MaestroStudioSection() {
           {/* 反馈卡 / Feedback cards */}
           <div className="space-y-2" data-testid="maestro-feedback-list">
             {result.feedback.map((f, i) => (
-              <div key={`${f.dimension}-${i}`} className="studio-inset rounded-lg p-3" data-testid="maestro-feedback-card">
+              <div key={`${f.dimension}-${i}`} className="vs-well p-3" data-testid="maestro-feedback-card">
                 <div className="flex items-center justify-between">
                   <span className={`text-xs font-semibold uppercase ${severityClass(f.severity)}`}>
                     {f.dimension}
@@ -586,7 +589,7 @@ export function MaestroStudioSection() {
               {result.plan.map((p) => (
                 <label
                   key={p.id}
-                  className="studio-inset flex cursor-pointer items-start gap-2 rounded-lg p-3 text-xs"
+                  className="vs-well flex cursor-pointer items-start gap-2 p-3 text-xs"
                   data-testid="maestro-plan-item"
                 >
                   <input
@@ -623,6 +626,7 @@ export function Maestro() {
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [turns, setTurns] = useState<ChatTurn[]>([])
+  const chatInputRef = useRef<HTMLInputElement | null>(null)
 
   const quickPrompts =
     lang === 'zh'
@@ -727,13 +731,16 @@ export function Maestro() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-headline-lg text-2xl text-on-surface sm:text-3xl">
+          <span className="vs-eyebrow mb-1 block">
+            {lang === 'zh' ? '工作站 · WORKSTATION' : 'WORKSTATION'}
+          </span>
+          <h1 className="text-[17px] font-semibold text-on-surface sm:text-xl">
             {lang === 'zh' ? 'AI 声学证据音乐导师' : 'AI Evidence-Grounded Music Maestro'}
           </h1>
-          <p className="mt-1 text-sm text-on-surface-variant">
+          <p className="mt-1 text-xs text-on-surface-variant">
             {lang === 'zh'
               ? '严格依据真实声学测量或你的练琴历史给出处方，不编造未测数据；连接自托管 Qwen2.5-Omni 后自动升级为多模态深度对话'
               : 'Strictly grounded in your measured acoustic evidence — zero fabricated metrics. Automatically upgrades to self-hosted Qwen2.5-Omni when connected'}
@@ -747,12 +754,12 @@ export function Maestro() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Evidence Panel */}
-        <aside className="space-y-4 lg:col-span-4">
-          <div className="studio-surface rounded-xl p-5">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-on-surface">
+        <aside className="space-y-2.5 lg:col-span-4">
+          <div className="vs-panel">
+            <div className="vs-panel-head">
+              <span>
                 {lang === 'zh' ? '当前绑定声学证据' : 'Attached Acoustic Evidence'}
-              </h2>
+              </span>
               {latestEvidence && (
                 <button
                   type="button"
@@ -765,7 +772,7 @@ export function Maestro() {
             </div>
 
             {!latestEvidence ? (
-              <div className="studio-inset mt-3 rounded-lg p-4 text-xs text-silver-meta">
+              <div className="vs-well m-3 p-4 text-xs text-silver-meta">
                 <p>
                   {lang === 'zh'
                     ? '当前尚未加载任何实测录音数据（为保证科学真实，系统启动时不预填虚假测试结果）。'
@@ -781,7 +788,7 @@ export function Maestro() {
                 </div>
               </div>
             ) : (
-              <div className="studio-inset mt-3 space-y-2 rounded-lg p-3.5 text-xs">
+              <div className="vs-well m-3 space-y-2 p-3.5 text-xs">
                 <div className="font-semibold text-on-surface">{latestEvidence.source_label}</div>
                 <div className="grid grid-cols-2 gap-2 pt-1">
                   <div>
@@ -790,7 +797,7 @@ export function Maestro() {
                   </div>
                   <div>
                     <div className="text-[10px] text-silver-meta">{lang === 'zh' ? '平均偏差' : 'Mean Error'}</div>
-                    <div className="tabular-metrics font-semibold text-amber-glow">
+                    <div className="tabular-metrics font-semibold text-primary">
                       {latestEvidence.mean_cents_error !== null
                         ? `${latestEvidence.mean_cents_error > 0 ? '+' : ''}${latestEvidence.mean_cents_error.toFixed(1)} c`
                         : '—'}
@@ -816,16 +823,19 @@ export function Maestro() {
           </div>
 
           {/* Real Practice History Switcher */}
-          <div className="studio-surface rounded-xl p-5">
-            <h3 className="text-sm font-semibold text-on-surface">
-              {lang === 'zh' ? '从本地历史记录切换证据' : 'Attach from Practice History'}
-            </h3>
+          <div className="vs-panel">
+            <div className="vs-panel-head">
+              <span>
+                {lang === 'zh' ? '从本地历史记录切换证据' : 'Attach from Practice History'}
+              </span>
+            </div>
+            <div className="p-4 text-xs">
             {practiceRecords.length === 0 ? (
-              <p className="mt-2 text-xs text-silver-meta">
+              <p className="text-silver-meta">
                 {lang === 'zh' ? '暂无已保存的练琴历史记录。' : 'No saved practice records yet.'}
               </p>
             ) : (
-              <div className="mt-2.5 space-y-1.5">
+              <div className="space-y-1.5">
                 {practiceRecords.slice(0, 5).map((rec) => (
                   <button
                     key={rec.id}
@@ -843,7 +853,7 @@ export function Maestro() {
                         recorded_at: rec.createdAt,
                       })
                     }
-                    className="studio-inset flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs hover:border-primary-container/60"
+                    className="vs-well flex w-full items-center justify-between px-3 py-2 text-left hover:border-primary-container/60"
                   >
                     <span className="truncate font-medium text-on-surface">{rec.title}</span>
                     <span className="tabular-metrics shrink-0 text-primary">{rec.targetNote}</span>
@@ -851,13 +861,14 @@ export function Maestro() {
                 ))}
               </div>
             )}
+            </div>
           </div>
         </aside>
 
         {/* Right Conversation Workspace */}
-        <section className="studio-surface flex min-h-[480px] flex-col rounded-xl p-5 lg:col-span-8">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/40 pb-3">
-            <div className="text-xs text-silver-meta">
+        <section className="vs-panel flex min-h-[480px] flex-col lg:col-span-8">
+          <div className="vs-panel-head">
+            <span>
               {backendHealth
                 ? lang === 'zh'
                   ? '推理引擎：自托管后端 ModelGateway (Qwen2.5-Omni / BYOK)'
@@ -865,7 +876,7 @@ export function Maestro() {
                 : lang === 'zh'
                   ? '推理引擎：浏览器本地声学规则导师（未连接远程大模型）'
                   : 'Engine: Browser Local Grounded Coach (No remote LLM connected)'}
-            </div>
+            </span>
             {turns.length > 0 && (
               <button
                 type="button"
@@ -877,7 +888,7 @@ export function Maestro() {
             )}
           </div>
 
-          <div className="flex-1 space-y-3 overflow-y-auto py-2">
+          <div className="flex-1 space-y-3 overflow-y-auto p-4">
             {turns.length === 0 ? (
               <div className="py-8 text-center">
                 <Icon name="psychology" className="mx-auto text-[34px] text-primary" />
@@ -907,11 +918,11 @@ export function Maestro() {
                     className={`max-w-[85%] whitespace-pre-line rounded-xl px-4 py-3 text-xs leading-relaxed ${
                       turn.role === 'user'
                         ? 'bg-primary-container text-on-primary-fixed'
-                        : 'studio-inset text-on-surface'
+                        : 'vs-well text-on-surface'
                     }`}
                   >
                     <div>{turn.text}</div>
-                    <div className="mt-1.5 text-[10px] opacity-70">
+                    <div className="tabular-metrics mt-1.5 text-[10px] opacity-70">
                       {turn.timestamp}
                       {turn.provider ? ` · ${turn.provider}` : ''}
                     </div>
@@ -926,12 +937,14 @@ export function Maestro() {
               e.preventDefault()
               void handleSend()
             }}
-            className="mt-3 flex gap-2 border-t border-outline-variant/40 pt-3"
+            className="mt-3 flex gap-2 border-t border-outline-variant/40 p-3"
           >
             <input
+              ref={chatInputRef}
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
+              aria-label={lang === 'zh' ? '提问输入框' : 'Question input'}
               placeholder={
                 lang === 'zh'
                   ? '输入演奏问题、乐理分析或考级策略…'
@@ -946,6 +959,28 @@ export function Maestro() {
           </form>
         </section>
       </div>
+
+      <CommandPalette
+        commands={[
+          ...quickPrompts.map((qp, i) => ({
+            id: `quick-${i}`,
+            label: qp,
+            hint: 'ASK',
+            run: () => void handleSend(qp),
+          })),
+          {
+            id: 'clear-chat',
+            label: lang === 'zh' ? '清空对话' : 'Clear chat',
+            run: () => setTurns([]),
+          },
+          {
+            id: 'focus-input',
+            label: lang === 'zh' ? '聚焦提问输入框' : 'Focus question input',
+            run: () => chatInputRef.current?.focus(),
+          },
+        ]}
+        kbdHint="Ctrl K"
+      />
     </div>
   )
 }

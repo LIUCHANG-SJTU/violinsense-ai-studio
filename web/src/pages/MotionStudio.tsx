@@ -31,6 +31,10 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '../components/Icon'
+import { CommandPalette, type CommandItem } from '../components/shell/CommandPalette'
+import { ResizableSplit } from '../components/shell/ResizableSplit'
+import { TransportBar } from '../components/shell/TransportBar'
+import { useHotkeys } from '../components/shell/useHotkeys'
 import { useI18n } from '../i18n'
 import { useStudio } from '../lib/studioStore'
 import {
@@ -429,16 +433,30 @@ export function MotionStudio() {
 
   const occludedPose = uiFrame?.occludedCount ?? 0
 
+  // ---- 壳层接线: 空格 = 播放/暂停(input 不劫持); Ctrl+K 索引本页真实动作 ----
+  // ---- Shell wiring: space toggles playback; Ctrl+K indexes real page actions ----
+  useHotkeys([{ key: ' ' }], [togglePlay])
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const commands: CommandItem[] = [
+    { id: 'pick-file', label: zh ? '选择本地视频(本地处理)' : 'Pick a local video (local processing)', run: () => fileInputRef.current?.click() },
+    { id: 'start-camera', label: zh ? '开启摄像头输入' : 'Start camera input', run: () => void startCamera() },
+    { id: 'toggle-play', label: zh ? '播放 / 暂停' : 'Play / pause', hint: 'SPACE', run: togglePlay },
+    { id: 'clear-traj', label: zh ? '清空运弓轨迹' : 'Clear bow trajectory', run: clearTrajectory },
+    { id: 'stop-all', label: zh ? '停止并清除输入源' : 'Stop & clear input source', run: stopAll },
+  ]
+
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-4 lg:p-6">
-      {/* 页头 / Header */}
+    <div className="mx-auto max-w-7xl space-y-4 p-4 lg:p-6">
+      {/* 页头 / Header — 工作站语域(vs-eyebrow + 17px 封顶标题) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-primary/40 bg-primary/15 text-primary">
             <Icon name="accessibility_new" className="text-[20px]" />
           </span>
           <div>
-            <h1 className="font-headline-md text-lg font-semibold text-on-surface">
+            <span className="vs-eyebrow mb-0.5 block">{zh ? '工作站 · WORKSTATION' : 'WORKSTATION'}</span>
+            <h1 className="text-[17px] font-semibold text-on-surface">
               {zh ? 'Motion Studio · 姿态分析' : 'Motion Studio · Motion Intelligence'}
             </h1>
             <p className="text-xs text-silver-meta">
@@ -452,12 +470,17 @@ export function MotionStudio() {
           data-testid="motion-capability"
           className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] font-medium ${
             capChecking
-              ? 'border-white/20 bg-white/[0.04] text-on-surface-variant'
+              ? 'border-outline-variant/60 bg-graphite-elevated text-on-surface-variant'
               : capability?.status === 'ready'
-                ? 'border-emerald-400/35 bg-emerald-400/10 text-emerald-300'
+                ? 'border-primary/40 bg-primary/10 text-primary'
                 : 'border-error/40 bg-error/10 text-error'
           }`}
         >
+          <span
+            className={`vs-status-dot ${
+              capChecking ? '' : capability?.status === 'ready' ? '' : 'vs-status-dot-danger'
+            }`}
+          />
           <Icon name={capChecking ? 'hourglass_top' : capability?.status === 'ready' ? 'check_circle' : 'block'} className="text-[14px]" />
           {capChecking
             ? zh
@@ -473,12 +496,13 @@ export function MotionStudio() {
         </span>
       </div>
 
-      {/* 隐私说明(常驻) / Privacy note (persistent) */}
+      {/* 隐私说明(常驻) / Privacy note (persistent) — teal = 测量/系统语义 */}
       <div
         data-testid="motion-privacy"
-        className="flex items-start gap-2 rounded border border-emerald-400/25 bg-emerald-400/[0.06] p-3 text-xs text-emerald-200"
+        className="flex items-start gap-2 rounded border border-primary/30 bg-primary/10 p-3 text-xs text-on-surface-variant"
       >
-        <Icon name="lock" className="mt-0.5 text-[15px]" />
+        <span className="vs-status-dot mt-1" />
+        <Icon name="lock" className="mt-0.5 text-[15px] text-primary" />
         <p>
           {zh
             ? '隐私: 视频帧与关键点仅在本地浏览器内存中处理, 不上传服务器、不写入存储; 关闭页面即消失。'
@@ -526,10 +550,11 @@ export function MotionStudio() {
 
       {/* 输入源 / Input source */}
       <div className="flex flex-wrap items-center gap-2">
-        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-outline-variant/60 bg-surface px-3 py-1.5 text-sm text-on-surface hover:bg-surface-elevated">
+        <label className="btn-secondary cursor-pointer text-xs">
           <Icon name="upload_file" className="text-[16px]" />
           {zh ? '上传视频(本地处理)' : 'Upload video (local)'}
           <input
+            ref={fileInputRef}
             data-testid="motion-file-input"
             type="file"
             accept="video/*"
@@ -543,7 +568,7 @@ export function MotionStudio() {
           data-testid="motion-camera-start"
           onClick={() => void startCamera()}
           disabled={capChecking || capability?.status !== 'ready' || engineBusy}
-          className="inline-flex items-center gap-1.5 rounded-md border border-outline-variant/60 bg-surface px-3 py-1.5 text-sm text-on-surface hover:bg-surface-elevated disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn-secondary text-xs disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Icon name="videocam" className="text-[16px]" />
           {zh ? '摄像头输入' : 'Camera input'}
@@ -552,7 +577,7 @@ export function MotionStudio() {
           <button
             type="button"
             onClick={stopAll}
-            className="inline-flex items-center gap-1.5 rounded-md border border-error/40 bg-error/10 px-3 py-1.5 text-sm text-error hover:bg-error/20"
+            className="btn-secondary border-error/40 bg-error/10 text-xs text-error hover:border-error"
           >
             <Icon name="stop" className="text-[16px]" />
             {zh ? '停止并清除' : 'Stop & clear'}
@@ -562,9 +587,18 @@ export function MotionStudio() {
         {cameraError && <span className="text-xs text-error">{cameraError}</span>}
       </div>
 
+      {/* ===== 可调工作台: 左=预览+走带 右=轨迹+指标 (≥1280px 拖拽, 窄屏堆叠) ===== */}
+      <ResizableSplit
+        responsive
+        initialPct={55}
+        minPct={35}
+        maxPct={70}
+        ariaLabel={zh ? '预览与指标面板' : 'Preview and metrics panels'}
+        left={
+          <>
       {/* 视频预览 + 关键点叠加 / Video + overlay */}
-      <div className="relative overflow-hidden rounded-lg border border-outline-variant/40 bg-black" data-testid="motion-stage">
-        <div className="relative aspect-video w-full">
+      <div className="vs-panel overflow-hidden" data-testid="motion-stage">
+        <div className="relative aspect-video w-full bg-black">
           <video
             ref={videoRef}
             className="h-full w-full object-contain"
@@ -581,16 +615,16 @@ export function MotionStudio() {
             </div>
           )}
         </div>
-        <div className="flex items-center justify-between gap-3 border-t border-outline-variant/30 px-3 py-2">
-          <button
-            type="button"
-            onClick={togglePlay}
-            disabled={source === 'none'}
-            className="inline-flex items-center gap-1.5 rounded-md border border-outline-variant/60 bg-surface px-2.5 py-1 text-sm text-on-surface hover:bg-surface-elevated disabled:opacity-50"
-          >
-            <Icon name={playing ? 'pause' : 'play_arrow'} className="text-[16px]" />
-            {playing ? (zh ? '暂停' : 'Pause') : zh ? '播放' : 'Play'}
-          </button>
+        {/* Transport Bar: 真实 video.currentTime 时钟 + 预留时间轴信息(如实标注) */}
+        <TransportBar
+          playing={playing}
+          canPlay={source !== 'none'}
+          onPlayPause={togglePlay}
+          timeSec={source !== 'none' ? videoTime : null}
+          durationSec={null}
+          label={zh ? '视频走带控制' : 'Video transport'}
+        />
+        <div className="border-t border-outline-variant/30 px-3 py-2">
           <div data-testid="motion-timeline" className="truncate font-data-mono text-[11px] text-silver-meta">
             {timelineInfo
               ? `${zh ? '时间轴(预留·节奏线性占位)' : 'Timeline (reserved · tempo-linear placeholder)'} t=${fmtClock(videoTime)} · ${timelineInfo.index + 1}/${timelineInfo.total}${timelineInfo.event ? ` · ev=${timelineInfo.event.event_id}${timelineInfo.event.midi !== null ? ` midi=${timelineInfo.event.midi}` : ''}` : ' · —'} @${timelineInfo.tempo.toFixed(0)}bpm`
@@ -600,13 +634,14 @@ export function MotionStudio() {
           </div>
         </div>
       </div>
-
+          </>
+        }
+        right={
+          <>
       {/* 运弓轨迹 / Bow trajectory */}
-      <div className="rounded-lg border border-outline-variant/40 bg-graphite-surface/60 p-3">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-on-surface">
-            {zh ? '运弓轨迹(右腕 · 受试者解剖学右)' : 'Bow trajectory (right wrist · subject-anatomical right)'}
-          </h2>
+      <div className="vs-panel mb-2.5" >
+        <div className="vs-panel-head">
+          <span>{zh ? '运弓轨迹(右腕 · 受试者解剖学右)' : 'Bow trajectory (right wrist · subject-anatomical right)'}</span>
           <button
             type="button"
             onClick={clearTrajectory}
@@ -615,14 +650,16 @@ export function MotionStudio() {
             {zh ? '清空轨迹' : 'Clear'}
           </button>
         </div>
-        <canvas ref={trajCanvasRef} data-testid="motion-trajectory" className="h-40 w-full rounded bg-surface-container-lowest" />
+        <div className="p-3">
+        <canvas ref={trajCanvasRef} data-testid="motion-trajectory" className="vs-well h-40 w-full" />
+        </div>
       </div>
 
       {/* 指标面板 / Metrics panel */}
-      <div className="rounded-lg border border-outline-variant/40 bg-graphite-surface/60 p-3" data-testid="motion-metrics">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-on-surface">{zh ? '姿态指标(单目 2D 投影)' : 'Posture metrics (monocular 2D projection)'}</h2>
-          <span className="text-[10px] text-silver-meta">
+      <div className="vs-panel" data-testid="motion-metrics">
+        <div className="vs-panel-head">
+          <span>{zh ? '姿态指标(单目 2D 投影)' : 'Posture metrics (monocular 2D projection)'}</span>
+          <span className="text-[10px] normal-case tracking-normal text-silver-meta">
             {uiFrame
               ? zh
                 ? `遮挡关键点 ${occludedPose}/${uiFrame.pose?.length ?? 0}(visibility<0.5 剔除)`
@@ -632,6 +669,7 @@ export function MotionStudio() {
                 : 'Waiting for video/camera…'}
           </span>
         </div>
+        <div className="p-3">
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
           <MetricCell
             label={zh ? '运弓肘角' : 'Bow elbow'}
@@ -687,16 +725,24 @@ export function MotionStudio() {
             ? '评审边界: 关键点检测输出的是画面内几何; 运弓轨迹的"弧长/直线度/平滑度"描述腕点在投影平面上的运动, 受机位、景别与镜像影响 — 不等同真实运弓物理量。'
             : 'Review boundary: landmark detection yields in-frame geometry. Trajectory arc/straightness/smoothness describe wrist motion on the projection plane and vary with camera pose/framing/mirroring — they are NOT physical bow measurements.'}
         </p>
+        </div>
       </div>
+          </>
+        }
+      />
+
+      <CommandPalette commands={commands} kbdHint="Ctrl K" />
     </div>
   )
 }
 
+/** 指标单元: 读数井语法 — label(subtle)/数值(mono tabular)/hint, 无数据写 “—” */
+/** Metric cell: well grammar — subtle label / mono value / hint; em-dash when unknown */
 function MetricCell({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded border border-outline-variant/30 bg-surface-container-lowest/60 p-2">
-      <div className="text-[10px] font-semibold uppercase tracking-wide text-silver-meta">{label}</div>
-      <div className="mt-1 break-words font-data-mono text-sm text-on-surface">{value}</div>
+    <div className="vs-well p-2">
+      <div className="vs-readout-label">{label}</div>
+      <div className="tabular-metrics mt-1 break-words text-sm text-on-surface">{value}</div>
       {hint && <div className="mt-0.5 text-[10px] text-on-surface-variant">{hint}</div>}
     </div>
   )

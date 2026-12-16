@@ -37,6 +37,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '../components/Icon'
+import { CommandPalette, type CommandItem } from '../components/shell/CommandPalette'
 import { getConfiguredApiBase } from '../data/api'
 import { useI18n } from '../i18n'
 
@@ -217,13 +218,15 @@ function isPendingStatus(status: string): boolean {
   return status === 'queued' || status === 'running'
 }
 
+// 状态徽章全部走 --vs-* token(DESIGN.md §2.5: 状态色只出现在 ≤14pt 点与徽章上)。
+// Status chips use --vs-* tokens only (semantic color lives on small badges).
 const STATUS_STYLES: Record<string, string> = {
-  queued: 'bg-white/10 text-silver-meta',
-  running: 'bg-amber-glow/15 text-secondary',
-  succeeded: 'bg-emerald-400/15 text-emerald-300',
-  failed: 'bg-red-400/15 text-red-300',
-  cancelled: 'bg-white/10 text-silver-meta',
-  dead_letter: 'bg-red-400/15 text-red-300',
+  queued: 'bg-graphite-elevated text-silver-meta',
+  running: 'bg-champagne/15 text-champagne-strong',
+  succeeded: 'bg-primary-container/15 text-primary',
+  failed: 'bg-error/10 text-error',
+  cancelled: 'bg-graphite-elevated text-silver-meta',
+  dead_letter: 'bg-error/10 text-error',
 }
 
 export function MusicStudio() {
@@ -445,12 +448,14 @@ export function MusicStudio() {
     persistHistory([])
   }, [])
 
-  // ---- 横幅: 能力三态如实呈现(GPU pending 显式横幅) ----
+  // ---- 横幅: 能力三态如实呈现(GPU pending 显式横幅); 色彩走 token, 灰=未知/青=就绪/金=pending/红=未配置 ----
   const banner = useMemo(() => {
     if (!apiBase) {
       return {
         testid: 'ms-banner-local',
-        cls: 'border-white/20 bg-white/[0.04] text-on-surface-variant',
+        cls: 'border-outline-variant/60 bg-graphite-elevated text-on-surface-variant',
+        dot: 'vs-status-dot',
+        icon: 'info',
         title: lang === 'zh' ? '浏览器本地模式' : 'Browser Local Mode',
         body:
           lang === 'zh'
@@ -461,7 +466,9 @@ export function MusicStudio() {
     if (!capabilityInfo) {
       return {
         testid: 'ms-banner-unknown',
-        cls: 'border-white/20 bg-white/[0.04] text-on-surface-variant',
+        cls: 'border-outline-variant/60 bg-graphite-elevated text-on-surface-variant',
+        dot: 'vs-status-dot',
+        icon: 'help',
         title: lang === 'zh' ? '后端能力未知' : 'Backend capability unknown',
         body:
           lang === 'zh'
@@ -472,7 +479,9 @@ export function MusicStudio() {
     if (capabilityInfo.capability === 'available') {
       return {
         testid: 'ms-banner-available',
-        cls: 'border-emerald-400/35 bg-emerald-400/10 text-emerald-300',
+        cls: 'border-primary/40 bg-primary/10 text-primary',
+        dot: 'vs-status-dot',
+        icon: 'check_circle',
         title: lang === 'zh' ? 'ACE-Step GPU 就绪' : 'ACE-Step GPU ready',
         body: capabilityInfo.detail,
       }
@@ -480,7 +489,9 @@ export function MusicStudio() {
     if (capabilityInfo.capability === 'pending') {
       return {
         testid: 'ms-banner-pending',
-        cls: 'border-amber-glow/45 bg-amber-glow/10 text-secondary',
+        cls: 'border-champagne/45 bg-champagne/10 text-champagne-strong',
+        dot: 'vs-status-dot-champagne',
+        icon: 'hourglass_top',
         title:
           lang === 'zh'
             ? 'ACE-Step GPU 未就绪(pending)'
@@ -493,7 +504,9 @@ export function MusicStudio() {
     }
     return {
       testid: 'ms-banner-unavailable',
-      cls: 'border-red-400/40 bg-red-400/10 text-red-300',
+      cls: 'border-error/40 bg-error/10 text-error',
+      dot: 'vs-status-dot-danger',
+      icon: 'warning',
       title:
         lang === 'zh'
           ? 'ACE-Step 未配置(unavailable)'
@@ -528,14 +541,29 @@ export function MusicStudio() {
     [lang],
   )
 
+  // ---- Ctrl+K 命令面板: 本页真实动作 ----
+  const commands: CommandItem[] = [
+    { id: 'refresh-capability', label: lang === 'zh' ? '重新探测 GPU 能力' : 'Re-probe GPU capability', run: () => void refreshCapability() },
+    { id: 'reconcile-jobs', label: lang === 'zh' ? '从服务端对账任务列表' : 'Reconcile jobs from API', run: () => void refreshJobsFromApi() },
+    { id: 'focus-prompt', label: lang === 'zh' ? '聚焦提示词输入' : 'Focus prompt field', run: () => document.getElementById('ms-prompt-field')?.focus() },
+    {
+      id: 'clear-history',
+      label: lang === 'zh' ? '清空本地提交历史' : 'Clear local submission history',
+      run: handleClearHistory,
+    },
+  ]
+
   return (
-    <div className="space-y-6" data-testid="ms-page">
+    <div className="space-y-4" data-testid="ms-page">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-headline-lg text-2xl text-on-surface sm:text-3xl">
+          <span className="vs-eyebrow mb-1 block">
+            {lang === 'zh' ? '工作站 · WORKSTATION' : 'WORKSTATION'}
+          </span>
+          <h1 className="text-[17px] font-semibold text-on-surface sm:text-xl">
             {lang === 'zh' ? 'AI 音乐工作室' : 'AI Music Studio'}
           </h1>
-          <p className="mt-1 text-sm text-on-surface-variant">
+          <p className="mt-1 text-xs text-on-surface-variant">
             {lang === 'zh'
               ? '提示词 → 自托管 ACE-Step 1.5 GPU 队列; 全程诚实状态, 绝不伪造生成音频'
               : 'Prompt → self-hosted ACE-Step 1.5 GPU queue; honest states throughout, never fabricated audio'}
@@ -553,18 +581,19 @@ export function MusicStudio() {
         </button>
       </header>
 
-      {/* GPU pending / unavailable 显式横幅 */}
+      {/* GPU pending / unavailable 显式横幅 — 状态点语法 + token 色 */}
       <section
         data-testid={banner.testid}
         className={`rounded-xl border p-4 text-xs ${banner.cls}`}
       >
         <div className="flex items-center gap-2 font-semibold">
-          <Icon name={banner.testid === 'ms-banner-available' ? 'check_circle' : 'warning'} className="text-[16px]" />
+          <span className={`vs-status-dot ${banner.dot}`} />
+          <Icon name={banner.icon} className="text-[16px]" />
           <span>{banner.title}</span>
         </div>
         <p className="mt-1.5 leading-relaxed opacity-90">{banner.body}</p>
         {capabilityInfo && (
-          <p className="mt-1.5 text-[11px] opacity-70">
+          <p className="tabular-metrics mt-1.5 text-[11px] opacity-70">
             probe@{capabilityInfo.checked_at} · weights={String(capabilityInfo.weights_present)} ·
             cuda={String(capabilityInfo.gpu_ready)} · interpreter={String(capabilityInfo.interpreter_ready)}
           </p>
@@ -572,11 +601,12 @@ export function MusicStudio() {
       </section>
 
       {/* 生成表单 */}
-      <section className="studio-surface rounded-xl p-5">
-        <h2 className="text-sm font-semibold text-on-surface">
-          {lang === 'zh' ? '生成请求' : 'Generation request'}
-        </h2>
-        <div className="mt-3 space-y-3">
+      <section className="vs-panel">
+        <div className="vs-panel-head">
+          <span>{lang === 'zh' ? '生成请求' : 'Generation request'}</span>
+          <span className="tabular-metrics text-[10px] text-silver-meta">POST /api/v1/musicgen/generate</span>
+        </div>
+        <div className="space-y-3 p-4">
           <div>
             <label className="text-xs text-silver-meta" htmlFor="ms-prompt-field">
               {lang === 'zh' ? '提示词 Prompt(必填, 2–2000 字符)' : 'Prompt (required, 2–2000 chars)'}
@@ -693,7 +723,7 @@ export function MusicStudio() {
             </p>
           )}
           {formError && (
-            <p className="text-[11px] text-red-300" data-testid="ms-form-error">
+            <p className="text-[11px] text-error" data-testid="ms-form-error">
               {formError}
             </p>
           )}
@@ -706,41 +736,42 @@ export function MusicStudio() {
       </section>
 
       {/* 任务列表 + 波形占位/真实音频 */}
-      <section className="studio-surface rounded-xl p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-on-surface">
+      <section className="vs-panel">
+        <div className="vs-panel-head">
+          <span>
             {lang === 'zh' ? '生成任务' : 'Generation jobs'}
             {activeCount > 0 && (
-              <span className="ml-2 text-[11px] text-silver-meta">
+              <span className="ml-2 text-[11px] normal-case tracking-normal text-silver-meta">
                 {lang === 'zh'
                   ? `轮询中(${activeCount} 个活动任务, 每 ${POLL_INTERVAL_MS / 1000}s)`
                   : `polling (${activeCount} active, every ${POLL_INTERVAL_MS / 1000}s)`}
               </span>
             )}
-          </h2>
+          </span>
           <button
             type="button"
             onClick={() => void refreshJobsFromApi()}
             data-testid="ms-refresh-jobs"
-            className="btn-secondary text-xs"
+            className="btn-secondary px-2 py-1 text-[10px]"
           >
-            <Icon name="sync" className="text-[16px]" />
+            <Icon name="sync" className="text-[14px]" />
             <span>{lang === 'zh' ? '从服务端对账' : 'Reconcile from API'}</span>
           </button>
         </div>
+        <div className="p-4">
         {jobs.length === 0 ? (
-          <p className="mt-3 text-xs text-silver-meta" data-testid="ms-job-empty">
+          <p className="text-xs text-silver-meta" data-testid="ms-job-empty">
             {lang === 'zh'
               ? '暂无任务 — 本页不预置任何虚构任务记录。'
               : 'No jobs yet — this page never seeds fabricated job records.'}
           </p>
         ) : (
-          <ul className="mt-3 space-y-3" data-testid="ms-job-list">
+          <ul className="space-y-3" data-testid="ms-job-list">
             {jobs.map((j) => (
               <li
                 key={j.id}
                 data-testid="ms-job-item"
-                className="studio-inset rounded-lg p-3.5"
+                className="vs-well p-3.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
@@ -769,7 +800,7 @@ export function MusicStudio() {
                   </div>
                 </div>
                 {j.error_message && (
-                  <p className="mt-2 text-[11px] text-red-300" data-testid="ms-job-error">
+                  <p className="mt-2 text-[11px] text-error" data-testid="ms-job-error">
                     {j.error_message}
                   </p>
                 )}
@@ -791,7 +822,7 @@ export function MusicStudio() {
                 ) : (
                   <div
                     data-testid="ms-waveform-placeholder"
-                    className="mt-2.5 flex items-center justify-center rounded-lg border border-dashed border-white/20 px-4 py-6"
+                    className="mt-2.5 flex items-center justify-center rounded-lg border border-dashed border-outline-variant px-4 py-6"
                   >
                     <p className="text-[11px] text-silver-meta">
                       {lang === 'zh'
@@ -804,14 +835,15 @@ export function MusicStudio() {
             ))}
           </ul>
         )}
+        </div>
       </section>
 
-      {/* 提交历史(localStorage + API 对账) */}
-      <section className="studio-surface rounded-xl p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-on-surface">
+      {/* 提交历史(localStorage + API 对账)— 发丝线行 */}
+      <section className="vs-panel">
+        <div className="vs-panel-head">
+          <span>
             {lang === 'zh' ? '提交历史(本地, 最近 20 条)' : 'Submission history (local, last 20)'}
-          </h2>
+          </span>
           {history.length > 0 && (
             <button
               type="button"
@@ -823,25 +855,26 @@ export function MusicStudio() {
             </button>
           )}
         </div>
+        <div className="p-4">
         {history.length === 0 ? (
-          <p className="mt-3 text-xs text-silver-meta" data-testid="ms-history-empty">
+          <p className="text-xs text-silver-meta" data-testid="ms-history-empty">
             {lang === 'zh' ? '暂无本地提交记录。' : 'No local submissions yet.'}
           </p>
         ) : (
-          <ul className="mt-3 space-y-2" data-testid="ms-history">
+          <ul data-testid="ms-history">
             {history.map((h) => {
               const tracked = jobs.find((j) => j.id === h.job_id)
               return (
-                <li key={h.job_id} data-testid="ms-history-item" className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <li key={h.job_id} data-testid="ms-history-item" className="vs-hairline-row flex-wrap gap-2 text-[11px]">
                   <span className="min-w-0 truncate text-on-surface-variant">
                     {h.prompt}
                     {h.style && ` · ${h.style}`}
                     {` · ${h.bpm}bpm · ${h.duration_sec}s${h.with_vocals ? (lang === 'zh' ? ' · 人声' : ' · vocals') : ''}`}
                   </span>
-                  <span className="flex items-center gap-2 text-silver-meta">
-                    <span>{h.submitted_at.slice(0, 19).replace('T', ' ')}</span>
+                  <span className="flex shrink-0 items-center gap-2 text-silver-meta">
+                    <span className="tabular-metrics">{h.submitted_at.slice(0, 19).replace('T', ' ')}</span>
                     {tracked ? (
-                      <span className={`rounded px-1.5 py-0.5 text-[10px] ${STATUS_STYLES[tracked.status] ?? 'bg-white/10'}`}>
+                      <span className={`rounded px-1.5 py-0.5 text-[10px] ${STATUS_STYLES[tracked.status] ?? 'bg-graphite-elevated'}`}>
                         {statusLabel(tracked.status)}
                       </span>
                     ) : (
@@ -855,7 +888,10 @@ export function MusicStudio() {
             })}
           </ul>
         )}
+        </div>
       </section>
+
+      <CommandPalette commands={commands} kbdHint="Ctrl K" />
     </div>
   )
 }
