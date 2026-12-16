@@ -23,10 +23,18 @@ fi
 # 2) 后端(loopback)+ 前端静态由后端服务
 export VIOLINSENSE_SOUNDFONT_PATH="$HOME/violinsense/assets/soundfonts/GeneralUser-GS.sf2"
 export LD_LIBRARY_PATH="$HOME/.local/lib64:${LD_LIBRARY_PATH:-}"
-"$PY" -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8901 &
+"$PY" -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8901 \
+  > logs/ae_e2e_uvicorn_$SLURM_JOB_ID.log 2>&1 &
 UVI_PID=$!
-sleep 4
-curl -sf http://127.0.0.1:8901/api/v1/health >/dev/null || { echo "backend not up"; kill $UVI_PID; exit 1; }
+UP=0
+for i in $(seq 1 30); do
+  if curl -sf http://127.0.0.1:8901/api/v1/health >/dev/null 2>&1; then UP=1; break; fi
+  sleep 1
+done
+if [ "$UP" != "1" ]; then
+  echo "backend not up after 30s:"; tail -20 "logs/ae_e2e_uvicorn_$SLURM_JOB_ID.log"
+  kill $UVI_PID 2>/dev/null; exit 1
+fi
 
 # 3) Playwright(现有 chromium-1248 executablePath)
 CHROMIUM=$(ls -d ~/.cache/ms-playwright/chromium-1248/chrome-linux/chrome 2>/dev/null | head -1)
