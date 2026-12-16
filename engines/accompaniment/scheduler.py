@@ -104,6 +104,8 @@ class AdaptiveScheduler:
         self.anchor_sec: float | None = None
         self._queue: list[tuple[float, int, AccompanimentEvent]] = []  # (due, seq, ev)
         self._sounding: set[int] = set()      # 已发 Note On 未收 Off 的音符
+        self._sounding_chan: dict[int, int] = {}   # note_id → chan(多声部释放)
+        self._pedal_chans: set[int] = set()   # 踏板踩下的通道
         self._planned_idx: int = 0            # 下一个待排音符指针
         self._seq: int = 0
         self._last_tick: float | None = None
@@ -151,23 +153,34 @@ class AdaptiveScheduler:
             out.append(ev)
             if ev.kind == "noteon":
                 self._sounding.add(ev.note_id)
+                self._sounding_chan[ev.note_id] = ev.chan
             elif ev.kind == "noteoff":
                 self._sounding.discard(ev.note_id)
+                self._sounding_chan.pop(ev.note_id, None)
+            elif ev.kind == "cc" and ev.key == 64:
+                (self._pedal_chans.add if ev.value >= 64
+                 else self._pedal_chans.discard)(ev.chan)
             self._event_count += 1
             if self._event_count > MAX_RENDER_NOTE_EVENTS:
                 raise RuntimeError("调度事件数超上限(损坏的观测流?)")
         return out
 
     def _flush_and_release(self, now_sec: float) -> list[AccompanimentEvent]:
-        """作废全部未执行事件 + All Notes Off + 踏板释放(排队中的 Off
-        亦作废 — All Notes Off 已覆盖其静音职责)。"""
+        """作废全部未执行事件 + 按活跃通道 All Notes Off + 踏板释放
+        (评审 P3: 多声部不得卡音 — 覆盖全部有音符在响/排队过的通道)。"""
         canceled = [ev for _, _, ev in self._queue]
         self._queue.clear()
-        out = [self._emit(AccompanimentEvent("alloff", 0, 0,
-                                             when_sec=now_sec, epoch=self.epoch))]
-        out.append(self._emit(AccompanimentEvent("pedal_off", 0, 64,
-                                                 when_sec=now_sec,
-                                                 epoch=self.epoch)))
+        chans = sorted({e.chan for e in canceled} | set(self._sounding_chan.values()))
+        out: list[AccompanimentEvent] = []
+        for c in chans or [0]:
+            out.append(self._emit(AccompanimentEvent("alloff", c, 0,
+                                                     when_sec=now_sec,
+                                                     epoch=self.epoch)))
+        for c in sorted(self._pedal_chans):
+            out.append(self._emit(AccompanimentEvent("pedal_off", c, 64,
+                                                     when_sec=now_sec,
+                                                     epoch=self.epoch)))
+        self._pedal_chans.clear()
         for ev in canceled:
             ev.kind = "cancel"         # 作废标记(消费端可审计)
             out.append(ev)
@@ -197,9 +210,15 @@ class AdaptiveScheduler:
         out: list[AccompanimentEvent] = []
 
         # epoch 变化 → 取消旧版本, 等待新锚(RELOCALIZE)
+        # (用户 PAUSED 期间收到新 epoch: 旧声部照常清空, 但状态保持 PAUSED
+        #  — 评审边界: 暂停不被 epoch 解除)
         if epoch != self.epoch:
             self.epoch = epoch
+            was_paused = self.state == STATE_PAUSED
             out += self._flush_and_release(now_sec)
+            if was_paused:
+                self._planned_idx = 0
+                return out                      # 保持 PAUSED, 不重锚不恢复
             self.state = STATE_RELOCALIZE
             self.anchor_sec = None
             self._planned_idx = 0

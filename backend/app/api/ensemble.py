@@ -24,27 +24,38 @@ router = APIRouter(prefix="/ensemble", tags=["ensemble"])   # API_PREFIX 补 /ap
 def create_session(body: dict):
     solo = body.get("solo_notes")
     accomp = body.get("accomp_notes")
-    if not isinstance(solo, list) or not isinstance(accomp, list) \
-            or not solo or not accomp:
-        raise HTTPException(422, "solo_notes/accomp_notes 必须为非空列表")
     bpm = body.get("bpm", 96.0)
+    if body.get("parts"):
+        if not isinstance(body["solo_part"], str):
+            raise HTTPException(422, "parts 模式需 solo_part")
+    else:
+        if not isinstance(solo, list) or not isinstance(accomp, list) \
+                or not solo or not accomp:
+            raise HTTPException(422, "solo_notes/accomp_notes 必须为非空列表")
     if not isinstance(bpm, (int, float)) or not 20.0 <= bpm <= 300.0:
         raise HTTPException(422, f"bpm 越界: {bpm}")
-    for arr, name in ((solo, "solo_notes"), (accomp, "accomp_notes")):
-        last = -1.0
-        for n in arr:
-            if not isinstance(n, dict) or "midi" not in n or "onset_beats" not in n:
-                raise HTTPException(422, f"{name} 条目缺 midi/onset_beats")
-            ob = n["onset_beats"]
-            if not isinstance(ob, (int, float)) or not math.isfinite(ob) \
-                    or ob < 0 or ob <= last:
-                raise HTTPException(422, f"{name} onset 非法或非递增: {ob}")
-            last = ob
+    if not body.get("parts"):
+        for arr, name in ((solo, "solo_notes"), (accomp, "accomp_notes")):
+            last = -1.0
+            for n in arr:
+                if not isinstance(n, dict) or "midi" not in n \
+                        or "onset_beats" not in n:
+                    raise HTTPException(422, f"{name} 条目缺 midi/onset_beats")
+                ob = n["onset_beats"]
+                if not isinstance(ob, (int, float)) or not math.isfinite(ob) \
+                        or ob < 0 or ob <= last:
+                    raise HTTPException(422, f"{name} onset 非法或非递增: {ob}")
+                last = ob
     sid = body.get("session_id")
     if sid is not None and not MANAGER.available(sid):
         raise HTTPException(409, f"session_id 已存在: {sid}")
     try:
-        sid = MANAGER.create(solo, accomp, float(bpm), sid)
+        if body.get("parts"):
+            sid = MANAGER.create_from_parts(body["parts"],
+                                            body["solo_part"],
+                                            float(bpm), sid)
+        else:
+            sid = MANAGER.create(solo, accomp, float(bpm), sid)
     except (RuntimeError, ValueError) as e:
         raise HTTPException(409, str(e))
     return {"session_id": sid, "protocol": "ensemble.ws.v1"}
@@ -96,6 +107,8 @@ async def session_stream(ws: WebSocket, sid: str):
                     continue
                 frame = MANAGER.observe(sid, float(t), midi)
                 await ws.send_json(frame)
+            elif mtype == "tick":
+                await ws.send_json(MANAGER.tick(sid, float(msg.get("t", 0.0))))
             elif mtype == "pause":
                 ev = MANAGER.get(sid).scheduler.pause(float(msg.get("t", 0.0)))
                 await ws.send_json({"v": 1, "type": "paused",

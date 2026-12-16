@@ -53,6 +53,38 @@ class EnsembleSessionManager:
         self._sessions[sid].session_id = sid
         # 保留原 session_id 的新周期已就位
 
+    def create_from_parts(self, parts: list[dict], solo_part: str,
+                          bpm: float = 96.0,
+                          session_id: str | None = None) -> str:
+        """MusicIR 多声部接线(P1): parts[].events[](MusicIRDocTS 对齐) →
+        solo 声部=Align targets, 其余声部=伴奏时间轴。保留声部/音高/
+        时值/力度/program; 单声部演奏输入为 v1 限制(如实标注)。"""
+        if not isinstance(parts, list) or not parts:
+            raise ValueError("parts 必须为非空列表")
+        names = [p.get("part_id") or p.get("name") for p in parts]
+        if solo_part not in names:
+            raise ValueError(f"演奏声部 {solo_part} 不在乐谱声部 {names} 中")
+        solo: list[dict] = []
+        accomp: list[dict] = []
+        for p in parts:
+            pid = p.get("part_id") or p.get("name")
+            program = int(p.get("program", 0))
+            chan = int(p.get("chan", program % 16))
+            for ev in p.get("events", []):
+                item = {"midi": int(ev["midi"]),
+                        "onset_beats": float(ev["onset_beats"]),
+                        "dur_beats": float(ev.get("dur_beats", 1.0)),
+                        "velocity": int(ev.get("velocity", 80)),
+                        "chan": chan, "program": program}
+                if pid == solo_part:
+                    solo.append(item)
+                else:
+                    accomp.append(item)
+        if not solo:
+            raise ValueError("演奏声部无音符")
+        accomp.sort(key=lambda x: (x["chan"], x["onset_beats"]))
+        return self.create(solo, accomp, bpm, session_id)
+
     def create(self, solo_notes: list[dict], accomp_notes: list[dict],
                bpm: float = 96.0, session_id: str | None = None) -> str:
         if session_id is not None and session_id in self._sessions:
@@ -143,6 +175,21 @@ class EnsembleSessionManager:
                         "program": e.program}
                        for e in events],
         }
+
+    def tick(self, sid: str, now_sec: float) -> dict:
+        """服务端时钟推进(前端 setInterval 驱动 WS tick 消息): 无新观测
+        时已确定音符仍按时间执行。"""
+        sess = self.get(sid)
+        events = sess.scheduler.tick(now_sec)
+        st = sess.scheduler.state
+        return {"type": "tick", "session_id": sid, "scheduler_state": st,
+                "events": [{"event_id": e.event_id, "kind": e.kind,
+                            "channel": e.chan, "key": e.key,
+                            "velocity": e.vel,
+                            "when_sec": round(e.when_sec, 4),
+                            "epoch": e.epoch, "note_id": e.note_id,
+                            "program": e.program}
+                           for e in events]}
 
     def close(self, sid: str) -> None:
         sess = self.get(sid)

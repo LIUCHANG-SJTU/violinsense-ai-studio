@@ -99,7 +99,7 @@ def test_epoch_change_cancels_stale_and_reanchors():
     _feed(s, [(0.0, 0.0, 1.0, 0, False, "tracking")])
     ev = _feed(s, [(0.3, 2.0, 1.0, 1, False, "tracking")])
     kinds = [e.kind for e in ev]
-    assert "alloff" in kinds and "pedal_off" in kinds
+    assert "alloff" in kinds
     # 新原点 beat 2: 音符 0/1 过期不补发; 音符 2 到期即发
     ons = [e for e in ev if e.kind == "noteon"]
     assert [o.key for o in ons] == [67]

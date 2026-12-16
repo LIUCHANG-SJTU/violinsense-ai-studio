@@ -103,3 +103,91 @@ def test_session_limit():
     assert r.status_code == 409
     for sid in sids:
         client.delete(f"/api/v1/ensemble/sessions/{sid}")
+
+
+# ---------------------------------------------------------------------------
+# V0.5-D 第三轮: MusicIR 多声部接线 + tick 时钟 + PAUSED/epoch + 多通道
+# ---------------------------------------------------------------------------
+
+def _demo_parts():
+    import json
+
+    fx = REPO / "backend/tests/fixtures/ensemble_demo_piece.json"
+    return json.load(open(fx))
+
+
+def test_create_from_parts_multichannel():
+    """P1: parts[] → solo=violin targets, 其余=piano/guitar 伴奏(通道保真)。"""
+    demo = _demo_parts()
+    r = client.post("/api/v1/ensemble/sessions",
+                    json={"parts": demo["parts"], "solo_part": "violin",
+                          "bpm": demo["bpm"]})
+    assert r.status_code == 200
+    sid = r.json()["session_id"]
+    with client.websocket_connect(
+            f"/api/v1/ensemble/sessions/{sid}/stream") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        t = 0.1
+        seen_chans = set()
+        for i, ev in enumerate(demo["parts"][0]["events"]):
+            ws.send_json({"v": 1, "type": "observe", "t": t,
+                          "midi": ev["midi"]})
+            frame = ws.receive_json()
+            assert frame["type"] == "state"
+            for e in frame["events"]:
+                seen_chans.add(e["channel"])
+            t += 0.625
+        ws.send_json({"v": 1, "type": "tick", "t": t + 1.0})
+        tick = ws.receive_json()
+        for e in tick["events"]:
+            seen_chans.add(e["channel"])
+        # 伴奏通道(钢琴 1 / 吉他 2)事件已产生
+        assert 1 in seen_chans and 2 in seen_chans
+        ws.send_json({"v": 1, "type": "stop"})
+        ws.receive_json()
+
+
+def test_paused_survives_new_epoch():
+    """评审边界: PAUSED 期间收到新 epoch 不得解除暂停。"""
+    from engines.accompaniment.scheduler import AccompanimentNote, AdaptiveScheduler
+
+    s = AdaptiveScheduler([AccompanimentNote(0.0, 60, 1.0),
+                           AccompanimentNote(4.0, 67, 1.0)])
+    _feed = lambda steps: [e for now, cb, tp, ep, pd, st in steps
+                           for e in s.on_follow(cb, tp, ep, pd, st, now)]
+    _feed([(0.0, 0.0, 1.0, 0, False, "tracking")])
+    s.pause(0.2)
+    ev = _feed([(0.5, 4.0, 1.0, 1, False, "tracking")])   # 新 epoch
+    assert s.state == "PAUSED"
+    assert all(e.kind != "noteon" for e in ev)
+    assert any(e.kind == "alloff" for e in ev)
+
+
+def test_multichannel_release_covers_active_chans():
+    """All Notes Off 必须覆盖全部活跃通道(评审: 钢琴/吉他不得卡音)。"""
+    from engines.accompaniment.scheduler import AccompanimentNote, AdaptiveScheduler
+
+    s = AdaptiveScheduler([AccompanimentNote(0.0, 60, 2.0, chan=1, program=0),
+                           AccompanimentNote(0.0, 67, 2.0, chan=2, program=24),
+                           AccompanimentNote(0.0, 72, 2.0, chan=0, program=40)])
+    ev = s.on_follow(0.0, 1.0, 0, False, "tracking", 0.0)
+    assert len([e for e in ev if e.kind == "noteon"]) == 3
+    rel = s.stop(0.1)
+    alloff_chans = {e.chan for e in rel if e.kind == "alloff"}
+    assert alloff_chans == {0, 1, 2}
+
+
+def test_tick_without_observations_keeps_playing():
+    """P3: 无新演奏观测时, tick 推进已确定音符按时间播放。"""
+    sid = _mk_session()
+    with client.websocket_connect(
+            f"/api/v1/ensemble/sessions/{sid}/stream") as ws:
+        ws.receive_json()   # ready
+        ws.send_json({"v": 1, "type": "observe", "t": 0.1, "midi": 60})
+        f1 = ws.receive_json()
+        assert f1["type"] == "state"
+        ws.send_json({"v": 1, "type": "tick", "t": 0.8})
+        tk = ws.receive_json()
+        assert tk["type"] == "tick"
+        ws.send_json({"v": 1, "type": "stop"})
+        ws.receive_json()
