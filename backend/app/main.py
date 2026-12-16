@@ -45,6 +45,7 @@ app.include_router(ensemble_instruments.router, prefix=config.API_PREFIX)
 # Score Studio (B1): transcription MusicIR read/edit + MIDI/MusicXML export mounts.
 app.include_router(score_studio.router, prefix=config.API_PREFIX)
 app.include_router(omr.router, prefix=config.API_PREFIX)
+app.include_router(musicgen.router, prefix=config.API_PREFIX)
 app.include_router(arrange.router, prefix=config.API_PREFIX)
 app.include_router(audiotools.router, prefix=config.API_PREFIX)
 

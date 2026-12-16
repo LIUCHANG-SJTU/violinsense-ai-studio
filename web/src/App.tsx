@@ -4,6 +4,7 @@ import { Analysis } from './pages/Analysis'
 import { Diagnostics } from './pages/Diagnostics'
 import { ExamAcademy } from './pages/ExamAcademy'
 import { InstrumentDoctor } from './pages/InstrumentDoctor'
+import { MusicStudio } from './pages/MusicStudio'
 import { PerformancePractice } from './pages/PerformancePractice'
 import { Ensemble } from './pages/Ensemble'
 import { Exams } from './pages/Exams'
@@ -30,6 +31,7 @@ export default function App() {
         <Route path="/performance" element={<PerformancePractice />} />
         <Route path="/exam" element={<ExamAcademy />} />
         <Route path="/instrument-doctor" element={<InstrumentDoctor />} />
+        <Route path="/studio-music" element={<MusicStudio />} />
         <Route path="/exams" element={<Exams />} />
         <Route path="/maestro" element={<Maestro />} />
         <Route path="/diagnostics" element={<Diagnostics />} />
