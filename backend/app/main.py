@@ -12,7 +12,7 @@ from fastapi.responses import RedirectResponse
 from . import config
 from pathlib import Path
 
-from .api import analysis, audiotools, expression, health, omr, transcribe, jobs, maestro, research, scores, ensemble, ensemble_instruments, score_studio
+from .api import analysis, arrange, audiotools, expression, health, omr, transcribe, jobs, maestro, research, scores, ensemble, ensemble_instruments, score_studio
 
 config.ensure_dirs()
 
@@ -45,6 +45,7 @@ app.include_router(ensemble_instruments.router, prefix=config.API_PREFIX)
 # Score Studio (B1): transcription MusicIR read/edit + MIDI/MusicXML export mounts.
 app.include_router(score_studio.router, prefix=config.API_PREFIX)
 app.include_router(omr.router, prefix=config.API_PREFIX)
+app.include_router(arrange.router, prefix=config.API_PREFIX)
 app.include_router(audiotools.router, prefix=config.API_PREFIX)
 
 # E2E 单进程方案: 构建产物存在时由后端直接服务前端(loopback 验收)
