@@ -43,6 +43,15 @@ export type ScoreEditOp =
   | { type: 'deleteNote'; eventId: string }
   | { type: 'setPitch'; eventId: string; midi: number }
   | { type: 'setDuration'; eventId: string; durationBeats: number }
+  /**
+   * 声部编辑(R5 Agent X): 仅存在于前端草稿/本地版本 — 后端 score_studio 覆盖层
+   * NoteOp 词汇(set_pitch/delete/add)不含 voice, 服务器转录覆盖层提交时如实跳过
+   * 并在 UI 明示(不假装已持久化)。
+   * Voice editing (R5 Agent X): draft/local-version only — the backend overlay
+   * NoteOp vocabulary (set_pitch/delete/add) has no voice op, so server-overlay
+   * commits skip voice changes honestly (surfaced in the UI, never faked).
+   */
+  | { type: 'setVoice'; eventId: string; voice: number }
 
 /** 编辑会话: past(撤销栈) / present(草稿) / future(重做栈) 全为 immutable 快照。 */
 export interface EditSession {
@@ -143,6 +152,17 @@ export function setDuration(events: ScoreEventTS[], eventId: string, durationBea
   return events.map((e) => (e.event_id === eventId ? { ...e, duration_beats: durationBeats } : e))
 }
 
+/**
+ * 改声部(R5 Agent X): 1..8 整数声部; 非法/未变化返回原数组引用。
+ * Set voice (1..8 integer); invalid or unchanged input returns the input array.
+ */
+export function setVoice(events: ScoreEventTS[], eventId: string, voice: number): ScoreEventTS[] {
+  if (!Number.isInteger(voice) || voice < 1 || voice > 8) return events
+  const hit = events.find((e) => e.event_id === eventId)
+  if (!hit || hit.voice === voice) return events
+  return events.map((e) => (e.event_id === eventId ? { ...e, voice } : e))
+}
+
 // ---- 会话(撤销/重做栈) ---------------------------------------------------------
 
 /** 从已提交事件创建会话。/ Seed a session from committed events. */
@@ -172,11 +192,54 @@ export function applyEditOp(session: EditSession, op: ScoreEditOp, summary: stri
     case 'setDuration':
       next = setDuration(events, op.eventId, op.durationBeats)
       break
+    case 'setVoice':
+      next = setVoice(events, op.eventId, op.voice)
+      break
   }
   if (next === events) return session
   return {
     past: [...session.past.slice(-(HISTORY_CAP - 1)), cloneEvents(events)],
     present: next,
+    future: [],
+    baseline: session.baseline,
+    beatsPerMeasure: session.beatsPerMeasure,
+    lastSummary: summary,
+  }
+}
+
+/**
+ * 批量应用(R5 Agent X): 服务器编配(/api/arrange)返回的多音符修改折入**单步**
+ * 撤销历史 — 一次 undo 回到编配前, 而不是每音符一步。任一子操作无效时按原样
+ * 跳过(与单操作语义一致); 全部无效返回原会话引用。
+ * Batch apply (R5 Agent X): folds a multi-note change (e.g. a server arrange
+ * result) into ONE undo step. Ineffective sub-ops are skipped; a fully
+ * ineffective batch returns the same session reference.
+ */
+export function applyEditOps(session: EditSession, ops: ScoreEditOp[], summary: string): EditSession {
+  let events = session.present
+  for (const op of ops) {
+    switch (op.type) {
+      case 'addNote':
+        events = addNote(events, op, session.beatsPerMeasure)
+        break
+      case 'deleteNote':
+        events = deleteNote(events, op.eventId)
+        break
+      case 'setPitch':
+        events = setPitch(events, op.eventId, op.midi)
+        break
+      case 'setDuration':
+        events = setDuration(events, op.eventId, op.durationBeats)
+        break
+      case 'setVoice':
+        events = setVoice(events, op.eventId, op.voice)
+        break
+    }
+  }
+  if (events === session.present) return session
+  return {
+    past: [...session.past.slice(-(HISTORY_CAP - 1)), cloneEvents(session.present)],
+    present: events,
     future: [],
     baseline: session.baseline,
     beatsPerMeasure: session.beatsPerMeasure,

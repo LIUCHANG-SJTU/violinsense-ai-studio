@@ -2,11 +2,20 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { CapabilityTag } from '../components/CapabilityTag'
 import { Icon } from '../components/Icon'
 import { ScoreCanvas } from '../components/ScoreCanvas'
+import { OmrPanel, PianoTranscribePanel } from '../components/score/PipelinePanels'
+import { PianoRoll } from '../components/score/PianoRoll'
+import {
+  detectSuspiciousNotes,
+  SuspiciousNotesPanel,
+} from '../components/score/SuspiciousNotesPanel'
+import { VersionComparePanel } from '../components/score/VersionComparePanel'
+import { WorkspacePanel } from '../components/score/WorkspacePanel'
 import { useI18n } from '../i18n'
 import { midiToNoteName, studioSynth } from '../lib/audioEngine'
 import { InstrumentAudioEngine } from '../lib/instrumentAudio'
 import {
   applyEditOp,
+  applyEditOps,
   beatsPerMeasureOf,
   canRedo,
   canUndo,
@@ -35,15 +44,21 @@ import {
   type ArrangementMode,
   type ArrangementReportTS,
   type InstrumentKind,
+  type MusicIRDocTS,
   type ScoreEventTS,
 } from '../lib/musicir'
+import {
+  arrangeNotesServer,
+  eventsToArrangeInput,
+  renderScoreAudio,
+  type ArrangeServerResult,
+} from '../lib/scoreStudioClient'
 import {
   cancelTranscriptionJob,
   exportScoreStudioMidi,
   exportScoreStudioMusicXml,
   fetchTranscriptionJob,
   fetchTranscriptionMidi,
-  getConfiguredApiBase,
   transcribeAudioFile,
   updateScoreStudioNotes,
 } from '../data/api'
@@ -54,6 +69,44 @@ import { useStudio } from '../lib/studioStore'
 // GM 音色号(InstrumentAudioEngine 采样请求 /api/v1/ensemble/instruments/{program}/{key}.wav)
 // GM program numbers for the sample-engine audition path.
 const PROGRAM_BY_INSTRUMENT: Record<InstrumentKind, number> = { violin: 40, piano: 0, guitar: 25 }
+
+/**
+ * TS 文档 → 后端 MusicIR dict(FluidSynth 渲染端点入参)。
+ * 逐字段投影(ScorePartTS 无 midi_program → 按 instrument 映射 GM program),
+ * 与 engines/synthesis/fluidsynth_adapter 的 GM_PROGRAMS 对齐。
+ * TS doc -> backend MusicIR dict (render endpoint payload). Field-by-field
+ * projection; midi_program derived from instrument to match the adapter's
+ * GM_PROGRAMS.
+ */
+function docToRenderPayload(doc: MusicIRDocTS): Record<string, unknown> {
+  // 与 engines/synthesis/fluidsynth_adapter.GM_PROGRAMS 对齐(violin 40 / piano 0 / guitar 24)
+  // Aligned with the adapter's GM_PROGRAMS (violin 40 / piano 0 / guitar 24).
+  const RENDER_PROGRAM: Record<InstrumentKind, number> = { violin: 40, piano: 0, guitar: 24 }
+  return {
+    title: doc.title,
+    tempo_bpm: doc.tempo_bpm,
+    time_signature: doc.time_signature,
+    key_signature: doc.key_signature,
+    parts: doc.parts.map((p) => ({
+      part_id: p.part_id,
+      name: p.name,
+      instrument: p.instrument,
+      clef: p.clef,
+      midi_program: RENDER_PROGRAM[p.instrument] ?? 0,
+      events: p.events.map((e) => ({
+        event_id: e.event_id,
+        kind: e.kind,
+        measure: e.measure,
+        onset_beats: e.onset_beats,
+        duration_beats: e.duration_beats,
+        voice: e.voice,
+        midi: e.midi,
+        pitch_name: e.pitch_name,
+        velocity: 80,
+      })),
+    })),
+  }
+}
 
 export function ScoreStudio() {
   const { lang } = useI18n()
@@ -99,6 +152,25 @@ export function ScoreStudio() {
   const [playNotice, setPlayNotice] = useState('')
   const [addOnsetDraft, setAddOnsetDraft] = useState('')
   const [commitMsg, setCommitMsg] = useState('')
+  // R5 Agent X 旗舰工作站扩展: 管线溯源 / 三版本 / 渲染 / 服务器编配 / 纠错
+  // R5 Agent X flagship-workstation state: pipeline provenance / three-version
+  // compare / FluidSynth render / server arrange / suspicious-note audit.
+  const [pipelineMeta, setPipelineMeta] = useState<{
+    source: 'basic_pitch' | 'audiveris' | 'transkun'
+    engine: string | null
+    jobId: string
+    durationSec: number | null
+    nNotes: number | null
+  } | null>(null)
+  const [originalEvents, setOriginalEvents] = useState<ScoreEventTS[] | null>(null)
+  const [renderBusy, setRenderBusy] = useState(false)
+  const [renderError, setRenderError] = useState('')
+  const [renderUrl, setRenderUrl] = useState<string | null>(null)
+  const [renderSha, setRenderSha] = useState('')
+  const renderBlobRef = useRef<Blob | null>(null)
+  const [arrangeBusy, setArrangeBusy] = useState(false)
+  const [arrangeServer, setArrangeServer] = useState<ArrangeServerResult | null>(null)
+  const [arrangeError, setArrangeError] = useState('')
   const engineRef = useRef<InstrumentAudioEngine | null>(null)
   const rafRef = useRef<number | null>(null)
   // 播放代计数: stop/重入使在途异步排程(initialize/prefetch)作废
@@ -119,6 +191,16 @@ export function ScoreStudio() {
     ? Number((events[events.length - 1].onset_beats + events[events.length - 1].duration_beats).toFixed(3))
     : 0
   const repairs = useMemo(() => detectRepairCandidatesTS(activeScore), [activeScore])
+  // R5-X: 可疑音符审计(规则启发式, 非模型置信度 — 引擎不输出逐音符置信度)
+  // R5-X: suspicious-note audit (rule heuristics, NOT model confidence).
+  const suspicious = useMemo(
+    () => detectSuspiciousNotes(events, (part?.instrument ?? 'violin') as InstrumentKind),
+    [events, part?.instrument],
+  )
+  const suspiciousIds = useMemo(
+    () => new Set(suspicious.map((s) => s.eventId)),
+    [suspicious],
+  )
   const selectedEvent = events.find((e) => e.event_id === selectedEventId) ?? events[0] ?? null
 
   // 会话重同步: 已提交事件未变(如仅改 BPM)→保留草稿; 已变(切谱/服务器编辑/提交)→重置
@@ -147,8 +229,87 @@ export function ScoreStudio() {
     setCursorOnset(null)
   }
 
-  // 卸载清理: 计时器/rAF/发声全部回收 / unmount cleanup for timers, rAF and voices
-  useEffect(() => () => stopPlayback(), [])
+  // 卸载清理: 计时器/rAF/发声/渲染 Blob URL 全部回收
+  // Unmount cleanup: timers, rAF, voices and the render blob URL.
+  useEffect(() => () => {
+    stopPlayback()
+    if (renderUrl !== null) window.URL.revokeObjectURL(renderUrl)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  /**
+   * R5-X: FluidSynth 真实离线渲染(后端 /score-studio-ext/render-audio)。
+   * 返回确定性 WAV; 引擎不可用(缺 lib/SoundFont)时后端显式 503 — 如实展示,
+   * 绝不用前端合成器冒充 FluidSynth 渲染结果。
+   * R5-X: real FluidSynth offline render via the backend endpoint. Returns a
+   * deterministic WAV; a missing lib/soundfont surfaces the backend's explicit
+   * 503 — the frontend synth is never presented as FluidSynth output.
+   */
+  async function handleFluidRender() {
+    if (renderBusy) return
+    setRenderError('')
+    setRenderBusy(true)
+    const payload = docToRenderPayload(activeScore)
+    const bytes = await renderScoreAudio(payload, Math.max(40, Math.min(240, Math.round(ssTempo) || activeScore.tempo_bpm)), (msg) => setRenderError(msg))
+    setRenderBusy(false)
+    if (!bytes) return
+    if (renderUrl !== null) window.URL.revokeObjectURL(renderUrl)
+    const blob = new Blob([bytes.buffer as ArrayBuffer], { type: 'audio/wav' })
+    renderBlobRef.current = blob
+    setRenderUrl(window.URL.createObjectURL(blob))
+    setRenderSha(`${bytes.length} B`)
+  }
+
+  function downloadRender() {
+    if (!renderBlobRef.current) return
+    // Blob URL 下载(真实 FluidSynth WAV 产物) / Blob-URL download of the real WAV
+    const url = window.URL.createObjectURL(renderBlobRef.current)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${activeScore.id}_fluidsynth.wav`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    window.URL.revokeObjectURL(url)
+  }
+
+  /**
+   * R5-X: 服务器编配(/api/v1/arrange) — 与本地 arrangeScoreTS 并列的真实后端
+   * 入口; 返回的音符按草稿音符序回填(setPitch, 折入单步撤销), unplayable
+   * 计数如实展示。
+   * R5-X: server-side arrangement via the existing /api/v1/arrange endpoint;
+   * returned notes are written back by draft order as one undoable batch, with
+   * the unplayable count surfaced honestly.
+   */
+  async function handleServerArrange() {
+    if (arrangeBusy) return
+    setArrangeError('')
+    setArrangeServer(null)
+    setArrangeBusy(true)
+    const res = await arrangeNotesServer(
+      eventsToArrangeInput(events), targetInstrument, 'dp', (msg) => setArrangeError(msg))
+    setArrangeBusy(false)
+    if (!res) return
+    setArrangeServer(res)
+    // 回填: notes[].index 对齐 eventsToArrangeInput 过滤后的音符序
+    // Write-back: notes[].index aligns with the note-only filtered order.
+    const noteIdx: number[] = []
+    events.forEach((e) => {
+      if (e.kind === 'note' && e.midi !== null) noteIdx.push(events.indexOf(e))
+    })
+    const ops: ScoreEditOp[] = []
+    res.notes.forEach((n) => {
+      const ev = events[noteIdx[n.index]]
+      if (!ev || n.unplayable || n.midi < 0 || n.midi === ev.midi) return
+      ops.push({ type: 'setPitch', eventId: ev.event_id, midi: n.midi })
+    })
+    if (ops.length > 0) {
+      setSession((prev) => (prev
+        ? applyEditOps(prev, ops, `server arrange (${targetInstrument}): ${ops.length} note(s)`)
+        : prev))
+      window.setTimeout(() => setPlayingId(null), 0)
+    }
+  }
 
   /**
    * 试听播放(F): 复用 InstrumentAudioEngine 按 onset 排程 — noteOn 给 AudioContext
@@ -408,6 +569,10 @@ export function ScoreStudio() {
       try {
         const { doc, tentativeFields } = adaptBackendMusicIR(job.musicir, jobId)
         setActiveScore(doc)
+        // R5-X: 记录引擎输出快照(三版本对照的"原始") + 溯源元数据
+        // R5-X: snapshot the engine output (the "original" version) + provenance.
+        setOriginalEvents(eventsFromDoc(doc))
+        setPipelineMeta({ source: 'basic_pitch', engine: 'basic_pitch', jobId, durationSec: null, nNotes: doc.parts[0]?.events.length ?? null })
         setTxNotice(
           lang === 'zh'
             ? `载入 ${doc.parts[0]?.events.length ?? 0} 个音符${tentativeFields.length ? '（节拍/调号为暂定值，可修改）' : ''}`
@@ -428,7 +593,41 @@ export function ScoreStudio() {
     }
     const parsed = midiBytesToMusicIR(bytes, title)
     setActiveScore(parsed)
+    setOriginalEvents(eventsFromDoc(parsed))
+    setPipelineMeta({ source: 'basic_pitch', engine: 'basic_pitch', jobId, durationSec: null, nNotes: parsed.parts[0]?.events.length ?? null })
     setTxNotice(lang === 'zh' ? '已载入(MIDI 解析路径)' : 'loaded (MIDI parse path)')
+  }
+
+  /**
+   * R5-X: OMR(Audiveris) / 钢琴转录(Transkun) 管线成功回调 — 逐字段适配后
+   * 载入工作台; 溯源(source/jobId/耗时/音符数)如实落状态。适配失败显式报错
+   * (不静默载入坏文档)。
+   * R5-X: OMR / piano-transcription success callback — field-validated adapt
+   * then load; provenance is recorded honestly; adapt failures error out.
+   */
+  function handlePipelineLoaded(
+    musicir: unknown,
+    meta: { engine: string | null; jobId: string; durationSec: number | null; nNotes: number | null },
+  ) {
+    try {
+      const { doc } = adaptBackendMusicIR(musicir, meta.jobId)
+      stopPlayback()
+      setActiveScore(doc)
+      setOriginalEvents(eventsFromDoc(doc))
+      setPipelineMeta({
+        source: meta.engine === 'audiveris' ? 'audiveris' : 'transkun',
+        engine: meta.engine,
+        jobId: meta.jobId,
+        durationSec: meta.durationSec,
+        nNotes: meta.nNotes ?? doc.parts[0]?.events.length ?? null,
+      })
+      setTxError('')
+    } catch (e) {
+      console.warn('pipeline musicir adapt failed', e)
+      setTxError(lang === 'zh'
+        ? '引擎返回的 MusicIR 校验失败 — 未载入(不静默装坏文档)'
+        : 'engine MusicIR failed validation — not loaded (no silent bad docs)')
+    }
   }
 
   async function handleTranscribeSubmit() {
@@ -647,11 +846,19 @@ export function ScoreStudio() {
           {txNotice && <p className="mt-1 text-xs text-secondary">{txNotice}</p>}
         </div>
 
+        {/* R5-X 多模态输入: 图片→OMR / 钢琴音频→Transkun(真实异步任务)
+            R5-X multimodal inputs: image→OMR / piano audio→Transkun (real async jobs) */}
+        <div className="mt-4 grid w-full grid-cols-1 gap-3 xl:grid-cols-2">
+          <OmrPanel disabled={!backendHealth} onLoaded={handlePipelineLoaded} />
+          <PianoTranscribePanel disabled={!backendHealth} onLoaded={handlePipelineLoaded} />
+        </div>
+
         <div className="flex flex-wrap gap-2">
           <label className="btn-secondary cursor-pointer text-xs">
             <Icon name="upload_file" className="text-[16px]" />
             <span>{lang === 'zh' ? '导入 XML / MIDI' : 'Import XML / MIDI'}</span>
             <input
+              data-testid="ss-import-file"
               type="file"
               accept=".xml,.musicxml,.mid,.midi"
               className="hidden"
@@ -668,6 +875,7 @@ export function ScoreStudio() {
           </button>
           <button
             type="button"
+            data-testid="ss-export-musicxml-local"
             onClick={() =>
               triggerFileDownload(
                 `${activeScore.id}.musicxml`,
@@ -682,6 +890,7 @@ export function ScoreStudio() {
           </button>
           <button
             type="button"
+            data-testid="ss-export-midi-local"
             onClick={() =>
               triggerFileDownload(
                 `${activeScore.id}.mid`,
@@ -732,7 +941,7 @@ export function ScoreStudio() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => playScore(false)} className="btn-primary text-xs">
+          <button type="button" data-testid="ss-play-all" onClick={() => playScore(false)} className="btn-primary text-xs">
             <Icon name="play_arrow" fill className="text-[16px]" />
             <span>{lang === 'zh' ? '播放全曲' : 'Play All'}</span>
           </button>
@@ -744,7 +953,7 @@ export function ScoreStudio() {
                 : `Loop M${loopStartMeasure}–M${loopEndMeasure}`}
             </span>
           </button>
-          <button type="button" onClick={stopPlayback} className="btn-secondary text-xs">
+          <button type="button" data-testid="ss-stop" onClick={stopPlayback} className="btn-secondary text-xs">
             <Icon name="stop" className="text-[16px]" />
           </button>
           <button
@@ -813,6 +1022,31 @@ export function ScoreStudio() {
               {d === 0.5 ? '♪ 0.5' : d === 1 ? '♩ 1' : '𝅗𝅥 2'}
             </button>
           ))}
+          {/* R5-X 声部编辑(draft 会话原语 setVoice; 服务器覆盖层词汇无 voice —
+              提交到转录覆盖层时声部变更如实跳过, 本地版本完整持久化)
+              R5-X voice editing (draft op setVoice); the server overlay NoteOp
+              vocabulary has no voice op, so overlay commits skip it honestly
+              (local versions persist voice fully). */}
+          <label className="flex items-center gap-1.5" title={lang === 'zh' ? '声部(1..4; 本地版本持久化)' : 'voice (1..4; persisted in local versions)'}>
+            <span>{lang === 'zh' ? '声部' : 'Voice'}</span>
+            <select
+              data-testid="ss-voice-select"
+              className="studio-input w-14 rounded px-1.5 py-1 text-xs"
+              value={selectedEvent?.voice ?? 1}
+              disabled={!selectedEvent}
+              onChange={(e) => {
+                if (!selectedEvent) return
+                applyOp(
+                  { type: 'setVoice', eventId: selectedEvent.event_id, voice: Number(e.target.value) },
+                  `Set voice v${selectedEvent.voice} → v${e.target.value}`,
+                )
+              }}
+            >
+              {[1, 2, 3, 4].map((v) => (
+                <option key={v} value={v}>{`v${v}`}</option>
+              ))}
+            </select>
+          </label>
           <button
             type="button"
             disabled={!selectedEvent || events.length <= 1}
@@ -940,9 +1174,20 @@ export function ScoreStudio() {
               {activeScore.time_signature.numerator}/{activeScore.time_signature.denominator} ·{' '}
               {activeScore.tempo_bpm} BPM · {events.length} events ·{' '}
               {selectedEvent
-                ? `${lang === 'zh' ? '选中' : 'Selected'}: ${selectedEvent.pitch_name ?? 'Rest'} (M${selectedEvent.measure})`
+                ? `${lang === 'zh' ? '选中' : 'Selected'}: ${selectedEvent.pitch_name ?? 'Rest'} (M${selectedEvent.measure} · v${selectedEvent.voice})`
                 : ''}
             </p>
+            {/* R5-X 溯源标注: 结果来自哪条真实管线(引擎/任务号/耗时) — 无管线则不显示
+                R5-X provenance: which real pipeline produced the loaded score */}
+            {pipelineMeta && (
+              <p data-testid="pipeline-meta" className="tabular-metrics mt-0.5 text-[11px] text-secondary">
+                {lang === 'zh' ? '来源管线' : 'pipeline'}: {pipelineMeta.source}
+                {pipelineMeta.engine ? ` (${pipelineMeta.engine})` : ''} · job {pipelineMeta.jobId.slice(0, 8)}…
+                {pipelineMeta.durationSec !== null ? ` · ${pipelineMeta.durationSec}s` : ''}
+                {pipelineMeta.nNotes !== null ? ` · ${pipelineMeta.nNotes} notes` : ''}
+                {` · ${lang === 'zh' ? '置信度: 该引擎不提供逐音符置信度' : 'confidence: not provided by this engine'}`}
+              </p>
+            )}
           </div>
           <CapabilityTag status="tested" />
         </div>
@@ -974,6 +1219,27 @@ export function ScoreStudio() {
             {commitMsg}
           </p>
         )}
+
+        {/* R5-X Piano Roll(自绘 SVG, 零新依赖) / self-drawn SVG piano roll */}
+        <div className="mt-4">
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-silver-meta">
+            {lang === 'zh' ? 'Piano Roll(自绘 · 播放光标同步)' : 'Piano Roll (self-drawn · play-cursor synced)'}
+          </h3>
+          <PianoRoll
+            events={events}
+            beatsPerMeasure={beatsPerMeasure}
+            cursorOnset={cursorOnset}
+            selectedId={selectedEventId}
+            playingId={playingId}
+            suspiciousIds={suspiciousIds}
+            onSelectEvent={(ev) => {
+              setSelectedEventId(ev.event_id)
+              if (ev.kind === 'note' && ev.midi !== null) {
+                studioSynth.playNote(ev.midi, 0.5, part?.instrument ?? 'violin', 0.72)
+              }
+            }}
+          />
+        </div>
       </div>
 
       {/* Transcription Note Table (B1→F): draft-session edits + committed-state exports */}
@@ -1040,6 +1306,9 @@ export function ScoreStudio() {
                   <th className="px-3 py-2 font-medium">{lang === 'zh' ? '起拍 (beats)' : 'Onset (beats)'}</th>
                   <th className="px-3 py-2 font-medium">{lang === 'zh' ? '时值 (beats)' : 'Duration (beats)'}</th>
                   <th className="px-3 py-2 font-medium">{lang === 'zh' ? '小节' : 'Measure'}</th>
+                  <th className="px-3 py-2 font-medium" title={lang === 'zh' ? '置信度: 当前引擎(Basic Pitch/Transkun/Audiveris)均不输出逐音符置信度' : 'confidence: none of the current engines emits per-note confidence'}>
+                    {lang === 'zh' ? '置信度' : 'Conf.'}
+                  </th>
                   <th className="px-3 py-2 font-medium">{lang === 'zh' ? '操作' : 'Actions'}</th>
                 </tr>
               </thead>
@@ -1086,6 +1355,9 @@ export function ScoreStudio() {
                       {e.duration_beats.toFixed(2)}
                     </td>
                     <td className="tabular-metrics px-3 py-1.5 text-silver-meta">M{e.measure}</td>
+                    {/* 诚实标注: 引擎不提供置信度 → 显示 — 而非编造数字
+                        Honest: engines provide no confidence → em dash, no fake numbers */}
+                    <td className="px-3 py-1.5 text-silver-meta" title={lang === 'zh' ? '该引擎不提供逐音符置信度' : 'this engine provides no per-note confidence'}>—</td>
                     <td className="px-3 py-1.5">
                       <button
                         type="button"
@@ -1102,7 +1374,7 @@ export function ScoreStudio() {
                 ))}
                 {events.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-3 py-4 text-center text-silver-meta">
+                    <td colSpan={8} className="px-3 py-4 text-center text-silver-meta">
                       {lang === 'zh' ? '无音符 — 可用“追加音符”添加' : 'No notes — use "Add Note" to append one'}
                     </td>
                   </tr>
@@ -1227,6 +1499,151 @@ export function ScoreStudio() {
               ))}
             </div>
           )}
+        </div>
+      </div>
+
+      {/* R5-X 旗舰工作站扩展区: 纠错审计 / 渲染与编配 / 三版本 / Workspace */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {/* 识谱纠错入口(规则启发式) / suspicious-note correction entry */}
+        <div className="studio-surface rounded-xl p-5">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-on-surface">
+              {lang === 'zh' ? '识谱纠错审计' : 'Score-Correction Audit'}
+            </h3>
+            <span className="tabular-metrics text-xs text-amber-glow">
+              {suspicious.length} {lang === 'zh' ? '项可疑' : 'flagged'}
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-silver-meta">
+            {lang === 'zh'
+              ? '规则: 超音域 / 时值异常(<0.25 或 >8 拍) / 同刻同高重复。点击定位到音符后用编辑器修正。'
+              : 'Rules: out-of-range / abnormal duration (<0.25 or >8 beats) / duplicate onset+pitch. Click to locate, fix in the editor.'}
+          </p>
+          <div className="mt-3">
+            <SuspiciousNotesPanel
+              suspicious={suspicious}
+              zh={lang === 'zh'}
+              onSelect={(eventId) => {
+                setSelectedEventId(eventId)
+                studioSynth.playNote(
+                  events.find((e) => e.event_id === eventId)?.midi ?? 69,
+                  0.4, part?.instrument ?? 'violin', 0.6)
+              }}
+            />
+          </div>
+        </div>
+
+        {/* FluidSynth 真实渲染 + 服务器编配 / real render + server arrange */}
+        <div className="studio-surface rounded-xl p-5">
+          <h3 className="text-sm font-semibold text-on-surface">
+            {lang === 'zh' ? 'FluidSynth 渲染与服务器编配' : 'FluidSynth Render & Server Arrange'}
+          </h3>
+          <p className="mt-1 text-xs text-silver-meta">
+            {lang === 'zh'
+              ? '渲染走后端 FluidSynth 离线引擎(确定性 WAV, 非实时; 尾音截断于 release)。编配调用 /api/v1/arrange 求解器(DP)。'
+              : 'Rendering uses the backend FluidSynth offline engine (deterministic WAV, not real-time; tails truncated at release). Arrangement calls the /api/v1/arrange DP solver.'}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              data-testid="ss-render"
+              className="btn-primary text-xs disabled:opacity-40"
+              disabled={renderBusy || !backendHealth}
+              onClick={() => void handleFluidRender()}
+            >
+              <Icon name="volume_up" className="text-[15px]" />
+              {renderBusy ? (lang === 'zh' ? '渲染中…' : 'rendering…') : (lang === 'zh' ? 'FluidSynth 渲染 WAV' : 'Render WAV (FluidSynth)')}
+            </button>
+            {renderUrl && (
+              <>
+                <button type="button" data-testid="ss-render-download" className="btn-secondary text-xs"
+                  onClick={downloadRender}>
+                  <Icon name="download" className="text-[15px]" />
+                  {lang === 'zh' ? '下载 WAV' : 'Download WAV'}
+                </button>
+                <audio data-testid="ss-render-audio" controls src={renderUrl} className="h-8" />
+                <span className="tabular-metrics text-[11px] text-silver-meta">{renderSha}</span>
+              </>
+            )}
+          </div>
+          {renderError && <p data-testid="ss-render-error" className="mt-2 text-xs text-error">{renderError}</p>}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="ss-arrange-server"
+              className="btn-amber text-xs disabled:opacity-40"
+              disabled={arrangeBusy || !backendHealth || events.length === 0}
+              onClick={() => void handleServerArrange()}
+            >
+              <Icon name="graphic_eq" className="text-[15px]" />
+              {arrangeBusy ? (lang === 'zh' ? '求解中…' : 'solving…') : (lang === 'zh' ? `服务器编配 → ${targetInstrument}` : `Arrange (server) → ${targetInstrument}`)}
+            </button>
+            <span className="text-[11px] text-silver-meta">
+              {lang === 'zh' ? '结果折入单步撤销(草稿)' : 'result lands as one undoable draft step'}
+            </span>
+          </div>
+          {arrangeError && <p data-testid="ss-arrange-error" className="mt-2 text-xs text-error">{arrangeError}</p>}
+          {arrangeServer && (
+            <div data-testid="ss-arrange-report" className="studio-inset mt-2 rounded-lg p-3 text-xs">
+              <span className="font-medium text-primary">
+                {arrangeServer.engine} · {arrangeServer.method} → {arrangeServer.target}
+              </span>
+              <p className="mt-0.5 tabular-metrics text-silver-meta">
+                {arrangeServer.notes.length} notes ·{' '}
+                {lang === 'zh' ? '不可演奏' : 'unplayable'}: {arrangeServer.nUnplayable}
+                {arrangeServer.nUnplayable > 0
+                  ? (lang === 'zh' ? '(保持原样, 未丢弃)' : '(kept as-is, never dropped)')
+                  : ''}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* 三版本对照 / three-version compare */}
+        <div className="studio-surface rounded-xl p-5">
+          <h3 className="text-sm font-semibold text-on-surface">
+            {lang === 'zh' ? '三版本对照' : 'Three-Version Compare'}
+          </h3>
+          <p className="mt-1 text-xs text-silver-meta">
+            {lang === 'zh'
+              ? '原始(引擎输出快照) / 增强(纠错提交) / 用户编辑(草稿) — 字段级 diff 计数。'
+              : 'Original (engine snapshot) / enhanced (committed corrections) / user edits (draft) — field-level diff counts.'}
+          </p>
+          <div className="mt-3">
+            <VersionComparePanel
+              original={originalEvents}
+              baseline={session?.baseline ?? events}
+              current={events}
+              zh={lang === 'zh'}
+            />
+          </div>
+        </div>
+
+        {/* Workspace 保存/重开 / workspace save & reopen */}
+        <div className="studio-surface rounded-xl p-5">
+          <WorkspacePanel
+            title={activeScore.title}
+            meta={{
+              musicir: activeScore as unknown as Record<string, unknown>,
+              tempo_bpm: activeScore.tempo_bpm,
+              provenance: pipelineMeta
+                ? { source: pipelineMeta.source, engine: pipelineMeta.engine, job_id: pipelineMeta.jobId }
+                : { source: 'local' },
+            }}
+            onOpen={(meta, assetTitle) => {
+              try {
+                const { doc } = adaptBackendMusicIR(meta.musicir, assetTitle)
+                stopPlayback()
+                setActiveScore(doc)
+                setOriginalEvents(eventsFromDoc(doc))
+                setPipelineMeta(null)
+                setTxError('')
+              } catch (e) {
+                console.warn('workspace reopen adapt failed', e)
+                setTxError(lang === 'zh' ? '资产 MusicIR 校验失败 — 未载入' : 'asset MusicIR failed validation — not loaded')
+              }
+            }}
+          />
         </div>
       </div>
     </div>
