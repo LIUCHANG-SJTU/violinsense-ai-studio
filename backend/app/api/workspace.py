@@ -1,5 +1,48 @@
 """Music Workspace unified persistence (V1.0 workflow N) — CRUD API.
 
+R5 扩展(Agent Z, 全平台资产互通)/ R5 extension (asset interop):
+
+EN: The asset model is upgraded from a module-local library to the platform
+    shared asset layer:
+      - ``kind`` grows to seven values: score | recording | generation |
+        analysis | practice | **accompaniment** (伴奏记录) | **motion**
+        (动作分析) — mirroring migration 0005's CHECK constraint;
+      - ``source_module`` (default ``workspace``): lowercase slug of the
+        producing module (score_studio | academy | maestro | motion | exam |
+        ensemble | performance | ...). Open set ON PURPOSE — attributing a
+        new module must not require a migration, so no CHECK constraint;
+      - ``parent_asset_id`` (NULL = root version): version chain via a
+        self-FK with ON DELETE SET NULL. ``GET /assets/{id}/versions`` walks
+        the chain (up to the root, then root→leaf). Branching is possible
+        (no uniqueness on parent) and reported breadth-first by depth;
+      - ``project_id`` (optional, opaque ≤128 chars): project attribution,
+        filterable. NOT an FK yet — no projects table exists in the
+        single-user schema;
+      - unified search ``q``: case-insensitive substring across title AND
+        tags (LIKE metacharacters % _ \\ are escaped); the exact-match
+        ``tag`` parameter remains for backward compatibility.
+
+    SECURITY BOUNDARY (honest, verified scope) / 安全边界(如实验收范围):
+    This API does NOT implement authentication or authorization. ``owner``
+    is a client-asserted plain string (default ``local``) — it is a labeling
+    convenience, NOT an isolation boundary, and this module must not be
+    claimed as multi-tenant safe on the basis of that field alone. What IS
+    accepted and verified here: single-user self-hosting (one operator, one
+    PostgreSQL). What multi-user mode would additionally require (designed
+    for, NOT implemented):
+      1. real authentication (server-validated session/identity; the
+         client-asserted ``owner`` replaced by the authenticated identity);
+      2. server-enforced scoping (every read/write filtered by the
+         authenticated principal — never by a request parameter);
+      3. cross-user isolation tests (user B cannot read/patch/delete/list
+         user A's assets; 404-not-403 semantics decided there);
+      4. ``owner`` upgraded to an FK on users(id) and ``project_id`` bound
+         to a projects table;
+      5. audit logging for cross-module asset attribution.
+    Until all five land, deployments must treat this router as single-user.
+
+    R5 之前的行为(全部保留)/ Pre-R5 behavior (all kept):
+
 EN: PostgreSQL-backed CRUD for the Music Workspace:
       - assets: score | recording | generation | analysis | practice,
         with title / meta_json / file_ref / tags, paginated listing,
@@ -7,10 +50,12 @@ EN: PostgreSQL-backed CRUD for the Music Workspace:
       - practice records: structured practice-session records that can
         reference an analysis asset;
       - deletion protection: an asset still referenced by a practice
-        record's ``analysis_ref`` or by another live asset's
-        ``meta_json->>'parent_asset_id'`` is SOFT-deleted (deleted_at set)
-        instead of removed; unreferenced assets are hard-deleted and their
-        tags cascade away (FK ON DELETE CASCADE).
+        record's ``analysis_ref``, by another live asset's
+        ``meta_json->>'parent_asset_id'`` (legacy, meta-based chain) or by
+        another live asset's ``parent_asset_id`` column (R5 version chain)
+        is SOFT-deleted (deleted_at set) instead of removed; unreferenced
+        assets are hard-deleted and their tags cascade away (FK ON DELETE
+        CASCADE).
 
     Reuses the existing persistence discipline only — DATABASE_URL from the
     environment + psycopg/psycopg2 connections, exactly like
@@ -24,6 +69,9 @@ EN: PostgreSQL-backed CRUD for the Music Workspace:
     the exception class name only (never the DSN — no credential leak).
     Request validation (422/400) deliberately runs BEFORE the database gate,
     so an invalid request is rejected for what it is regardless of DB state.
+    Syntactic validation (formats, lengths) stays pre-gate; semantic checks
+    that need the database (parent asset exists / same kind / not
+    soft-deleted) run post-gate and answer 400 with an explicit message.
 
     Browser-local-mode boundary: in browser-local mode the pages keep their
     own persistence via localStorage / IndexedDB (e.g.
@@ -39,11 +87,13 @@ EN: PostgreSQL-backed CRUD for the Music Workspace:
     boundary check as the SPA/MIDI handlers — string prefixes are not used).
 
 ZH: 音乐工作区统一持久化(V1.0 工作流 N)— PostgreSQL CRUD:
-      - 资产: score | recording | generation | analysis | practice 五类,
-        带 title / meta_json / file_ref / 标签, 分页列表、kind 过滤与标签搜索;
+      - 资产: 七类(kind 见上), 带 title / meta_json / file_ref / 标签 /
+        来源模块 / 版本链 / 项目归属, 分页列表、kind 过滤、q 统一搜索
+        (标题+标签不区分大小写子串, LIKE 元字符已转义)、tag 精确搜索保留;
       - 练习记录: 结构化练习记录, 可引用分析类资产;
-      - 删除保护: 仍被练习记录 analysis_ref 或其它存活资产
-        meta_json->>'parent_asset_id' 引用的资产走软删(deleted_at 置位);
+      - 删除保护: 仍被练习记录 analysis_ref、其它存活资产
+        meta_json->>'parent_asset_id'(旧版 meta 链)或
+        ``parent_asset_id`` 列(R5 版本链)引用的资产走软删(deleted_at 置位);
         无引用的资产硬删, 其标签经外键级联清除。
 
     只复用既有持久化纪律 — 环境变量 DATABASE_URL + psycopg/psycopg2 连接,
@@ -54,7 +104,9 @@ ZH: 音乐工作区统一持久化(V1.0 工作流 N)— PostgreSQL CRUD:
     503 + 机读原因 {"reason": "database_unavailable", ...}; DSN 已配置但
     连不上时返回 503 + database_unreachable, 只带异常类名(绝不回显 DSN,
     防止凭据泄漏)。请求校验(422/400)刻意放在数据库闸门之前 — 非法请求
-    无论数据库状态如何都按其本身的问题被拒绝。
+    无论数据库状态如何都按其本身的问题被拒绝。语法校验(格式/长度)留在闸门
+    之前; 需要数据库的语义校验(父资产存在/同类/未软删)在闸门之后以 400 +
+    明确消息回答。
 
     浏览器本地模式边界: 本地模式下各页面用 localStorage/IndexedDB(如
     web/src/lib/mediaLibrary.ts)自行持久化; 本 API 是服务端持久层, 不接管
@@ -87,15 +139,30 @@ from .. import config
 
 router = APIRouter(prefix="/workspace", tags=["workspace"])
 
-# 与迁移 0003 的 CHECK 约束保持一致的字段取值。
-# Kind values mirror the CHECK constraint of migration 0003.
-ASSET_KINDS = Literal["score", "recording", "generation", "analysis", "practice"]
+# 与迁移 0003→0005 的 CHECK 约束保持一致的字段取值(七类资产)。
+# Kind values mirror the CHECK constraint of migrations 0003→0005.
+ASSET_KINDS = Literal[
+    "score", "recording", "generation", "analysis", "practice",
+    "accompaniment", "motion",
+]
+# 已知来源模块 slug(文档化用; 服务端不做 CHECK — 开放集合, 见 docstring)。
+# Known source-module slugs (documentation only; no server CHECK — open set).
+KNOWN_SOURCE_MODULES = (
+    "workspace", "score_studio", "academy", "maestro", "motion", "exam",
+    "ensemble", "performance",
+)
 
 _MAX_TAG_LEN = 64
 _MAX_TAGS = 32
 _MAX_TITLE_LEN = 300
 _MAX_OWNER_LEN = 128
 _MAX_FILE_REF_LEN = 512
+_MAX_SOURCE_MODULE_LEN = 64
+_MAX_PROJECT_ID_LEN = 128
+# 版本链/祖先环游的深度上限: 防御脏数据成环时递归 CTE 失控。
+# Depth cap for version-chain walks: defends the recursive CTE against
+# corrupted cyclic data.
+_MAX_CHAIN_DEPTH = 64
 # meta_json 尺寸上限: 元数据是索引/摘要, 不是文件内容兜底仓库。
 # meta_json size cap: metadata is summary/index data, not a file dump.
 _MAX_META_BYTES = 256 * 1024
@@ -134,7 +201,8 @@ def _meta_as_dict(v: Any) -> dict[str, Any]:
 
 
 _ASSET_COLS = (
-    "id, owner, kind, title, meta_json, file_ref, deleted_at, created_at, updated_at"
+    "id, owner, kind, title, meta_json, file_ref, deleted_at, created_at, "
+    "updated_at, source_module, parent_asset_id, project_id"
 )
 _ASSET_COLS_WITH_TAGS = (
     _ASSET_COLS
@@ -154,7 +222,10 @@ def _asset_row_to_dict(row: Any) -> dict[str, Any]:
         "deleted_at": _iso(row[6]),
         "created_at": _iso(row[7]),
         "updated_at": _iso(row[8]),
-        "tags": list(row[9]) if row[9] else [],
+        "source_module": row[10],
+        "parent_asset_id": str(row[11]) if row[11] else None,
+        "project_id": row[12],
+        "tags": list(row[13]) if row[13] else [],
     }
 
 
@@ -197,6 +268,9 @@ class WorkspaceStore:
         meta: dict[str, Any],
         file_ref: Optional[str],
         tags: list[str],
+        source_module: str = "workspace",
+        parent_asset_id: Optional[_uuid.UUID] = None,
+        project_id: Optional[str] = None,
     ) -> dict[str, Any]:
         with connect_pg(self.dsn) as conn, conn.cursor() as cur:
             # 先插入本体再同事务写标签, 最后带标签回读 — 不在 RETURNING 里放
@@ -206,11 +280,14 @@ class WorkspaceStore:
             # sensitive behavior; an explicit read-back is predictable).
             cur.execute(
                 f"""
-                INSERT INTO workspace_assets (owner, kind, title, meta_json, file_ref)
-                VALUES (%s, %s, %s, %s::jsonb, %s)
+                INSERT INTO workspace_assets
+                    (owner, kind, title, meta_json, file_ref,
+                     source_module, parent_asset_id, project_id)
+                VALUES (%s, %s, %s, %s::jsonb, %s, %s, %s, %s)
                 RETURNING {_ASSET_COLS}
                 """,
-                (owner, kind, title, json.dumps(meta), file_ref),
+                (owner, kind, title, json.dumps(meta), file_ref,
+                 source_module, parent_asset_id, project_id),
             )
             row = cur.fetchone()
             asset_id = str(row[0])
@@ -245,12 +322,81 @@ class WorkspaceStore:
             row = cur.fetchone()
         return _asset_row_to_dict(row) if row else None
 
+    # -- version chain (R5 资产互通 / R5 asset interop) ----------------------
+    def version_chain(self, asset_id: str) -> Optional[list[dict[str, Any]]]:
+        """Walk the version chain containing ``asset_id`` (root → leaf order).
+
+        EN: Two recursive CTEs — walk UP from the anchor asset to the chain
+        root via parent_asset_id, then walk DOWN from the root collecting
+        every member (live or soft-deleted) breadth-first by depth. Depth is
+        capped at _MAX_CHAIN_DEPTH so corrupted cyclic data cannot spin the
+        recursion forever (the API layer prevents cycles; this defends in
+        depth). Soft-deleted members stay in the chain with deleted_at
+        visible — a chain is a provenance view, not a live listing. Rows are
+        laid out exactly like _ASSET_COLS_WITH_TAGS with chain_depth
+        appended LAST so _asset_row_to_dict can be reused unchanged.
+
+        ZH: 两个递归 CTE — 先从锚点资产沿 parent_asset_id 向上找到链根, 再
+        从根向下按层收集整条链(含软删成员, deleted_at 如实可见)。版本链是
+        溯源视图, 不是存活列表。深度上限 _MAX_CHAIN_DEPTH 防御脏数据成环
+        (API 层已阻止成环, 此处纵深防御)。行布局与 _ASSET_COLS_WITH_TAGS
+        完全一致, 仅在末尾追加 chain_depth, 因此可直接复用
+        _asset_row_to_dict。
+        """
+        with connect_pg(self.dsn) as conn, conn.cursor() as cur:
+            cur.execute(
+                f"""
+                WITH RECURSIVE up AS (
+                    SELECT w.id AS id, w.parent_asset_id AS parent_asset_id, 0 AS depth
+                    FROM workspace_assets w WHERE w.id = %s
+                    UNION ALL
+                    SELECT w.id, w.parent_asset_id, up.depth + 1
+                    FROM workspace_assets w JOIN up ON w.id = up.parent_asset_id
+                    WHERE up.depth < {_MAX_CHAIN_DEPTH}
+                ),
+                root AS (
+                    SELECT id FROM up ORDER BY depth DESC LIMIT 1
+                ),
+                down AS (
+                    SELECT w.id AS id, 0 AS depth
+                    FROM workspace_assets w
+                    WHERE w.id = (SELECT id FROM root)
+                    UNION ALL
+                    SELECT w.id, down.depth + 1
+                    FROM workspace_assets w JOIN down ON w.parent_asset_id = down.id
+                    WHERE down.depth < {_MAX_CHAIN_DEPTH}
+                )
+                SELECT d.id, d.owner, d.kind, d.title, d.meta_json, d.file_ref,
+                       d.deleted_at, d.created_at, d.updated_at,
+                       d.source_module, d.parent_asset_id, d.project_id,
+                       COALESCE((SELECT array_agg(t.tag ORDER BY t.tag)
+                                 FROM asset_tags t WHERE t.asset_id = d.id), '{{}}')
+                           AS tags,
+                       down.depth AS chain_depth
+                FROM workspace_assets d JOIN down ON d.id = down.id
+                ORDER BY down.depth ASC, d.created_at ASC, d.id ASC
+                """,
+                (_uuid.UUID(asset_id),),
+            )
+            rows = cur.fetchall()
+        if not rows:
+            return None
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            item = _asset_row_to_dict(r)
+            item["chain_depth"] = int(r[14])
+            out.append(item)
+        return out
+
     def list_assets(
         self,
         *,
         owner: Optional[str] = None,
         kind: Optional[str] = None,
         tag: Optional[str] = None,
+        q: Optional[str] = None,
+        source_module: Optional[str] = None,
+        project_id: Optional[str] = None,
         include_deleted: bool = False,
         limit: int = 50,
         offset: int = 0,
@@ -272,6 +418,26 @@ class WorkspaceStore:
                 "workspace_assets.id AND tt.tag = %s)"
             )
             params.append(tag)
+        if q is not None:
+            # 统一搜索: 标题或标签的不区分大小写子串。LIKE 元字符(% _ \)必须
+            # 转义, 否则用户输入 "100%" 会变成通配符(既泄漏语义又可拖库)。
+            # ILIKE 的默认转义符就是反斜杠, 无需显式 ESCAPE 子句。
+            # Unified search: case-insensitive substring across title AND
+            # tags. LIKE metacharacters (% _ \) must be escaped or an input
+            # like "100%" turns into a wildcard. ILIKE's default escape
+            # character is the backslash; no explicit ESCAPE clause needed.
+            pattern = f"%{_escape_like(q)}%"
+            clauses.append(
+                "(title ILIKE %s OR EXISTS (SELECT 1 FROM asset_tags tq "
+                "WHERE tq.asset_id = workspace_assets.id AND tq.tag ILIKE %s))"
+            )
+            params.extend([pattern, pattern])
+        if source_module is not None:
+            clauses.append("source_module = %s")
+            params.append(source_module)
+        if project_id is not None:
+            clauses.append("project_id = %s")
+            params.append(project_id)
         if not include_deleted:
             clauses.append("deleted_at IS NULL")
         where = " AND ".join(clauses) if clauses else "TRUE"
@@ -304,9 +470,14 @@ class WorkspaceStore:
         file_ref: Optional[str] = None,
         file_ref_provided: bool = False,
         tags: Optional[list[str]] = None,
+        parent_asset_id: Optional[_uuid.UUID] = None,
+        parent_asset_id_provided: bool = False,
+        project_id: Optional[str] = None,
+        project_id_provided: bool = False,
     ) -> Optional[dict[str, Any]]:
-        # file_ref_provided 区分"未提供"与"显式置 null"(null = 清除引用)。
-        # file_ref_provided separates "absent" from "explicit null" (clears).
+        # *_provided 区分"未提供"与"显式置 null"(null = 清除引用/归属)。
+        # *_provided separates "absent" from "explicit null" (clears the
+        # reference / attribution).
         sets: list[str] = []
         params: list[Any] = []
         if title is not None:
@@ -318,6 +489,12 @@ class WorkspaceStore:
         if file_ref_provided:
             sets.append("file_ref = %s")
             params.append(file_ref)
+        if parent_asset_id_provided:
+            sets.append("parent_asset_id = %s")
+            params.append(parent_asset_id)
+        if project_id_provided:
+            sets.append("project_id = %s")
+            params.append(project_id)
         sets.append("updated_at = NOW()")
 
         with connect_pg(self.dsn) as conn, conn.cursor() as cur:
@@ -359,9 +536,11 @@ class WorkspaceStore:
         """Returns ("hard"|"soft", view) or None when the asset doesn't exist.
 
         EN: Reference scan (practice_records.analysis_ref, live sibling
-        assets' meta_json->>'parent_asset_id') decides soft vs hard delete.
+        assets' meta_json->>'parent_asset_id' legacy chain, live children via
+        the R5 parent_asset_id column) decides soft vs hard delete.
         ZH: 引用扫描(练习记录 analysis_ref、存活兄弟资产的
-        meta_json->>'parent_asset_id')决定软删或硬删。
+        meta_json->>'parent_asset_id' 旧版链、R5 parent_asset_id 列的存活
+        子版本)决定软删或硬删。
         """
         with connect_pg(self.dsn) as conn, conn.cursor() as cur:
             cur.execute(
@@ -386,12 +565,16 @@ class WorkspaceStore:
                            SELECT 1 FROM workspace_assets c
                            WHERE c.meta_json->>'parent_asset_id' = %s
                              AND c.id <> %s AND c.deleted_at IS NULL
+                       ) OR EXISTS(
+                           SELECT 1 FROM workspace_assets c
+                           WHERE c.parent_asset_id = %s
+                             AND c.deleted_at IS NULL
                        )
                 """,
-                # 前两参为 TEXT 列比较; 第三参显式传 UUID 对象(uuid 列比较)。
-                # First two compare TEXT columns; the third passes a UUID
-                # object for the uuid-column comparison.
-                (asset_id, asset_id, _uuid.UUID(asset_id)),
+                # 前两参为 TEXT 列比较; 第三、四参显式传 UUID 对象(uuid 列比较)。
+                # First two compare TEXT columns; the third and fourth pass a
+                # UUID object for the uuid-column comparisons.
+                (asset_id, asset_id, _uuid.UUID(asset_id), _uuid.UUID(asset_id)),
             )
             referenced = bool(cur.fetchone()[0])
 
@@ -499,6 +682,15 @@ class AssetCreate(BaseModel):
     meta: dict[str, Any] = Field(default_factory=dict)
     file_ref: Optional[str] = None
     tags: list[str] = Field(default_factory=list, max_length=_MAX_TAGS)
+    # R5 资产互通字段: 来源模块(缺省 workspace)、版本链父指针、项目归属。
+    # R5 interop fields: source module (default workspace), version-chain
+    # parent pointer, project attribution. parent_asset_id 是 UUID 字符串,
+    # 由 _parse_uuid_or_400 统一校验(400, 与路径参数同款消息格式)。
+    # parent_asset_id is a UUID string validated by _parse_uuid_or_400
+    # (400, same message shape as path parameters).
+    source_module: Optional[str] = Field(default=None, max_length=_MAX_SOURCE_MODULE_LEN)
+    parent_asset_id: Optional[str] = None
+    project_id: Optional[str] = Field(default=None, max_length=_MAX_PROJECT_ID_LEN)
 
 
 class AssetUpdate(BaseModel):
@@ -506,9 +698,15 @@ class AssetUpdate(BaseModel):
     meta: Optional[dict[str, Any]] = None
     file_ref: Optional[str] = None
     tags: Optional[list[str]] = Field(default=None, max_length=_MAX_TAGS)
+    # source_module 刻意不可改: 来源模块是溯源属性, 由创建方一次性归属。
+    # source_module is deliberately immutable: provenance belongs to the
+    # creating module and is attributed exactly once, at creation.
+    parent_asset_id: Optional[str] = None
+    project_id: Optional[str] = Field(default=None, max_length=_MAX_PROJECT_ID_LEN)
     # 显式区分"未提供"与"提供 None": model_fields_set 记录客户端真正给出的字段。
     # Distinguish "absent" from "explicit null": model_fields_set tells which
-    # fields the client actually sent (file_ref=null clears the reference).
+    # fields the client actually sent (file_ref=null clears the reference;
+    # project_id=null clears the attribution).
 
 
 class PracticeRecordCreate(BaseModel):
@@ -526,6 +724,38 @@ def _validate_meta_size(meta: dict[str, Any]) -> None:
             status_code=400,
             detail=f"meta exceeds {_MAX_META_BYTES} bytes of JSON",
         )
+
+
+def _escape_like(text: str) -> str:
+    r"""转义 LIKE/ILIKE 元字符(% _ \), 使 q 是纯子串语义而非通配符。
+
+    Escape LIKE/ILIKE metacharacters (% _ \) so ``q`` stays a plain
+    substring match instead of turning user input into wildcards. ILIKE's
+    default escape character is the backslash, so escaping alone is enough.
+    """
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _validate_source_module(raw: Optional[str]) -> str:
+    """规范化来源模块 slug: strip → lower → 空值回退 'workspace'。
+
+    Normalize the source-module slug: strip → lowercase → empty falls back
+    to 'workspace'. Deliberately no CHECK against KNOWN_SOURCE_MODULES —
+    the set is open (new modules attribute themselves without a migration);
+    length is capped by the pydantic field.
+    """
+    slug = (raw or "").strip().lower()
+    return slug or "workspace"
+
+
+def _validate_project_id(raw: Optional[str]) -> Optional[str]:
+    """规范化项目归属: strip, 空串归 None(不归属)。长度由 pydantic 上限把关。
+
+    Normalize the project attribution: strip; empty becomes None
+    (unattributed). Length is capped by the pydantic field.
+    """
+    value = (raw or "").strip()
+    return value or None
 
 
 def _validate_tags(tags: Optional[list[str]]) -> list[str]:
@@ -660,6 +890,60 @@ def _parse_uuid_or_400(value: str, what: str) -> _uuid.UUID:
         ) from exc
 
 
+def _validate_parent_for_versioning(
+    store: WorkspaceStore, parent_id: str, kind: str, *, self_id: Optional[str] = None
+) -> None:
+    """版本链父指针的语义校验(需要数据库 → 闸门之后执行)。
+
+    EN: The parent must (a) exist, (b) be live (not soft-deleted), (c) carry
+    the SAME kind — a version chain versions one artifact across edits, and
+    (d) not be a descendant of the asset being updated (cycle guard for
+    PATCH; at CREATE the new id does not exist yet, so no cycle is
+    possible). Failures answer 400 with an explicit machine-readable reason.
+
+    ZH: 父资产必须 (a) 存在, (b) 未软删, (c) 与新资产同类 — 版本链是对同一
+    产物跨次编辑的版本化, 跨类不成链; (d) 在 PATCH 场景不得是本资产的子孙
+    (成环防御; CREATE 时新 id 尚不存在, 不可能成环)。失败以 400 + 机读原因
+    回答。
+    """
+    parent = store.get_asset(parent_id)
+    if parent is None:
+        raise HTTPException(
+            status_code=400,
+            detail={"reason": "parent_asset_not_found",
+                    "message": f"parent asset '{parent_id}' does not exist"},
+        )
+    if parent["deleted_at"] is not None:
+        raise HTTPException(
+            status_code=400,
+            detail={"reason": "parent_asset_soft_deleted",
+                    "message": "parent asset is soft-deleted and cannot be versioned from"},
+        )
+    if parent["kind"] != kind:
+        raise HTTPException(
+            status_code=400,
+            detail={"reason": "parent_kind_mismatch",
+                    "message": (
+                        f"version chain requires the same kind: parent is "
+                        f"'{parent['kind']}', new asset is '{kind}'"
+                    )},
+        )
+    if self_id is not None:
+        # 环游防御: 沿 parent 链向上走, 途中撞见自身即拒绝(400)。
+        # Cycle guard: walk up the parent chain; hitting the asset being
+        # updated means the patch would close a loop → reject.
+        chain = store.version_chain(parent_id) or []
+        if any(item["id"] == self_id for item in chain):
+            raise HTTPException(
+                status_code=400,
+                detail={"reason": "version_cycle",
+                        "message": (
+                            "parent_asset_id would create a version chain cycle "
+                            f"(asset '{self_id}' is inside the chain of '{parent_id}')"
+                        )},
+            )
+
+
 # ---------------------------------------------------------------------------
 # Asset endpoints
 # ---------------------------------------------------------------------------
@@ -668,16 +952,23 @@ def list_assets(
     owner: Optional[str] = Query(default=None, max_length=_MAX_OWNER_LEN),
     kind: Optional[ASSET_KINDS] = Query(default=None),
     tag: Optional[str] = Query(default=None, max_length=_MAX_TAG_LEN),
+    q: Optional[str] = Query(default=None, max_length=_MAX_TITLE_LEN),
+    source_module: Optional[str] = Query(default=None, max_length=_MAX_SOURCE_MODULE_LEN),
+    project_id: Optional[str] = Query(default=None, max_length=_MAX_PROJECT_ID_LEN),
     include_deleted: bool = Query(default=False),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> dict[str, Any]:
-    """分页资产列表: owner/kind 过滤 + tag 搜索, 默认隐藏软删资产。"""
+    """分页资产列表: owner/kind/source_module/project 过滤 + q 统一搜索
+    (标题或标签不区分大小写子串) + tag 精确搜索, 默认隐藏软删资产。"""
     store = _store_or_503()
     items, total = store.list_assets(
         owner=owner,
         kind=kind,
         tag=tag,
+        q=q,
+        source_module=source_module,
+        project_id=project_id,
         include_deleted=include_deleted,
         limit=limit,
         offset=offset,
@@ -687,14 +978,27 @@ def list_assets(
 
 @router.post("/assets", status_code=201)
 def create_asset(req: AssetCreate) -> dict[str, Any]:
-    """创建资产; 输入校验(标签/文件引用/meta 尺寸)先于数据库闸门。"""
+    """创建资产; 语法校验(标签/文件引用/meta 尺寸)先于数据库闸门, 父版本
+    的语义校验(存在/同类/未软删)在闸门之后用真实数据回答。"""
     _validate_meta_size(req.meta)
     tags = _validate_tags(req.tags)
     file_ref = _validate_file_ref(req.file_ref)
+    source_module = _validate_source_module(req.source_module)
+    project_id = _validate_project_id(req.project_id)
+    parent_id = (
+        str(_parse_uuid_or_400(req.parent_asset_id, "parent_asset"))
+        if req.parent_asset_id is not None
+        else None
+    )
     store = _store_or_503()
+    if parent_id is not None:
+        _validate_parent_for_versioning(store, parent_id, req.kind)
     return store.create_asset(
         owner=req.owner, kind=req.kind, title=req.title,
         meta=req.meta, file_ref=file_ref, tags=tags,
+        source_module=source_module,
+        parent_asset_id=_uuid.UUID(parent_id) if parent_id else None,
+        project_id=project_id,
     )
 
 
@@ -726,10 +1030,30 @@ def update_asset(asset_id: str, req: AssetUpdate) -> dict[str, Any]:
         _validate_tags(req.tags)
     if req.meta is not None:
         _validate_meta_size(req.meta)
+    project_id = (
+        _validate_project_id(req.project_id)
+        if "project_id" in req.model_fields_set
+        else None
+    )
     file_ref_provided = "file_ref" in req.model_fields_set
     file_ref = _validate_file_ref(req.file_ref) if file_ref_provided else None
+    parent_provided = "parent_asset_id" in req.model_fields_set
+    parent_id: Optional[str] = None
+    if parent_provided and req.parent_asset_id is not None:
+        parent_id = str(_parse_uuid_or_400(req.parent_asset_id, "parent_asset"))
     store = _store_or_503()
     aid = str(_parse_uuid_or_400(asset_id, "asset"))
+    if parent_provided and parent_id is not None:
+        # 语义校验在闸门后: 父存在/同类/未软删/不成环(self_id=本资产)。
+        # 当前资产的 kind 用于同类校验; 资产不存在时直接 404(与 update 一致)。
+        # Semantic checks post-gate: parent exists / same kind / live / no
+        # cycle (self_id = the asset being patched). The current asset's kind
+        # feeds the same-kind check; a missing asset answers 404 (same as the
+        # update path would).
+        current = store.get_asset(aid)
+        if current is None:
+            raise HTTPException(status_code=404, detail=f"asset '{asset_id}' not found")
+        _validate_parent_for_versioning(store, parent_id, current["kind"], self_id=aid)
     updated = store.update_asset(
         aid,
         title=req.title,
@@ -739,6 +1063,10 @@ def update_asset(asset_id: str, req: AssetUpdate) -> dict[str, Any]:
         file_ref=file_ref,
         file_ref_provided=file_ref_provided,
         tags=req.tags,
+        parent_asset_id=_uuid.UUID(parent_id) if parent_id else None,
+        parent_asset_id_provided=parent_provided,
+        project_id=project_id,
+        project_id_provided="project_id" in req.model_fields_set,
     )
     if updated is None:
         raise HTTPException(status_code=404, detail=f"asset '{asset_id}' not found")
@@ -784,6 +1112,37 @@ def get_asset_file(asset_id: str) -> FileResponse:
         raise HTTPException(status_code=409, detail="asset has no file_ref")
     resolved = _controlled_file_or_error(asset["file_ref"])
     return FileResponse(resolved, filename=Path(asset["file_ref"]).name)
+
+
+@router.get("/assets/{asset_id}/versions")
+def get_asset_versions(asset_id: str) -> dict[str, Any]:
+    """版本链视图: 从任意成员出发返回整条链(根 → 最新, breadth-first)。
+
+    EN: The chain is a provenance view — soft-deleted members stay listed
+    with their ``deleted_at`` stamp, and each item carries ``chain_depth``
+    (0 = root). ``root_id`` / ``latest_id`` are convenience pointers for
+    deep-linking editors; ``count`` counts every member including
+    soft-deleted ones. A branching chain (two children share a parent —
+    allowed, no uniqueness constraint on parent_asset_id) lists every
+    member; the breadth-first order makes sibling groups adjacent.
+
+    ZH: 版本链是溯源视图 — 软删成员保留在链中并带 deleted_at 戳; 每项附
+    chain_depth(0 = 根)。root_id / latest_id 便于编辑器 deep-link 定位;
+    count 统计含软删在内的全部成员。分支链(parent_asset_id 无唯一约束,
+    允许多子)会列出全部分支成员; breadth-first 排序让同层成员相邻。
+    """
+    store = _store_or_503()
+    aid = str(_parse_uuid_or_400(asset_id, "asset"))
+    chain = store.version_chain(aid)
+    if chain is None:
+        raise HTTPException(status_code=404, detail=f"asset '{asset_id}' not found")
+    live_items = [item for item in chain if item["deleted_at"] is None]
+    return {
+        "root_id": chain[0]["id"] if chain else None,
+        "latest_id": live_items[-1]["id"] if live_items else None,
+        "count": len(chain),
+        "items": chain,
+    }
 
 
 # ---------------------------------------------------------------------------

@@ -269,3 +269,117 @@ CREATE TABLE IF NOT EXISTS asset_provenance (
     size_bytes BIGINT NOT NULL DEFAULT 0,
     audited_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- 10. Music Workspace 统一资产层(V1.0 workflow N 建表 + R5 资产互通扩展;
+--     R5 之前的库由迁移 0003→0005 原地补齐, 本段为引导新库的权威形态)。
+-- 10. Music Workspace unified asset layer (tables from V1.0 workflow N,
+--     extended for R5 asset interop; pre-R5 databases are upgraded in place
+--     by migrations 0003→0005, and this section is the authoritative shape
+--     bootstrapping fresh installs).
+--
+--     安全边界(如实标注): 单用户自托管为已验收模式 — owner 是客户端自报的
+--     普通标签(默认 'local'), 本段不含任何认证/行级安全, owner 不构成隔离
+--     边界。多用户模式未实现、未验收; 升级路径 = 真实认证(服务端校验身份,
+--     不接受客户端自报)→ owner 升级为 users(id) 外键并由服务端强制作用域 →
+--     跨用户隔离测试 → projects 表 + project_id 外键。设计上本段保留该路径,
+--     但不虚构已实现。
+--     SECURITY BOUNDARY (honest labeling): single-user self-hosting is the
+--     accepted, verified mode — owner is a client-supplied plain label
+--     (default 'local'); nothing here authenticates or isolates rows, and
+--     owner is NOT an isolation boundary. Multi-user mode is NEITHER
+--     implemented NOR accepted yet; the upgrade path = real authentication
+--     (server-validated identity, client-asserted owner rejected) → owner
+--     upgraded to an FK on users(id) with server-enforced scoping →
+--     cross-user isolation tests → projects table + project_id FK. This
+--     section keeps the path open by design but does not fake delivery.
+CREATE TABLE IF NOT EXISTS workspace_assets (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    owner TEXT NOT NULL DEFAULT 'local',
+    -- 七类资产: 乐谱/录音/生成音频/分析结果/练习记录/伴奏记录/动作分析。
+    -- 与 backend/app/api/workspace.py ASSET_KINDS 及迁移 0003→0005 一致。
+    -- Seven asset kinds: score / recording / generated audio / analysis /
+    -- practice / accompaniment record / motion analysis. Mirrors ASSET_KINDS
+    -- in workspace.py and the 0003→0005 migration chain.
+    kind TEXT NOT NULL CHECK (kind IN ('score', 'recording', 'generation', 'analysis', 'practice', 'accompaniment', 'motion')),
+    title TEXT NOT NULL,
+    meta_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    file_ref TEXT,
+    -- 来源模块 slug(产生该资产的平台模块; 刻意开放集合不加 CHECK — 新模块
+    -- 接入不应需要一次迁移; 已知取值: workspace | score_studio | academy |
+    -- maestro | motion | exam | ensemble | performance)。
+    -- Source-module slug (the platform module that produced the asset; an
+    -- open set ON PURPOSE, no CHECK — onboarding a new module must not
+    -- require a migration; known values: workspace | score_studio | academy
+    -- | maestro | motion | exam | ensemble | performance).
+    source_module TEXT NOT NULL DEFAULT 'workspace',
+    -- 版本链: 指向前一版本的指针(根版本为 NULL)。FK 用 ON DELETE SET NULL:
+    -- 父版本即使被裸 SQL 物理删除, 子版本也断链可查而非级联消失; API 层
+    -- 仍对被引用父版本做软删保护。
+    -- Version chain: pointer to the previous version (NULL = root). The FK
+    -- uses ON DELETE SET NULL: if a parent is ever removed by raw SQL its
+    -- children stay queryable with a severed link instead of cascading out
+    -- of existence; the API layer additionally soft-delete-protects
+    -- referenced parents.
+    parent_asset_id UUID REFERENCES workspace_assets(id) ON DELETE SET NULL,
+    -- 项目归属(可选): 不透明标识符 ≤128 字符; 多用户模式将绑定 projects 表
+    -- 外键(当前单用户 schema 无 projects 表, 不虚构)。
+    -- Optional project attribution: opaque identifier ≤128 chars; multi-user
+    -- mode will bind it to a projects-table FK (no projects table exists in
+    -- the single-user schema — stated, not faked).
+    project_id TEXT,
+    -- 软删戳: 仍被引用的资产在此置位而非物理删除(删除保护)。
+    -- Soft-delete stamp: referenced assets are marked, not removed.
+    deleted_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+-- 常用过滤轴: owner + kind + 时间倒序分页。
+-- Common filter axes: owner + kind + time-descending pagination.
+CREATE INDEX IF NOT EXISTS idx_workspace_assets_owner_kind
+    ON workspace_assets (owner, kind, created_at DESC);
+-- 存活资产(未软删)的偏重索引 — 列表页默认只看未删除资产。
+-- Partial index over live (non-soft-deleted) assets — list views exclude
+-- deleted rows by default.
+CREATE INDEX IF NOT EXISTS idx_workspace_assets_live
+    ON workspace_assets (owner, updated_at DESC)
+    WHERE deleted_at IS NULL;
+-- 版本链子查指针(parent_asset_id 非空的行远少于全表 → 偏重索引)。
+-- Child-pointer lookup for version chains (rows with a parent are a small
+-- fraction of the table → partial index).
+CREATE INDEX IF NOT EXISTS idx_workspace_assets_parent
+    ON workspace_assets (parent_asset_id)
+    WHERE parent_asset_id IS NOT NULL;
+-- 来源模块过滤 / source-module filter axis.
+CREATE INDEX IF NOT EXISTS idx_workspace_assets_source_module
+    ON workspace_assets (source_module);
+-- 项目归属过滤 / project-attribution filter axis.
+CREATE INDEX IF NOT EXISTS idx_workspace_assets_project
+    ON workspace_assets (project_id)
+    WHERE project_id IS NOT NULL;
+
+-- 练习记录: 结构化练习记录, 可引用分析类资产(user 是 PG 保留字 → 列名
+-- user_key, 契约字段仍叫 user)。
+-- Practice records: structured practice-session records, may reference an
+-- analysis asset (USER is a PG reserved word → column user_key; the API
+-- contract field stays "user").
+CREATE TABLE IF NOT EXISTS practice_records (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_key TEXT NOT NULL,
+    session_meta JSONB NOT NULL DEFAULT '{}'::jsonb,
+    analysis_ref TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_practice_records_user_time
+    ON practice_records (user_key, created_at DESC);
+
+-- 标签随资产硬删级联清理; 软删保留标签以便恢复。
+-- Tags cascade on hard delete; soft-deleted assets keep theirs for recovery.
+CREATE TABLE IF NOT EXISTS asset_tags (
+    asset_id UUID NOT NULL REFERENCES workspace_assets(id) ON DELETE CASCADE,
+    tag TEXT NOT NULL,
+    PRIMARY KEY (asset_id, tag)
+);
+-- 反向索引: 按标签搜资产(tag 搜索端点的主路径)。
+-- Reverse index: find assets by tag (primary path of tag search).
+CREATE INDEX IF NOT EXISTS idx_asset_tags_tag
+    ON asset_tags (tag, asset_id);

@@ -16,11 +16,19 @@ EN: Two honestly separated tiers:
      in-memory fake for PostgreSQL.
 
     Migration evidence-is-source: the store-tier session fixture applies the
-    REAL backend/alembic/versions/0003_workspace_tables.py source through a
-    stub ``op`` (same pattern as scripts/verify_postgres.py), so tests
-    exercise the shipped migration code rather than a copied DDL. A separate
-    test drives the full ``alembic upgrade head`` chain (0001→0002→0003) on a
-    scratch database, plus downgrade/upgrade round-trips.
+    REAL backend/alembic/versions/0003_workspace_tables.py AND
+    0005_workspace_asset_interop.py sources through a stub ``op`` (same
+    pattern as scripts/verify_postgres.py), so tests exercise the shipped
+    migration code rather than a copied DDL. Separate tests drive the full
+    ``alembic upgrade head`` chain (0001→…→0005) on a scratch database, the
+    schema.sql bootstrap path (0001 executes schema.sql; 0002…0005 must be
+    no-ops there), and 0005's downgrade/upgrade round-trip.
+
+    R5 (Agent Z) additions / R5 新增: kind 扩充(accompaniment/motion)、
+    source_module、parent_asset_id 版本链、project_id、q 统一搜索
+    (标题+标签, LIKE 元字符转义)、版本链端点、R5 列路径的软删保护、
+    裸 SQL 删除父版本时 FK SET NULL 语义、0005 迁移幂等与降级往返、
+    schema.sql 引导等价。
 
 ZH: 两层严格分开:
   A. 契约层(无 PG): 独立 FastAPI app 挂载 workspace 路由(test_arrange.py
@@ -49,6 +57,7 @@ import sys
 import types
 import uuid
 from pathlib import Path
+from typing import Optional
 
 import pytest
 
@@ -153,6 +162,62 @@ def test_update_null_file_ref_semantics_are_declared(contract_client):
 
 
 # ---------------------------------------------------------------------------
+# R5 contract additions — 资产互通字段(pydantic/手写校验先于数据库闸门)
+# ---------------------------------------------------------------------------
+def test_contract_new_kinds_validate_then_503(contract_client):
+    """R5 kind 扩充: accompaniment/motion 通过 pydantic 校验后被闸门 503 拦下;
+    无关值仍 422 — 校验面与 DB CHECK 同步扩, 不许出现"API 收、DB 拒"的裂缝。"""
+    for kind in ("accompaniment", "motion"):
+        res = contract_client.post(ASSET_URL, json={"kind": kind, "title": "t"})
+        assert res.status_code == 503, f"{kind} must pass validation, hit the DB gate"
+        assert res.json()["detail"]["reason"] == "database_unavailable"
+    res = contract_client.post(ASSET_URL, json={"kind": "bogus", "title": "t"})
+    assert res.status_code == 422
+    res = contract_client.get(ASSET_URL, params={"kind": "accompaniment"})
+    assert res.status_code == 503, "kind filter accepts the new values too"
+
+
+def test_contract_interop_field_validation_before_pg(contract_client):
+    """互通字段语法校验先于闸门: 父指针非法 UUID → 400; 超长 source/project
+    → 422; 合法组合通过校验 → 503(闸门)。"""
+    res = contract_client.post(
+        ASSET_URL, json={"kind": "score", "title": "t", "parent_asset_id": "not-a-uuid"}
+    )
+    assert res.status_code == 400
+    assert "invalid parent_asset id" in json.dumps(res.json()["detail"])
+    res = contract_client.post(
+        ASSET_URL, json={"kind": "score", "title": "t", "source_module": "x" * 65}
+    )
+    assert res.status_code == 422
+    res = contract_client.post(
+        ASSET_URL, json={"kind": "score", "title": "t", "project_id": "p" * 129}
+    )
+    assert res.status_code == 422
+    res = contract_client.post(
+        ASSET_URL,
+        json={
+            "kind": "score", "title": "t",
+            "source_module": "score_studio",
+            "project_id": "proj-1",
+            "parent_asset_id": str(uuid.uuid4()),
+        },
+    )
+    assert res.status_code == 503, "a syntactically valid interop payload reaches the gate"
+    assert res.json()["detail"]["reason"] == "database_unavailable"
+
+
+def test_contract_versions_endpoint_503_without_pg(contract_client):
+    """版本链端点在无 PG 时同样 503 + database_unavailable(不伪造空链)。"""
+    res = contract_client.get(f"{ASSET_URL}/{uuid.uuid4()}/versions")
+    assert res.status_code == 503
+    detail = res.json()["detail"]
+    assert detail["reason"] == "database_unavailable"
+    # 伪造空链结构(items/count/root_id)绝不能出现在 503 响应里。
+    # A fabricated chain shape (items/count/root_id) must never appear in 503.
+    assert "items" not in json.dumps(res.json())
+
+
+# ---------------------------------------------------------------------------
 # Tier B — real PostgreSQL integration (honest skip without PG)
 # ---------------------------------------------------------------------------
 PG_DSN = os.environ.get("WORKSPACE_TEST_DATABASE_URL", "").strip()
@@ -220,9 +285,120 @@ def _apply_0003_migration_source(dsn: str) -> list[str]:
     return executed
 
 
+def _load_migration_module(filename: str, module_name: str):
+    """加载真实迁移文件为模块(evidence-is-source 的公共装载步骤)。"""
+    mig_path = REPO / "backend" / "alembic" / "versions" / filename
+    spec = importlib.util.spec_from_file_location(module_name, mig_path)
+    assert spec is not None and spec.loader is not None
+    mig = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mig)
+    return mig
+
+
+def _apply_0005_migration_source(dsn: str) -> list[str]:
+    """Evidence-is-source: 在真实 PG 上执行随仓库交付的 0005 迁移源码。
+
+    EN: 0005 differs from 0003 in that it runs through ``op.get_bind()`` with
+    ``sa.text`` statements — the stub ``op`` therefore hands back a REAL
+    SQLAlchemy connection (driver selected to match connect_pg's preference:
+    psycopg v3 when importable, else the default psycopg2 dialect). Executed
+    statements are counted, the transaction is committed once at the end —
+    exactly what alembic's env.py would do around a real migration.
+
+    ZH: 0005 与 0003 的差异在于经 ``op.get_bind()`` 执行 ``sa.text`` 语句 —
+    stub ``op`` 因此回传真实 SQLAlchemy 连接(驱动选择与 connect_pg 的偏好
+    一致: 可导入 psycopg v3 则用 +psycopg, 否则默认 psycopg2 方言)。执行的
+    语句逐条计数, 事务在结束时统一提交 — 与 alembic env.py 包裹真实迁移的
+    行为一致。
+    """
+    import sqlalchemy as sa_mod
+
+    mig = _load_migration_module("0005_workspace_asset_interop.py", "mig0005_under_test")
+
+    try:
+        import psycopg  # noqa: F401  # psycopg v3 available → use its dialect
+
+        url = dsn.replace("postgresql://", "postgresql+psycopg://", 1)
+    except ImportError:
+        url = dsn  # 默认 psycopg2 方言 / default psycopg2 dialect
+    engine = sa_mod.create_engine(url)
+    conn = engine.connect()
+
+    real_alembic = sys.modules.get("alembic")
+    stub = types.ModuleType("alembic")
+    executed: list[str] = []
+
+    class _StubOp:
+        def get_bind(self):
+            return conn
+
+    real_execute = conn.execute
+
+    def _counting_execute(stmt, *args, **kwargs):
+        executed.append(str(stmt))
+        return real_execute(stmt, *args, **kwargs)
+
+    conn.execute = _counting_execute  # type: ignore[method-assign]
+    stub.op = _StubOp()
+    sys.modules["alembic"] = stub
+    try:
+        mig.upgrade()
+        conn.commit()
+    finally:
+        if real_alembic is not None:
+            sys.modules["alembic"] = real_alembic
+        else:
+            sys.modules.pop("alembic", None)
+        conn.close()
+        engine.dispose()
+
+    assert executed, "0005 migration emitted no SQL"
+    return executed
+
+
+def _run_0005_downgrade_source(dsn: str) -> None:
+    """同款 stub-op 模式执行 0005.downgrade()(降级往返测试用)。"""
+    import sqlalchemy as sa_mod
+
+    mig = _load_migration_module("0005_workspace_asset_interop.py", "mig0005_down_under_test")
+    try:
+        import psycopg  # noqa: F401
+
+        url = dsn.replace("postgresql://", "postgresql+psycopg://", 1)
+    except ImportError:
+        url = dsn
+    engine = sa_mod.create_engine(url)
+    conn = engine.connect()
+    real_alembic = sys.modules.get("alembic")
+    stub = types.ModuleType("alembic")
+
+    class _StubOp:
+        def get_bind(self):
+            return conn
+
+    stub.op = _StubOp()
+    sys.modules["alembic"] = stub
+    try:
+        mig.downgrade()
+        conn.commit()
+    finally:
+        if real_alembic is not None:
+            sys.modules["alembic"] = real_alembic
+        else:
+            sys.modules.pop("alembic", None)
+        conn.close()
+        engine.dispose()
+
+
 @pytest.fixture(scope="session")
 def ws_pg(pg_dsn):
+    # R5: 工作区表先按 0003 建立, 再由 0005 扩展(kind 七类/新列/FK/索引)。
+    # 0005 之后的 schema 才与当前 API 的 SELECT 列集(_ASSET_COLS)匹配。
+    # R5: the workspace tables come from 0003 and are extended by 0005 (seven
+    # kinds / new columns / FK / indexes). Only the post-0005 schema matches
+    # the API's current SELECT column list (_ASSET_COLS).
     _apply_0003_migration_source(pg_dsn)
+    _apply_0005_migration_source(pg_dsn)
     return pg_dsn
 
 
@@ -504,6 +680,572 @@ def test_pg_alembic_upgrade_head_chain(pg_dsn, monkeypatch):
             )
             assert cur.fetchone()[0] == 1
     finally:
+        with connect_pg(pg_dsn) as conn:
+            conn.autocommit = True
+            with conn.cursor() as cur:
+                try:
+                    cur.execute(f'DROP DATABASE IF EXISTS "{scratch}" WITH (FORCE)')
+                except Exception:
+                    cur.execute(f'DROP DATABASE IF EXISTS "{scratch}"')
+
+
+# ---------------------------------------------------------------------------
+# R5 asset interop (Agent Z) — kind 扩充 / 来源模块 / 项目归属 / 统一搜索
+# ---------------------------------------------------------------------------
+def test_pg_new_kinds_accepted_end_to_end(pg_client, owner_id):
+    """迁移 0005 的 CHECK 扩充实证: accompaniment/motion 在真实 PG 上
+    可写、可读、可按 kind 过滤 — DB 约束与 API Literal 同步扩。"""
+    for kind in ("accompaniment", "motion"):
+        r = pg_client.post(
+            ASSET_URL, json={"owner": owner_id, "kind": kind, "title": f"{kind} demo"}
+        )
+        assert r.status_code == 201, f"{kind} must be accepted by the 0005 CHECK"
+        body = r.json()
+        assert body["kind"] == kind
+        assert body["source_module"] == "workspace", "default source_module is workspace"
+    got = pg_client.get(ASSET_URL, params={"owner": owner_id, "kind": "motion"})
+    assert got.json()["total"] == 1 and got.json()["items"][0]["kind"] == "motion"
+    got2 = pg_client.get(ASSET_URL, params={"owner": owner_id, "kind": "accompaniment"})
+    assert got2.json()["total"] == 1 and got2.json()["items"][0]["kind"] == "accompaniment"
+
+
+def test_pg_source_module_default_normalize_and_filter(pg_client, owner_id):
+    """source_module: 缺省 workspace; 写入侧规范化为小写 slug; 过滤为精确
+    匹配(查询参数不做二次规范化)。"""
+    r1 = pg_client.post(
+        ASSET_URL,
+        json={"owner": owner_id, "kind": "score", "title": "from score studio",
+              "source_module": "  Score_Studio "},
+    )
+    assert r1.status_code == 201
+    assert r1.json()["source_module"] == "score_studio", "slug is stripped + lowercased"
+    r2 = pg_client.post(
+        ASSET_URL,
+        json={"owner": owner_id, "kind": "practice", "title": "academy record",
+              "source_module": "academy"},
+    )
+    assert r2.status_code == 201
+    only = pg_client.get(ASSET_URL, params={"owner": owner_id, "source_module": "score_studio"})
+    assert only.json()["total"] == 1
+    assert only.json()["items"][0]["source_module"] == "score_studio"
+    none = pg_client.get(ASSET_URL, params={"owner": owner_id, "source_module": "maestro"})
+    assert none.json()["total"] == 0
+    exact_only = pg_client.get(ASSET_URL, params={"owner": owner_id, "source_module": "SCORE_STUDIO"})
+    assert exact_only.json()["total"] == 0, "filter matches exactly; normalization is write-time"
+
+
+def test_pg_project_id_persist_filter_and_patch_clear(pg_client, owner_id):
+    """project_id: 写入(strip)/过滤(精确)/PATCH 显式 null 清除/未提供不动。"""
+    r = pg_client.post(
+        ASSET_URL,
+        json={"owner": owner_id, "kind": "score", "title": "in project",
+              "project_id": " proj-42 "},
+    )
+    assert r.status_code == 201
+    aid = r.json()["id"]
+    assert r.json()["project_id"] == "proj-42", "stripped on write"
+    hit = pg_client.get(ASSET_URL, params={"owner": owner_id, "project_id": "proj-42"})
+    assert hit.json()["total"] == 1 and hit.json()["items"][0]["id"] == aid
+    miss = pg_client.get(ASSET_URL, params={"owner": owner_id, "project_id": "proj-43"})
+    assert miss.json()["total"] == 0
+    unassigned = pg_client.post(
+        ASSET_URL, json={"owner": owner_id, "kind": "score", "title": "no project"}
+    )
+    assert unassigned.json()["project_id"] is None
+    # PATCH 显式 null → 清除; 之后按旧值过滤为空。
+    # PATCH with explicit null → clears; filtering by the old value yields none.
+    cleared = pg_client.patch(f"{ASSET_URL}/{aid}", json={"project_id": None})
+    assert cleared.status_code == 200 and cleared.json()["project_id"] is None
+    still = pg_client.get(ASSET_URL, params={"owner": owner_id, "project_id": "proj-42"})
+    assert still.json()["total"] == 0
+
+
+def test_pg_title_search_substring_case_and_like_escape(pg_client, owner_id):
+    """q 统一搜索: 标题不区分大小写子串; LIKE 元字符(% _)必须被转义为纯
+    字面量 — decoy 资产让"转义失效"必然多命中, 断言不是空转。"""
+    pg_client.post(ASSET_URL, json={"owner": owner_id, "kind": "score", "title": "Sonata Appassionata"})
+    pg_client.post(ASSET_URL, json={"owner": owner_id, "kind": "recording", "title": "warmup take 100%"})
+    # decoy: 含 "100" 但不含 "100%" — 转义失效时 %100%% 会把它也捞进来。
+    # decoy: contains "100" but not "100%" — a broken escape turns the query
+    # into a wildcard and this row would wrongly match.
+    pg_client.post(ASSET_URL, json={"owner": owner_id, "kind": "recording", "title": "counted to 100 today"})
+    pg_client.post(ASSET_URL, json={"owner": owner_id, "kind": "score", "title": "a_b_c literal"})
+    # decoy: "bzc" 含 b?c 模式 — 下划线未转义时 q="b_c" 会误中。
+    # decoy: "bzc" satisfies the b?c wildcard — an unescaped q="b_c" would hit it.
+    pg_client.post(ASSET_URL, json={"owner": owner_id, "kind": "score", "title": "bzc decoy"})
+
+    hit = pg_client.get(ASSET_URL, params={"owner": owner_id, "q": "appass"})
+    assert hit.json()["total"] == 1 and hit.json()["items"][0]["kind"] == "score"
+    upper = pg_client.get(ASSET_URL, params={"owner": owner_id, "q": "SONATA APPASSIONATA"})
+    assert upper.json()["total"] == 1, "case-insensitive substring"
+    pct = pg_client.get(ASSET_URL, params={"owner": owner_id, "q": "100%"})
+    assert pct.json()["total"] == 1 and pct.json()["items"][0]["title"] == "warmup take 100%"
+    underscore = pg_client.get(ASSET_URL, params={"owner": owner_id, "q": "b_c"})
+    assert underscore.json()["total"] == 1
+    assert underscore.json()["items"][0]["title"] == "a_b_c literal"
+    none = pg_client.get(ASSET_URL, params={"owner": owner_id, "q": "no-such-title-xyz"})
+    assert none.json()["total"] == 0
+
+
+def test_pg_unified_q_matches_tags_and_tag_param_still_exact(pg_client, owner_id):
+    """q 同时搜标签(与本地模式 title/tags 双匹配语义对齐); 旧 tag 参数的
+    精确匹配语义保持不变(向后兼容)。"""
+    pg_client.post(
+        ASSET_URL,
+        json={"owner": owner_id, "kind": "score", "title": "Untitled sketch", "tags": ["kreutzer"]},
+    )
+    hit = pg_client.get(ASSET_URL, params={"owner": owner_id, "q": "kreut"})
+    assert hit.json()["total"] == 1, "q reaches tags as a substring"
+    exact = pg_client.get(ASSET_URL, params={"owner": owner_id, "tag": "kreutzer"})
+    assert exact.json()["total"] == 1, "legacy tag param stays exact-match"
+    partial_tag = pg_client.get(ASSET_URL, params={"owner": owner_id, "tag": "kreut"})
+    assert partial_tag.json()["total"] == 0, "tag param must NOT degrade to substring"
+
+
+def test_pg_store_level_combined_filters(store, owner_id):
+    """store 层组合过滤(q + source_module + project_id)按 AND 组合。"""
+    a = store.create_asset(
+        owner=owner_id, kind="score", title="Solo Sonata", meta={}, file_ref=None,
+        tags=["s1"], source_module="score_studio", project_id="projA",
+    )
+    b = store.create_asset(
+        owner=owner_id, kind="motion", title="Motion capture", meta={}, file_ref=None,
+        tags=["m1"], source_module="motion", project_id="projB",
+    )
+    items, total = store.list_assets(owner=owner_id, q="sonata", source_module="score_studio")
+    assert total == 1 and items[0]["id"] == a["id"]
+    items, total = store.list_assets(owner=owner_id, project_id="projB")
+    assert total == 1 and items[0]["id"] == b["id"]
+    _items, total = store.list_assets(owner=owner_id, q="sonata", source_module="motion")
+    assert total == 0, "filters combine with AND"
+
+
+# ---------------------------------------------------------------------------
+# R5 — 版本链 / parent_asset_id
+# ---------------------------------------------------------------------------
+def _mk_versioned_chain(pg_client, owner_id, depth=3):
+    """构造 v1→v2→… 的线性版本链, 返回按序的资产 dict 列表。"""
+    chain = []
+    parent_id = None
+    for i in range(1, depth + 1):
+        payload = {"owner": owner_id, "kind": "score", "title": f"Kreutzer v{i}"}
+        if parent_id:
+            payload["parent_asset_id"] = parent_id
+        r = pg_client.post(ASSET_URL, json=payload)
+        assert r.status_code == 201
+        body = r.json()
+        if parent_id:
+            assert body["parent_asset_id"] == parent_id
+        chain.append(body)
+        parent_id = body["id"]
+    return chain
+
+
+def test_pg_version_chain_walk_from_any_member(pg_client, owner_id):
+    """版本链: 逐版创建; 从叶子/中间/根任一成员出发都取到整条链
+    (root→leaf, chain_depth 0..n-1), root/latest 指针正确。"""
+    v1, v2, v3 = _mk_versioned_chain(pg_client, owner_id, depth=3)
+    res = pg_client.get(f"{ASSET_URL}/{v3['id']}/versions")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["count"] == 3
+    assert body["root_id"] == v1["id"] and body["latest_id"] == v3["id"]
+    assert [i["id"] for i in body["items"]] == [v1["id"], v2["id"], v3["id"]]
+    assert [i["chain_depth"] for i in body["items"]] == [0, 1, 2]
+    mid = pg_client.get(f"{ASSET_URL}/{v2['id']}/versions").json()
+    assert mid["count"] == 3 and mid["items"][0]["id"] == v1["id"]
+    top = pg_client.get(f"{ASSET_URL}/{v1['id']}/versions").json()
+    assert top["count"] == 3 and top["latest_id"] == v3["id"]
+
+
+def test_pg_version_chain_branch_lists_all_members(pg_client, owner_id):
+    """分支链(两子同父, parent 无唯一约束)全成员可见, breadth-first 同层
+    相邻 — 不因分支丢成员, 也不虚构线性顺序。"""
+    root = pg_client.post(
+        ASSET_URL, json={"owner": owner_id, "kind": "score", "title": "root"}
+    ).json()
+    b1 = pg_client.post(
+        ASSET_URL,
+        json={"owner": owner_id, "kind": "score", "title": "branch A",
+              "parent_asset_id": root["id"]},
+    ).json()
+    b2 = pg_client.post(
+        ASSET_URL,
+        json={"owner": owner_id, "kind": "score", "title": "branch B",
+              "parent_asset_id": root["id"]},
+    ).json()
+    body = pg_client.get(f"{ASSET_URL}/{b2['id']}/versions").json()
+    assert body["count"] == 3 and body["root_id"] == root["id"]
+    depths = [i["chain_depth"] for i in body["items"]]
+    assert depths == [0, 1, 1], "breadth-first: same-depth siblings adjacent"
+    assert {i["id"] for i in body["items"]} == {root["id"], b1["id"], b2["id"]}
+
+
+def test_pg_parent_validation_semantics(pg_client, owner_id):
+    """父指针语义校验(闸门后): 不存在→400 parent_asset_not_found; 软删→
+    400 parent_asset_soft_deleted; 跨类→400 parent_kind_mismatch;
+    非法 UUID → 400(闸门前)。"""
+    res = pg_client.post(
+        ASSET_URL,
+        json={"owner": owner_id, "kind": "score", "title": "orphan",
+              "parent_asset_id": str(uuid.uuid4())},
+    )
+    assert res.status_code == 400
+    assert res.json()["detail"]["reason"] == "parent_asset_not_found"
+
+    parent = pg_client.post(
+        ASSET_URL, json={"owner": owner_id, "kind": "analysis", "title": "P"}
+    ).json()
+    rec = pg_client.post(
+        RECORD_URL, json={"user": owner_id, "session_meta": {}, "analysis_ref": parent["id"]}
+    ).json()
+    assert pg_client.delete(f"{ASSET_URL}/{parent['id']}").json()["mode"] == "soft"
+    res2 = pg_client.post(
+        ASSET_URL,
+        json={"owner": owner_id, "kind": "analysis", "title": "child of soft-deleted",
+              "parent_asset_id": parent["id"]},
+    )
+    assert res2.status_code == 400
+    assert res2.json()["detail"]["reason"] == "parent_asset_soft_deleted"
+
+    live_other_kind = pg_client.post(
+        ASSET_URL, json={"owner": owner_id, "kind": "analysis", "title": "A-live"}
+    ).json()
+    res3 = pg_client.post(
+        ASSET_URL,
+        json={"owner": owner_id, "kind": "recording", "title": "cross-kind child",
+              "parent_asset_id": live_other_kind["id"]},
+    )
+    assert res3.status_code == 400
+    assert res3.json()["detail"]["reason"] == "parent_kind_mismatch"
+
+    res4 = pg_client.post(
+        ASSET_URL,
+        json={"owner": owner_id, "kind": "score", "title": "bad uuid",
+              "parent_asset_id": "definitely-not-a-uuid"},
+    )
+    assert res4.status_code == 400
+    assert "invalid parent_asset id" in json.dumps(res4.json()["detail"])
+
+    # 清理: 解除引用后 parent 可硬删(证明软删态是引用保护的实现细节)。
+    # Cleanup: once unreferenced, the parent hard-deletes (soft-delete is a
+    # reference-protection mechanism, not a life sentence).
+    assert pg_client.delete(f"{RECORD_URL}/{rec['id']}").status_code == 200
+    assert pg_client.delete(f"{ASSET_URL}/{parent['id']}").json()["mode"] == "hard"
+
+
+def test_pg_version_cycle_rejected_on_patch(pg_client, owner_id):
+    """PATCH 成环防御: 把链中成员的 parent 指回其子孙 → 400 version_cycle;
+    合法重挂(叶子改挂根, 形成分支)→ 200 且链形如实反映。"""
+    v1, v2, v3 = _mk_versioned_chain(pg_client, owner_id, depth=3)
+    res = pg_client.patch(
+        f"{ASSET_URL}/{v2['id']}", json={"parent_asset_id": v3["id"]}
+    )
+    assert res.status_code == 400
+    assert res.json()["detail"]["reason"] == "version_cycle"
+    # 数据未被动过: 链仍是线性三条。
+    # The chain is untouched: still a linear three-node chain.
+    still = pg_client.get(f"{ASSET_URL}/{v3['id']}/versions").json()
+    assert still["count"] == 3 and [i["id"] for i in still["items"]] == [v1["id"], v2["id"], v3["id"]]
+
+    ok = pg_client.patch(
+        f"{ASSET_URL}/{v3['id']}", json={"parent_asset_id": v1["id"]}
+    )
+    assert ok.status_code == 200 and ok.json()["parent_asset_id"] == v1["id"]
+    branched = pg_client.get(f"{ASSET_URL}/{v2['id']}/versions").json()
+    assert branched["count"] == 3
+    assert [i["chain_depth"] for i in branched["items"]] == [0, 1, 1]
+
+    # 显式置 null → 脱链成根(允许的修复路径)。
+    # Explicit null → detach from the chain (an allowed repair path).
+    detached = pg_client.patch(
+        f"{ASSET_URL}/{v3['id']}", json={"parent_asset_id": None}
+    )
+    assert detached.status_code == 200 and detached.json()["parent_asset_id"] is None
+    lone = pg_client.get(f"{ASSET_URL}/{v3['id']}/versions").json()
+    assert lone["count"] == 1 and lone["root_id"] == v3["id"]
+
+
+def test_pg_soft_delete_protects_version_parents(pg_client, owner_id):
+    """删除保护(R5 列路径): 有存活子版本的父版本软删; 子版本移除后父版本
+    可硬删 — 保护与解除引用都走真实 PG。"""
+    v1, v2 = _mk_versioned_chain(pg_client, owner_id, depth=2)
+    dele = pg_client.delete(f"{ASSET_URL}/{v1['id']}")
+    assert dele.status_code == 200 and dele.json()["mode"] == "soft"
+    assert "referenced" in dele.json()["reason"]
+    # 子版本自身无引用 → 硬删; 之后父版本不再被引用 → 硬删。
+    # The leaf has no references → hard delete; then the parent is
+    # unreferenced → hard delete too.
+    assert pg_client.delete(f"{ASSET_URL}/{v2['id']}").json()["mode"] == "hard"
+    assert pg_client.delete(f"{ASSET_URL}/{v1['id']}").json()["mode"] == "hard"
+    assert pg_client.get(f"{ASSET_URL}/{v1['id']}").status_code == 404
+
+
+def test_pg_legacy_meta_parent_reference_still_protects(store, owner_id):
+    """向后兼容: 旧客户端经 meta_json.parent_asset_id 建立的引用仍触发软删
+    保护; 指向不存在 id 的悬空引用不阻止硬删。"""
+    a = store.create_asset(owner=owner_id, kind="analysis", title="legacy parent",
+                           meta={}, file_ref=None, tags=[])
+    _child = store.create_asset(owner=owner_id, kind="analysis", title="legacy child",
+                                meta={"parent_asset_id": a["id"]}, file_ref=None, tags=[])
+    mode, _view = store.delete_asset(a["id"])
+    assert mode == "soft", "legacy meta-based chains keep their soft-delete protection"
+    dangling = store.create_asset(owner=owner_id, kind="analysis", title="dangling meta ref",
+                                  meta={"parent_asset_id": str(uuid.uuid4())},
+                                  file_ref=None, tags=[])
+    mode_b, _ = store.delete_asset(dangling["id"])
+    assert mode_b == "hard", "a meta reference to a nonexistent id is not a real reference"
+
+
+def test_pg_parent_fk_set_null_on_raw_sql_delete(pg_client, ws_pg, owner_id):
+    """DB 级语义(纵深防御): 绕过 API 用裸 SQL 物理删除父版本时, 子版本的
+    parent_asset_id 由 FK ON DELETE SET NULL 置空 — 断链可查而非级联消失。"""
+    v1, v2 = _mk_versioned_chain(pg_client, owner_id, depth=2)
+    with connect_pg(ws_pg) as conn, conn.cursor() as cur:
+        cur.execute("DELETE FROM workspace_assets WHERE id = %s", (uuid.UUID(v1["id"]),))
+        conn.commit()
+    child = pg_client.get(f"{ASSET_URL}/{v2['id']}")
+    assert child.status_code == 200, "child survives the raw parent delete"
+    assert child.json()["parent_asset_id"] is None, "FK SET NULL severed the link visibly"
+
+
+# ---------------------------------------------------------------------------
+# R5 — 迁移 0005 幂等 / 降级往返 / schema.sql 引导等价
+# ---------------------------------------------------------------------------
+def _kind_check_def(dsn: str) -> Optional[str]:
+    with connect_pg(dsn) as conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+            "WHERE conrelid = 'workspace_assets'::regclass AND contype = 'c' "
+            "AND conname = 'workspace_assets_kind_check'"
+        )
+        row = cur.fetchone()
+    return row[0] if row else None
+
+
+def _workspace_columns(dsn: str) -> set[str]:
+    with connect_pg(dsn) as conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_name = 'workspace_assets'"
+        )
+        cols = {r[0] for r in cur.fetchall()}
+    return cols
+
+
+def test_pg_migration_0005_upgrade_roundtrip_on_0003_shape(pg_dsn, monkeypatch):
+    """0005 源码于 0003 形态库: 升级(7 类+新列+FK)→ 幂等重放(仍恰一个
+    kind CHECK)→ 降级还原 5 类 → 再升级恢复。全程真实 PG。"""
+    scratch = f"vs_ws_m5_{uuid.uuid4().hex[:12]}"
+    base = pg_dsn.rsplit("/", 1)[0]
+    with connect_pg(pg_dsn) as conn:
+        conn.autocommit = True
+        with conn.cursor() as cur:
+            cur.execute(f'CREATE DATABASE "{scratch}"')
+    mig_dsn = f"{base}/{scratch}"
+    try:
+        # 0003 形态(旧库): kind 约束只有五类, 无新列。
+        # 0003 shape (pre-R5 database): five-kind constraint, no new columns.
+        _apply_0003_migration_source(mig_dsn)
+        old_def = _kind_check_def(mig_dsn)
+        assert old_def is not None and "accompaniment" not in old_def
+        assert "source_module" not in _workspace_columns(mig_dsn)
+
+        # 升级 0005: 七类约束 + 三新列 + FK + 索引。
+        # Upgrade 0005: seven-kind constraint + three new columns + FK + indexes.
+        _apply_0005_migration_source(mig_dsn)
+        new_def = _kind_check_def(mig_dsn)
+        assert new_def is not None
+        for kind in ("score", "recording", "generation", "analysis", "practice",
+                     "accompaniment", "motion"):
+            assert f"'{kind}'" in new_def, f"0005 CHECK must admit {kind}"
+        cols = _workspace_columns(mig_dsn)
+        for col in ("source_module", "parent_asset_id", "project_id"):
+            assert col in cols, f"0005 must add {col}"
+        with connect_pg(mig_dsn) as conn, conn.cursor() as cur:
+            cur.execute(
+                "SELECT COUNT(*) FROM pg_constraint WHERE conrelid = "
+                "'workspace_assets'::regclass AND contype = 'f'"
+            )
+            assert cur.fetchone()[0] == 1, "exactly one FK (parent_asset_id → id)"
+            cur.execute(
+                "SELECT COUNT(*) FROM pg_indexes WHERE tablename = 'workspace_assets' "
+                "AND indexname IN ('idx_workspace_assets_parent', "
+                "'idx_workspace_assets_source_module', 'idx_workspace_assets_project')"
+            )
+            assert cur.fetchone()[0] == 3, "three R5 lookup indexes present"
+        # 新类别真的可写(CHECK 不是纸面声明)。
+        # The new kinds are actually writable (the CHECK is not paper).
+        with connect_pg(mig_dsn) as conn, conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO workspace_assets (owner, kind, title) "
+                "VALUES ('migtest', 'accompaniment', 'it works') "
+                "RETURNING source_module"
+            )
+            assert cur.fetchone()[0] == "workspace"
+            conn.commit()
+        # 非法 kind 必须被 CHECK 拒绝 — 独立事务, 污染插入不带入后续步骤。
+        # A bogus kind must be rejected by the CHECK — isolated transaction so
+        # the poisoned insert never reaches later steps.
+        violated = False
+        with connect_pg(mig_dsn) as conn, conn.cursor() as cur:
+            try:
+                cur.execute(
+                    "INSERT INTO workspace_assets (owner, kind, title) "
+                    "VALUES ('migtest', 'bogus', 'must fail')"
+                )
+                conn.commit()
+            except Exception as exc:
+                violated = True
+                conn.rollback()
+                assert "check" in str(exc).lower() or "CheckViolation" in type(exc).__name__, (
+                    f"expected a CHECK violation, got {type(exc).__name__}: {exc}"
+                )
+        assert violated, "bogus kind must violate the 0005 CHECK"
+
+        # 幂等重放: 同一迁移再跑一遍 — 成功且仍恰一个 kind CHECK。
+        # Idempotent replay: the same migration again — succeeds with exactly
+        # one kind CHECK.
+        _apply_0005_migration_source(mig_dsn)
+        with connect_pg(mig_dsn) as conn, conn.cursor() as cur:
+            cur.execute(
+                "SELECT COUNT(*) FROM pg_constraint WHERE conrelid = "
+                "'workspace_assets'::regclass AND contype = 'c' "
+                "AND pg_get_constraintdef(oid) LIKE '%kind%'"
+            )
+            assert cur.fetchone()[0] == 1, "no stray duplicate kind CHECK after replay"
+        replay_def = _kind_check_def(mig_dsn)
+        assert replay_def is not None and "'motion'" in replay_def
+
+        # 降级: 还原 0003 形态(列消失, 约束回到五类)。
+        # Downgrade: back to the 0003 shape (columns gone, five kinds again).
+        _run_0005_downgrade_source(mig_dsn)
+        down_def = _kind_check_def(mig_dsn)
+        assert down_def is not None and "accompaniment" not in down_def and "'motion'" not in down_def
+        cols = _workspace_columns(mig_dsn)
+        for col in ("source_module", "parent_asset_id", "project_id"):
+            assert col not in cols, f"downgrade must drop {col}"
+
+        # 再升级恢复 R5 形态(往返一致)。
+        # Re-upgrade restores the R5 shape (round-trip consistency).
+        _apply_0005_migration_source(mig_dsn)
+        final_def = _kind_check_def(mig_dsn)
+        assert final_def is not None and "'motion'" in final_def
+        assert "source_module" in _workspace_columns(mig_dsn)
+    finally:
+        with connect_pg(pg_dsn) as conn:
+            conn.autocommit = True
+            with conn.cursor() as cur:
+                cur.execute(f'DROP DATABASE IF EXISTS "{scratch}" WITH (FORCE)')
+
+
+def test_pg_schema_sql_bootstrap_then_alembic_head_is_noop(pg_dsn, monkeypatch):
+    """引导等价: 全新库先应用 schema.sql(=0001), 再 alembic upgrade head —
+    0002…0005 必须全部幂等空操作, 终态与迁移链路径一致(七类约束/三新列/
+    资产可写)。"""
+    from alembic import command
+    from alembic.config import Config
+
+    scratch = f"vs_ws_boot_{uuid.uuid4().hex[:12]}"
+    base = pg_dsn.rsplit("/", 1)[0]
+    with connect_pg(pg_dsn) as conn:
+        conn.autocommit = True
+        with conn.cursor() as cur:
+            cur.execute(f'CREATE DATABASE "{scratch}"')
+    mig_dsn = f"{base}/{scratch}"
+    try:
+        monkeypatch.setenv("DATABASE_URL", mig_dsn)
+        cfg = Config(str(REPO / "backend" / "alembic.ini"))
+        cfg.set_main_option("script_location", str(REPO / "backend" / "alembic"))
+
+        command.upgrade(cfg, "0001_initial_v04")  # = schema.sql bootstrap
+        # 引导态就已带 R5 形态(schema.sql 是权威形态)。
+        # The bootstrap shape already carries the R5 shape (schema.sql is
+        # authoritative).
+        boot_def = _kind_check_def(mig_dsn)
+        assert boot_def is not None and "'accompaniment'" in boot_def and "'motion'" in boot_def
+        assert {"source_module", "parent_asset_id", "project_id"} <= _workspace_columns(mig_dsn)
+
+        command.upgrade(cfg, "head")  # 0002…0005 must all be no-ops
+        head_def = _kind_check_def(mig_dsn)
+        assert head_def == boot_def, "incremental migrations must not drift the shape"
+        with connect_pg(mig_dsn) as conn, conn.cursor() as cur:
+            cur.execute(
+                "SELECT COUNT(*) FROM pg_constraint WHERE conrelid = "
+                "'workspace_assets'::regclass AND contype = 'c' "
+                "AND pg_get_constraintdef(oid) LIKE '%kind%'"
+            )
+            assert cur.fetchone()[0] == 1
+            cur.execute(
+                "INSERT INTO workspace_assets (owner, kind, title, source_module, project_id) "
+                "VALUES ('boot', 'motion', 'bootstrapped', 'motion_studio', 'p1') RETURNING id"
+            )
+            inserted = str(cur.fetchone()[0])
+            conn.commit()
+        # 端到端: 引导库上 API 也能走通 CRUD(真实 DSN 注入)。
+        # End to end: the API also works against the bootstrapped database.
+        monkeypatch.setenv("DATABASE_URL", mig_dsn)
+        app = FastAPI()
+        app.include_router(ws.router, prefix="/api/v1")
+        boot_client = TestClient(app)
+        got = boot_client.get(f"{ASSET_URL}/{inserted}")
+        assert got.status_code == 200 and got.json()["kind"] == "motion"
+        listed = boot_client.get(ASSET_URL, params={"owner": "boot", "kind": "motion"})
+        assert listed.json()["total"] == 1
+        # 二次 upgrade head 仍无害(alembic 版本表幂等)。
+        command.upgrade(cfg, "head")
+    finally:
+        monkeypatch.delenv("DATABASE_URL", raising=False)
+        with connect_pg(pg_dsn) as conn:
+            conn.autocommit = True
+            with conn.cursor() as cur:
+                try:
+                    cur.execute(f'DROP DATABASE IF EXISTS "{scratch}" WITH (FORCE)')
+                except Exception:
+                    cur.execute(f'DROP DATABASE IF EXISTS "{scratch}"')
+
+
+def test_pg_alembic_0005_step_downgrade_restores_0003_shape(pg_dsn, monkeypatch):
+    """alembic 命令链上的 0005 单步降级: head → 0004 后列消失/约束回五类 →
+    再升 head 恢复(与 0003 的表级降级正交)。"""
+    from alembic import command
+    from alembic.config import Config
+
+    scratch = f"vs_ws_m5d_{uuid.uuid4().hex[:12]}"
+    base = pg_dsn.rsplit("/", 1)[0]
+    with connect_pg(pg_dsn) as conn:
+        conn.autocommit = True
+        with conn.cursor() as cur:
+            cur.execute(f'CREATE DATABASE "{scratch}"')
+    mig_dsn = f"{base}/{scratch}"
+    try:
+        monkeypatch.setenv("DATABASE_URL", mig_dsn)
+        cfg = Config(str(REPO / "backend" / "alembic.ini"))
+        cfg.set_main_option("script_location", str(REPO / "backend" / "alembic"))
+        command.upgrade(cfg, "head")
+        assert "'motion'" in (_kind_check_def(mig_dsn) or "")
+
+        command.downgrade(cfg, "0004_score_studio_job_types")
+        down_def = _kind_check_def(mig_dsn)
+        assert down_def is not None
+        assert "'motion'" not in down_def and "accompaniment" not in down_def
+        cols = _workspace_columns(mig_dsn)
+        for col in ("source_module", "parent_asset_id", "project_id"):
+            assert col not in cols
+        # 0003 的表本体在单步降级后仍在。
+        # The 0003 tables themselves survive the single-step downgrade.
+        with connect_pg(mig_dsn) as conn, conn.cursor() as cur:
+            cur.execute(
+                "SELECT COUNT(*) FROM information_schema.tables "
+                "WHERE table_name = 'workspace_assets'"
+            )
+            assert cur.fetchone()[0] == 1
+
+        command.upgrade(cfg, "head")
+        assert "'motion'" in (_kind_check_def(mig_dsn) or "")
+        assert "source_module" in _workspace_columns(mig_dsn)
+    finally:
+        monkeypatch.delenv("DATABASE_URL", raising=False)
         with connect_pg(pg_dsn) as conn:
             conn.autocommit = True
             with conn.cursor() as cur:
