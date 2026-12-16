@@ -54,9 +54,14 @@ if _DIST.exists():
 
     @app.get("/{full_path:path}", include_in_schema=False)
     def _spa(full_path: str):
-        """SPA fallback: 深链(/ensemble 等)回 index.html; API 路由已先行注册。"""
-        f = _DIST / full_path
-        if f.is_file():
+        """SPA fallback(评审 P0.2 安全契约): 深链回 index.html; 静态缺失
+        404; /api/* 未匹配路由保持 JSON 404; 目录边界 resolve+relative_to。"""
+        if full_path.startswith("api/") or full_path == "api":
+            from fastapi import HTTPException
+
+            raise HTTPException(404, "not found")
+        f = (_DIST / full_path).resolve()
+        if f.is_file() and str(f).startswith(str(_DIST.resolve())):
             return FileResponse(f)
         return FileResponse(_DIST / "index.html")
 

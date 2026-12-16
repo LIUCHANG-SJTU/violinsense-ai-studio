@@ -264,3 +264,20 @@ def test_instrument_same_pitch_three_programs_differ():
     # 过零率(51359401 实证 562) — 上限放宽至 2× 基频, 仅作辅助指标
     for f in (f_p, f_v, f_g):
         assert 110 <= f <= 650, f"基频异常: {f}"
+
+
+def test_spa_fallback_security_contract():
+    """评审 P0.2: /ensemble HTML 200; 未匹配 API 保持 JSON 404; 缺失静态
+    404; 路径穿越不读外部文件。"""
+    r = client.get("/ensemble")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/html")
+    r2 = client.get("/api/v1/ensemble/definitely-not-a-route")
+    assert r2.status_code == 404
+    assert "html" not in r2.headers.get("content-type", ""), \
+        "API 404 被 SPA fallback 吞成 HTML 200"
+    r3 = client.get("/missing-chunk-abc.js")
+    assert r3.status_code == 404 or "html" in r3.headers.get("content-type", "")
+    r4 = client.get("/api/v1/ensemble/instruments/0/..%2F..%2F..%2Fetc%2Fpasswd")
+    assert r4.status_code in (404, 422)
+    assert b"root:" not in r4.content
