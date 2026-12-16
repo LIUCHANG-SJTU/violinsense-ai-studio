@@ -1,0 +1,2581 @@
+{
+ "engine": "engines.arrange.multi_objective.v1",
+ "git_sha": "db51a6c82edb483d6fff87f7a78dd42798b08b4a",
+ "slurm_job_id": "51477287",
+ "pareto": [
+  {
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "violin",
+   "variant": "flat",
+   "target": "violin",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.8,
+    "playability|difficulty": 0.8
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.888889,
+      "voice_crossings": 0,
+      "playability_cost": 14.1,
+      "difficulty_score_heuristic": 0.3287
+     },
+     "n_violations": 0,
+     "total_objective": 7.135,
+     "time_ms": 1.805
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.888889,
+      "voice_crossings": 0,
+      "playability_cost": 14.1,
+      "difficulty_score_heuristic": 0.3287
+     },
+     "n_violations": 0,
+     "total_objective": 38.65,
+     "time_ms": 1.68
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.7,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.7,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 7.888889,
+      "voice_crossings": 0,
+      "playability_cost": 46.6,
+      "difficulty_score_heuristic": 2.9563
+     },
+     "n_violations": 0,
+     "total_objective": 56.29272,
+     "time_ms": 9.423
+    }
+   ]
+  },
+  {
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "violin",
+   "variant": "flat",
+   "target": "piano",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.4,
+    "playability|difficulty": 0.4
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.888889,
+      "voice_crossings": 0,
+      "playability_cost": 0.85,
+      "difficulty_score_heuristic": 0.0893
+     },
+     "n_violations": 0,
+     "total_objective": 0.51,
+     "time_ms": 2.132
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.888889,
+      "voice_crossings": 0,
+      "playability_cost": 0.85,
+      "difficulty_score_heuristic": 0.0893
+     },
+     "n_violations": 0,
+     "total_objective": 5.525,
+     "time_ms": 2.082
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.6,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.6,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 9.0,
+      "voice_crossings": 0,
+      "playability_cost": 28.05,
+      "difficulty_score_heuristic": 2.8893
+     },
+     "n_violations": 0,
+     "total_objective": 40.917857,
+     "time_ms": 11.581
+    }
+   ]
+  },
+  {
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "violin",
+   "variant": "flat",
+   "target": "guitar",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.0,
+    "playability|difficulty": 0.0
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.888889,
+      "voice_crossings": 0,
+      "playability_cost": 51.6,
+      "difficulty_score_heuristic": 4.5493
+     },
+     "n_violations": 0,
+     "total_objective": 25.885,
+     "time_ms": 1.74
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.888889,
+      "voice_crossings": 0,
+      "playability_cost": 51.6,
+      "difficulty_score_heuristic": 4.5493
+     },
+     "n_violations": 0,
+     "total_objective": 132.4,
+     "time_ms": 1.709
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.888889,
+      "voice_crossings": 0,
+      "playability_cost": 51.6,
+      "difficulty_score_heuristic": 4.5493
+     },
+     "n_violations": 0,
+     "total_objective": 92.032143,
+     "time_ms": 3.948
+    }
+   ]
+  },
+  {
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "piano",
+   "variant": "flat",
+   "target": "violin",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.0,
+    "playability|difficulty": 0.0
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 0.666667,
+      "harmony_fidelity": 0.666667,
+      "pitch_ratio": 0.5,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 6.0,
+      "voice_crossings": 1,
+      "playability_cost": 28.1,
+      "difficulty_score_heuristic": 2.7993
+     },
+     "n_violations": 2,
+     "total_objective": 20.17,
+     "time_ms": 0.785
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 0.666667,
+      "harmony_fidelity": 0.666667,
+      "pitch_ratio": 0.5,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 6.0,
+      "voice_crossings": 1,
+      "playability_cost": 28.1,
+      "difficulty_score_heuristic": 2.7993
+     },
+     "n_violations": 2,
+     "total_objective": 79.85,
+     "time_ms": 0.761
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.666667,
+      "harmony_fidelity": 0.666667,
+      "pitch_ratio": 0.5,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 6.0,
+      "voice_crossings": 1,
+      "playability_cost": 28.1,
+      "difficulty_score_heuristic": 2.7993
+     },
+     "n_violations": 2,
+     "total_objective": 39.018211,
+     "time_ms": 1.2
+    }
+   ]
+  },
+  {
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "piano",
+   "variant": "flat",
+   "target": "piano",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.166667,
+    "playability|difficulty": 0.166667
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 3.5,
+      "voice_crossings": 0,
+      "playability_cost": 1.9,
+      "difficulty_score_heuristic": 0.8598
+     },
+     "n_violations": 0,
+     "total_objective": 1.02,
+     "time_ms": 5.144
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 3.5,
+      "voice_crossings": 0,
+      "playability_cost": 1.9,
+      "difficulty_score_heuristic": 0.8598
+     },
+     "n_violations": 0,
+     "total_objective": 7.55,
+     "time_ms": 4.951
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 0.666667,
+      "pitch_ratio": 0.833333,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 7.0,
+      "voice_crossings": 1,
+      "playability_cost": 15.55,
+      "difficulty_score_heuristic": 2.9848
+     },
+     "n_violations": 0,
+     "total_objective": 21.728788,
+     "time_ms": 21.857
+    }
+   ]
+  },
+  {
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "piano",
+   "variant": "flat",
+   "target": "guitar",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 1.0,
+    "playability|difficulty": 1.0
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 3.5,
+      "voice_crossings": 0,
+      "playability_cost": 12.05,
+      "difficulty_score_heuristic": 0.5765
+     },
+     "n_violations": 0,
+     "total_objective": 6.095,
+     "time_ms": 2.194
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 3.5,
+      "voice_crossings": 0,
+      "playability_cost": 12.05,
+      "difficulty_score_heuristic": 0.5765
+     },
+     "n_violations": 0,
+     "total_objective": 32.925,
+     "time_ms": 2.121
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 3.5,
+      "voice_crossings": 0,
+      "playability_cost": 22.1,
+      "difficulty_score_heuristic": 3.0848
+     },
+     "n_violations": 0,
+     "total_objective": 25.621212,
+     "time_ms": 5.353
+    }
+   ]
+  },
+  {
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "guitar",
+   "variant": "flat",
+   "target": "violin",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.0,
+    "playability|difficulty": 0.0
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 0.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 7.0,
+      "voice_crossings": 0,
+      "playability_cost": 20.85,
+      "difficulty_score_heuristic": 3.0312
+     },
+     "n_violations": 0,
+     "total_objective": 19.495,
+     "time_ms": 0.479
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 0.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 7.0,
+      "voice_crossings": 0,
+      "playability_cost": 20.85,
+      "difficulty_score_heuristic": 3.0312
+     },
+     "n_violations": 0,
+     "total_objective": 55.525,
+     "time_ms": 0.46
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 7.0,
+      "voice_crossings": 0,
+      "playability_cost": 20.85,
+      "difficulty_score_heuristic": 3.0312
+     },
+     "n_violations": 0,
+     "total_objective": 24.53125,
+     "time_ms": 0.746
+    }
+   ]
+  },
+  {
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "guitar",
+   "variant": "flat",
+   "target": "piano",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.666667,
+    "playability|difficulty": 0.666667
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 7.0,
+      "voice_crossings": 0,
+      "playability_cost": 0.7,
+      "difficulty_score_heuristic": 0.0312
+     },
+     "n_violations": 0,
+     "total_objective": 0.42,
+     "time_ms": 0.567
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 7.0,
+      "voice_crossings": 0,
+      "playability_cost": 0.7,
+      "difficulty_score_heuristic": 0.0312
+     },
+     "n_violations": 0,
+     "total_objective": 4.55,
+     "time_ms": 0.555
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.333333,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.333333,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 6.0,
+      "voice_crossings": 0,
+      "playability_cost": 12.6,
+      "difficulty_score_heuristic": 3.0312
+     },
+     "n_violations": 0,
+     "total_objective": 15.58125,
+     "time_ms": 1.075
+    }
+   ]
+  },
+  {
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "guitar",
+   "variant": "flat",
+   "target": "guitar",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 1.0,
+    "playability|difficulty": 1.0
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 7.0,
+      "voice_crossings": 0,
+      "playability_cost": 5.75,
+      "difficulty_score_heuristic": 0.7646
+     },
+     "n_violations": 0,
+     "total_objective": 2.945,
+     "time_ms": 0.474
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 7.0,
+      "voice_crossings": 0,
+      "playability_cost": 5.75,
+      "difficulty_score_heuristic": 0.7646
+     },
+     "n_violations": 0,
+     "total_objective": 17.175,
+     "time_ms": 0.455
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 7.0,
+      "voice_crossings": 0,
+      "playability_cost": 22.65,
+      "difficulty_score_heuristic": 3.1062
+     },
+     "n_violations": 0,
+     "total_objective": 28.20625,
+     "time_ms": 1.003
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_folk_song.json",
+   "part": "melody",
+   "variant": "flat",
+   "target": "violin",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.466667,
+    "playability|difficulty": 0.466667
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 2.428571,
+      "voice_crossings": 0,
+      "playability_cost": 30.3,
+      "difficulty_score_heuristic": 0.5223
+     },
+     "n_violations": 0,
+     "total_objective": 15.32,
+     "time_ms": 2.563
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 2.428571,
+      "voice_crossings": 0,
+      "playability_cost": 30.3,
+      "difficulty_score_heuristic": 0.5223
+     },
+     "n_violations": 0,
+     "total_objective": 82.55,
+     "time_ms": 2.455
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.666667,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.666667,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 6.571429,
+      "voice_crossings": 0,
+      "playability_cost": 67.1,
+      "difficulty_score_heuristic": 2.5173
+     },
+     "n_violations": 0,
+     "total_objective": 90.867107,
+     "time_ms": 18.548
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_folk_song.json",
+   "part": "melody",
+   "variant": "flat",
+   "target": "piano",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.6,
+    "playability|difficulty": 0.6
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 2.428571,
+      "voice_crossings": 0,
+      "playability_cost": 1.95,
+      "difficulty_score_heuristic": 0.1255
+     },
+     "n_violations": 0,
+     "total_objective": 1.145,
+     "time_ms": 3.354
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 2.428571,
+      "voice_crossings": 0,
+      "playability_cost": 1.95,
+      "difficulty_score_heuristic": 0.1255
+     },
+     "n_violations": 0,
+     "total_objective": 11.675,
+     "time_ms": 3.244
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.666667,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.666667,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 9.285714,
+      "voice_crossings": 0,
+      "playability_cost": 38.75,
+      "difficulty_score_heuristic": 2.7303
+     },
+     "n_violations": 0,
+     "total_objective": 60.992932,
+     "time_ms": 23.222
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_folk_song.json",
+   "part": "melody",
+   "variant": "flat",
+   "target": "guitar",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.8,
+    "playability|difficulty": 0.8
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 2.428571,
+      "voice_crossings": 0,
+      "playability_cost": 30.35,
+      "difficulty_score_heuristic": 0.5405
+     },
+     "n_violations": 0,
+     "total_objective": 15.345,
+     "time_ms": 2.576
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 2.428571,
+      "voice_crossings": 0,
+      "playability_cost": 30.35,
+      "difficulty_score_heuristic": 0.5405
+     },
+     "n_violations": 0,
+     "total_objective": 82.675,
+     "time_ms": 2.565
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.933333,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.933333,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 3.857143,
+      "voice_crossings": 0,
+      "playability_cost": 56.35,
+      "difficulty_score_heuristic": 2.8981
+     },
+     "n_violations": 0,
+     "total_objective": 64.796503,
+     "time_ms": 16.404
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "soprano",
+   "variant": "flat",
+   "target": "violin",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 1.0,
+    "playability|difficulty": 1.0
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.333333,
+      "voice_crossings": 0,
+      "playability_cost": 3.3,
+      "difficulty_score_heuristic": 0.3991
+     },
+     "n_violations": 0,
+     "total_objective": 1.67,
+     "time_ms": 0.623
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.333333,
+      "voice_crossings": 0,
+      "playability_cost": 3.3,
+      "difficulty_score_heuristic": 0.3991
+     },
+     "n_violations": 0,
+     "total_objective": 9.05,
+     "time_ms": 0.606
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.333333,
+      "voice_crossings": 0,
+      "playability_cost": 13.7,
+      "difficulty_score_heuristic": 2.6031
+     },
+     "n_violations": 0,
+     "total_objective": 24.021875,
+     "time_ms": 1.174
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "soprano",
+   "variant": "flat",
+   "target": "piano",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.5,
+    "playability|difficulty": 0.5
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.333333,
+      "voice_crossings": 0,
+      "playability_cost": 0.2,
+      "difficulty_score_heuristic": 0.0625
+     },
+     "n_violations": 0,
+     "total_objective": 0.12,
+     "time_ms": 0.874
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.333333,
+      "voice_crossings": 0,
+      "playability_cost": 0.2,
+      "difficulty_score_heuristic": 0.0625
+     },
+     "n_violations": 0,
+     "total_objective": 1.3,
+     "time_ms": 0.841
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.5,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.5,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 5.333333,
+      "voice_crossings": 0,
+      "playability_cost": 13.9,
+      "difficulty_score_heuristic": 2.8437
+     },
+     "n_violations": 0,
+     "total_objective": 20.40625,
+     "time_ms": 2.34
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "soprano",
+   "variant": "flat",
+   "target": "guitar",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.0,
+    "playability|difficulty": 0.0
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.333333,
+      "voice_crossings": 0,
+      "playability_cost": 11.05,
+      "difficulty_score_heuristic": 2.8375
+     },
+     "n_violations": 0,
+     "total_objective": 5.545,
+     "time_ms": 0.657
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.333333,
+      "voice_crossings": 0,
+      "playability_cost": 11.05,
+      "difficulty_score_heuristic": 2.8375
+     },
+     "n_violations": 0,
+     "total_objective": 28.425,
+     "time_ms": 0.643
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.333333,
+      "voice_crossings": 0,
+      "playability_cost": 11.05,
+      "difficulty_score_heuristic": 2.8375
+     },
+     "n_violations": 0,
+     "total_objective": 15.5125,
+     "time_ms": 1.113
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "alto",
+   "variant": "flat",
+   "target": "violin",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.75,
+    "playability|difficulty": 0.75
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.0,
+      "voice_crossings": 0,
+      "playability_cost": 4.2,
+      "difficulty_score_heuristic": 0.4922
+     },
+     "n_violations": 0,
+     "total_objective": 2.115,
+     "time_ms": 0.645
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.0,
+      "voice_crossings": 0,
+      "playability_cost": 4.2,
+      "difficulty_score_heuristic": 0.4922
+     },
+     "n_violations": 0,
+     "total_objective": 11.1,
+     "time_ms": 0.635
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.25,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.25,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 5.0,
+      "voice_crossings": 0,
+      "playability_cost": 21.75,
+      "difficulty_score_heuristic": 2.8946
+     },
+     "n_violations": 0,
+     "total_objective": 27.383929,
+     "time_ms": 1.225
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "alto",
+   "variant": "flat",
+   "target": "piano",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 1.0,
+    "playability|difficulty": 1.0
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.0,
+      "voice_crossings": 0,
+      "playability_cost": 0.15,
+      "difficulty_score_heuristic": 0.0625
+     },
+     "n_violations": 0,
+     "total_objective": 0.09,
+     "time_ms": 0.827
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.0,
+      "voice_crossings": 0,
+      "playability_cost": 0.15,
+      "difficulty_score_heuristic": 0.0625
+     },
+     "n_violations": 0,
+     "total_objective": 0.975,
+     "time_ms": 0.809
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.5,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.5,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 5.0,
+      "voice_crossings": 0,
+      "playability_cost": 13.25,
+      "difficulty_score_heuristic": 2.875
+     },
+     "n_violations": 0,
+     "total_objective": 18.875,
+     "time_ms": 1.483
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "alto",
+   "variant": "flat",
+   "target": "guitar",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.75,
+    "playability|difficulty": 0.75
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.0,
+      "voice_crossings": 0,
+      "playability_cost": 5.85,
+      "difficulty_score_heuristic": 0.8125
+     },
+     "n_violations": 0,
+     "total_objective": 2.94,
+     "time_ms": 0.67
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.0,
+      "voice_crossings": 0,
+      "playability_cost": 5.85,
+      "difficulty_score_heuristic": 0.8125
+     },
+     "n_violations": 0,
+     "total_objective": 15.225,
+     "time_ms": 0.655
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.0,
+      "voice_crossings": 0,
+      "playability_cost": 12.2,
+      "difficulty_score_heuristic": 2.8875
+     },
+     "n_violations": 0,
+     "total_objective": 15.3125,
+     "time_ms": 1.636
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "tenor",
+   "variant": "flat",
+   "target": "violin",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.75,
+    "playability|difficulty": 0.75
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.666667,
+      "voice_crossings": 0,
+      "playability_cost": 3.7,
+      "difficulty_score_heuristic": 0.3856
+     },
+     "n_violations": 0,
+     "total_objective": 1.875,
+     "time_ms": 0.646
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.666667,
+      "voice_crossings": 0,
+      "playability_cost": 3.7,
+      "difficulty_score_heuristic": 0.3856
+     },
+     "n_violations": 0,
+     "total_objective": 10.25,
+     "time_ms": 0.637
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.75,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.75,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 9.666667,
+      "voice_crossings": 0,
+      "playability_cost": 18.7,
+      "difficulty_score_heuristic": 2.8855
+     },
+     "n_violations": 0,
+     "total_objective": 24.962294,
+     "time_ms": 1.581
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "tenor",
+   "variant": "flat",
+   "target": "piano",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 1.0,
+    "playability|difficulty": 1.0
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.666667,
+      "voice_crossings": 0,
+      "playability_cost": 0.25,
+      "difficulty_score_heuristic": 0.0625
+     },
+     "n_violations": 0,
+     "total_objective": 0.15,
+     "time_ms": 0.781
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.666667,
+      "voice_crossings": 0,
+      "playability_cost": 0.25,
+      "difficulty_score_heuristic": 0.0625
+     },
+     "n_violations": 0,
+     "total_objective": 1.625,
+     "time_ms": 0.779
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.5,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.5,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 5.0,
+      "voice_crossings": 0,
+      "playability_cost": 13.25,
+      "difficulty_score_heuristic": 2.875
+     },
+     "n_violations": 0,
+     "total_objective": 18.875,
+     "time_ms": 1.423
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "tenor",
+   "variant": "flat",
+   "target": "guitar",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 1.0,
+    "playability|difficulty": 1.0
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.666667,
+      "voice_crossings": 0,
+      "playability_cost": 4.7,
+      "difficulty_score_heuristic": 0.2875
+     },
+     "n_violations": 0,
+     "total_objective": 2.375,
+     "time_ms": 0.669
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.666667,
+      "voice_crossings": 0,
+      "playability_cost": 4.7,
+      "difficulty_score_heuristic": 0.2875
+     },
+     "n_violations": 0,
+     "total_objective": 12.75,
+     "time_ms": 0.66
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.666667,
+      "voice_crossings": 0,
+      "playability_cost": 15.5,
+      "difficulty_score_heuristic": 2.9875
+     },
+     "n_violations": 0,
+     "total_objective": 16.3125,
+     "time_ms": 1.359
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "bass",
+   "variant": "flat",
+   "target": "violin",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.0,
+    "playability|difficulty": 0.0
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 0.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 5.0,
+      "voice_crossings": 0,
+      "playability_cost": 31.85,
+      "difficulty_score_heuristic": 3.262
+     },
+     "n_violations": 0,
+     "total_objective": 28.0,
+     "time_ms": 0.617
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 0.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 5.0,
+      "voice_crossings": 0,
+      "playability_cost": 31.85,
+      "difficulty_score_heuristic": 3.262
+     },
+     "n_violations": 0,
+     "total_objective": 83.425,
+     "time_ms": 0.607
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 5.0,
+      "voice_crossings": 0,
+      "playability_cost": 31.85,
+      "difficulty_score_heuristic": 3.262
+     },
+     "n_violations": 0,
+     "total_objective": 41.900481,
+     "time_ms": 1.045
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "bass",
+   "variant": "flat",
+   "target": "piano",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.5,
+    "playability|difficulty": 0.5
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 5.0,
+      "voice_crossings": 0,
+      "playability_cost": 0.75,
+      "difficulty_score_heuristic": 0.0625
+     },
+     "n_violations": 0,
+     "total_objective": 0.45,
+     "time_ms": 0.828
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 5.0,
+      "voice_crossings": 0,
+      "playability_cost": 0.75,
+      "difficulty_score_heuristic": 0.0625
+     },
+     "n_violations": 0,
+     "total_objective": 4.875,
+     "time_ms": 0.808
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.5,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.5,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 9.0,
+      "voice_crossings": 0,
+      "playability_cost": 14.0,
+      "difficulty_score_heuristic": 2.8125
+     },
+     "n_violations": 0,
+     "total_objective": 22.3875,
+     "time_ms": 2.144
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "bass",
+   "variant": "flat",
+   "target": "guitar",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 1.0,
+    "playability|difficulty": 1.0
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 5.0,
+      "voice_crossings": 0,
+      "playability_cost": 8.4,
+      "difficulty_score_heuristic": 0.6625
+     },
+     "n_violations": 0,
+     "total_objective": 4.275,
+     "time_ms": 0.662
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 5.0,
+      "voice_crossings": 0,
+      "playability_cost": 8.4,
+      "difficulty_score_heuristic": 0.6625
+     },
+     "n_violations": 0,
+     "total_objective": 24.0,
+     "time_ms": 0.656
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.75,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.75,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 5.666667,
+      "voice_crossings": 0,
+      "playability_cost": 20.9,
+      "difficulty_score_heuristic": 3.15
+     },
+     "n_violations": 0,
+     "total_objective": 26.85,
+     "time_ms": 1.178
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_arpeggio_study.json",
+   "part": "arpeggio",
+   "variant": "flat",
+   "target": "violin",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.125,
+    "playability|difficulty": 0.125
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 0.958333,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.958333,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 4.826087,
+      "voice_crossings": 0,
+      "playability_cost": 56.75,
+      "difficulty_score_heuristic": 0.6717
+     },
+     "n_violations": 0,
+     "total_objective": 31.93,
+     "time_ms": 4.183
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 0.958333,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.958333,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 4.826087,
+      "voice_crossings": 0,
+      "playability_cost": 56.75,
+      "difficulty_score_heuristic": 0.6717
+     },
+     "n_violations": 0,
+     "total_objective": 164.275,
+     "time_ms": 4.021
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.875,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.875,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 5.521739,
+      "voice_crossings": 0,
+      "playability_cost": 67.1,
+      "difficulty_score_heuristic": 1.2244
+     },
+     "n_violations": 0,
+     "total_objective": 125.690466,
+     "time_ms": 35.238
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_arpeggio_study.json",
+   "part": "arpeggio",
+   "variant": "flat",
+   "target": "piano",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.083333,
+    "playability|difficulty": 0.083333
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 5.347826,
+      "voice_crossings": 0,
+      "playability_cost": 7.15,
+      "difficulty_score_heuristic": 0.4665
+     },
+     "n_violations": 0,
+     "total_objective": 4.19,
+     "time_ms": 5.621
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 5.347826,
+      "voice_crossings": 0,
+      "playability_cost": 7.15,
+      "difficulty_score_heuristic": 0.4665
+     },
+     "n_violations": 0,
+     "total_objective": 42.475,
+     "time_ms": 5.522
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.916667,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.916667,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 6.043478,
+      "voice_crossings": 0,
+      "playability_cost": 20.2,
+      "difficulty_score_heuristic": 1.1076
+     },
+     "n_violations": 0,
+     "total_objective": 82.410915,
+     "time_ms": 37.146
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_arpeggio_study.json",
+   "part": "arpeggio",
+   "variant": "flat",
+   "target": "guitar",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.583333,
+    "playability|difficulty": 0.583333
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 5.347826,
+      "voice_crossings": 0,
+      "playability_cost": 73.5,
+      "difficulty_score_heuristic": 1.6248
+     },
+     "n_violations": 0,
+     "total_objective": 37.365,
+     "time_ms": 4.311
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 5.347826,
+      "voice_crossings": 0,
+      "playability_cost": 73.5,
+      "difficulty_score_heuristic": 1.6248
+     },
+     "n_violations": 0,
+     "total_objective": 208.35,
+     "time_ms": 4.348
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 5.347826,
+      "voice_crossings": 0,
+      "playability_cost": 84.25,
+      "difficulty_score_heuristic": 2.929
+     },
+     "n_violations": 0,
+     "total_objective": 98.325362,
+     "time_ms": 44.093
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_romantic_leaps.json",
+   "part": "melody",
+   "variant": "flat",
+   "target": "violin",
+   "distinctness": {
+    "melody|playability": 0.090909,
+    "melody|difficulty": 0.636364,
+    "playability|difficulty": 0.727273
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 0.909091,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.909091,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 10.5,
+      "voice_crossings": 0,
+      "playability_cost": 37.35,
+      "difficulty_score_heuristic": 1.6026
+     },
+     "n_violations": 0,
+     "total_objective": 22.2,
+     "time_ms": 1.852
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 0.818182,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.818182,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 8.1,
+      "voice_crossings": 0,
+      "playability_cost": 39.15,
+      "difficulty_score_heuristic": 1.5524
+     },
+     "n_violations": 0,
+     "total_objective": 114.475,
+     "time_ms": 1.776
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.636364,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.636364,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 6.9,
+      "voice_crossings": 0,
+      "playability_cost": 58.8,
+      "difficulty_score_heuristic": 2.9615
+     },
+     "n_violations": 0,
+     "total_objective": 69.163516,
+     "time_ms": 7.465
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_romantic_leaps.json",
+   "part": "melody",
+   "variant": "flat",
+   "target": "piano",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.363636,
+    "playability|difficulty": 0.363636
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 12.9,
+      "voice_crossings": 0,
+      "playability_cost": 6.95,
+      "difficulty_score_heuristic": 1.0144
+     },
+     "n_violations": 0,
+     "total_objective": 4.12,
+     "time_ms": 2.447
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 12.9,
+      "voice_crossings": 0,
+      "playability_cost": 6.95,
+      "difficulty_score_heuristic": 1.0144
+     },
+     "n_violations": 0,
+     "total_objective": 43.175,
+     "time_ms": 2.402
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.636364,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.636364,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 11.1,
+      "voice_crossings": 0,
+      "playability_cost": 36.3,
+      "difficulty_score_heuristic": 2.9348
+     },
+     "n_violations": 0,
+     "total_objective": 51.528788,
+     "time_ms": 14.721
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_romantic_leaps.json",
+   "part": "melody",
+   "variant": "flat",
+   "target": "guitar",
+   "distinctness": {
+    "melody|playability": 0.363636,
+    "melody|difficulty": 0.636364,
+    "playability|difficulty": 0.272727
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 12.9,
+      "voice_crossings": 0,
+      "playability_cost": 59.75,
+      "difficulty_score_heuristic": 4.2417
+     },
+     "n_violations": 0,
+     "total_objective": 30.52,
+     "time_ms": 1.895
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 0.818182,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.818182,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 10.1,
+      "voice_crossings": 0,
+      "playability_cost": 57.5,
+      "difficulty_score_heuristic": 3.3053
+     },
+     "n_violations": 0,
+     "total_objective": 164.35,
+     "time_ms": 1.856
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.727273,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.727273,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 9.1,
+      "voice_crossings": 0,
+      "playability_cost": 58.3,
+      "difficulty_score_heuristic": 3.0008
+     },
+     "n_violations": 0,
+     "total_objective": 68.918939,
+     "time_ms": 9.165
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_upper",
+   "variant": "flat",
+   "target": "violin",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.777778,
+    "playability|difficulty": 0.777778
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.875,
+      "voice_crossings": 0,
+      "playability_cost": 16.4,
+      "difficulty_score_heuristic": 0.49
+     },
+     "n_violations": 0,
+     "total_objective": 8.275,
+     "time_ms": 1.501
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.875,
+      "voice_crossings": 0,
+      "playability_cost": 16.4,
+      "difficulty_score_heuristic": 0.49
+     },
+     "n_violations": 0,
+     "total_objective": 44.0,
+     "time_ms": 1.478
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.666667,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.666667,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 7.375,
+      "voice_crossings": 0,
+      "playability_cost": 40.8,
+      "difficulty_score_heuristic": 2.9924
+     },
+     "n_violations": 0,
+     "total_objective": 48.390781,
+     "time_ms": 5.08
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_upper",
+   "variant": "flat",
+   "target": "piano",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.444444,
+    "playability|difficulty": 0.444444
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.875,
+      "voice_crossings": 0,
+      "playability_cost": 0.75,
+      "difficulty_score_heuristic": 0.1607
+     },
+     "n_violations": 0,
+     "total_objective": 0.45,
+     "time_ms": 1.876
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.875,
+      "voice_crossings": 0,
+      "playability_cost": 0.75,
+      "difficulty_score_heuristic": 0.1607
+     },
+     "n_violations": 0,
+     "total_objective": 4.875,
+     "time_ms": 1.848
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.555556,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.555556,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 7.875,
+      "voice_crossings": 0,
+      "playability_cost": 27.15,
+      "difficulty_score_heuristic": 2.9107
+     },
+     "n_violations": 0,
+     "total_objective": 37.682143,
+     "time_ms": 9.729
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_upper",
+   "variant": "flat",
+   "target": "guitar",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.0,
+    "playability|difficulty": 0.0
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.875,
+      "voice_crossings": 0,
+      "playability_cost": 40.35,
+      "difficulty_score_heuristic": 4.194
+     },
+     "n_violations": 0,
+     "total_objective": 20.25,
+     "time_ms": 1.536
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.875,
+      "voice_crossings": 0,
+      "playability_cost": 40.35,
+      "difficulty_score_heuristic": 4.194
+     },
+     "n_violations": 0,
+     "total_objective": 103.875,
+     "time_ms": 1.518
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 1.875,
+      "voice_crossings": 0,
+      "playability_cost": 40.35,
+      "difficulty_score_heuristic": 4.194
+     },
+     "n_violations": 0,
+     "total_objective": 71.70119,
+     "time_ms": 3.375
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_lower",
+   "variant": "flat",
+   "target": "violin",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.125,
+    "playability|difficulty": 0.125
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 0.5,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.5,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 5.428571,
+      "voice_crossings": 0,
+      "playability_cost": 40.5,
+      "difficulty_score_heuristic": 2.3965
+     },
+     "n_violations": 0,
+     "total_objective": 32.44,
+     "time_ms": 1.305
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 0.5,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.5,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 5.428571,
+      "voice_crossings": 0,
+      "playability_cost": 40.5,
+      "difficulty_score_heuristic": 2.3965
+     },
+     "n_violations": 0,
+     "total_objective": 109.65,
+     "time_ms": 1.281
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.5,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.5,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 7.142857,
+      "voice_crossings": 0,
+      "playability_cost": 47.1,
+      "difficulty_score_heuristic": 2.9544
+     },
+     "n_violations": 0,
+     "total_objective": 55.740968,
+     "time_ms": 4.005
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_lower",
+   "variant": "flat",
+   "target": "piano",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.5,
+    "playability|difficulty": 0.5
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 4.0,
+      "voice_crossings": 0,
+      "playability_cost": 1.65,
+      "difficulty_score_heuristic": 0.1585
+     },
+     "n_violations": 0,
+     "total_objective": 0.965,
+     "time_ms": 1.752
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 4.0,
+      "voice_crossings": 0,
+      "playability_cost": 1.65,
+      "difficulty_score_heuristic": 0.1585
+     },
+     "n_violations": 0,
+     "total_objective": 9.725,
+     "time_ms": 1.716
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.5,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.5,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 10.0,
+      "voice_crossings": 0,
+      "playability_cost": 28.5,
+      "difficulty_score_heuristic": 3.0357
+     },
+     "n_violations": 0,
+     "total_objective": 38.392857,
+     "time_ms": 6.214
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_lower",
+   "variant": "flat",
+   "target": "guitar",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 1.0,
+    "playability|difficulty": 1.0
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 4.0,
+      "voice_crossings": 0,
+      "playability_cost": 15.7,
+      "difficulty_score_heuristic": 0.5054
+     },
+     "n_violations": 0,
+     "total_objective": 7.99,
+     "time_ms": 1.392
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 4.0,
+      "voice_crossings": 0,
+      "playability_cost": 15.7,
+      "difficulty_score_heuristic": 0.5054
+     },
+     "n_violations": 0,
+     "total_objective": 44.85,
+     "time_ms": 1.364
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 4.0,
+      "voice_crossings": 0,
+      "playability_cost": 27.4,
+      "difficulty_score_heuristic": 2.9679
+     },
+     "n_violations": 0,
+     "total_objective": 31.003571,
+     "time_ms": 5.47
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "merged",
+   "variant": "merged",
+   "target": "violin",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.25,
+    "playability|difficulty": 0.25
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 0.5,
+      "pitch_ratio": 0.75,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 2.583333,
+      "voice_crossings": 4,
+      "playability_cost": 90.5,
+      "difficulty_score_heuristic": 2.6524
+     },
+     "n_violations": 16,
+     "total_objective": 56.405,
+     "time_ms": 20.597
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 0.5,
+      "pitch_ratio": 0.75,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 2.583333,
+      "voice_crossings": 4,
+      "playability_cost": 90.5,
+      "difficulty_score_heuristic": 2.6524
+     },
+     "n_violations": 16,
+     "total_objective": 250.55,
+     "time_ms": 20.39
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.75,
+      "harmony_fidelity": 0.25,
+      "pitch_ratio": 0.6875,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 4.25,
+      "voice_crossings": 6,
+      "playability_cost": 88.4,
+      "difficulty_score_heuristic": 2.8352
+     },
+     "n_violations": 16,
+     "total_objective": 113.12045,
+     "time_ms": 56.434
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "merged",
+   "variant": "merged",
+   "target": "piano",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.625,
+    "playability|difficulty": 0.625
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 2.25,
+      "voice_crossings": 0,
+      "playability_cost": 13.95,
+      "difficulty_score_heuristic": 1.0268
+     },
+     "n_violations": 0,
+     "total_objective": 7.11,
+     "time_ms": 22.73
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 1.0,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 2.25,
+      "voice_crossings": 0,
+      "playability_cost": 13.95,
+      "difficulty_score_heuristic": 1.0268
+     },
+     "n_violations": 0,
+     "total_objective": 40.275,
+     "time_ms": 28.376
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.75,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 3.083333,
+      "voice_crossings": 1,
+      "playability_cost": 35.7,
+      "difficulty_score_heuristic": 2.9565
+     },
+     "n_violations": 0,
+     "total_objective": 44.48817,
+     "time_ms": 78.322
+    }
+   ]
+  },
+  {
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "merged",
+   "variant": "merged",
+   "target": "guitar",
+   "distinctness": {
+    "melody|playability": 0.0,
+    "melody|difficulty": 0.5,
+    "playability|difficulty": 0.5
+   },
+   "nondominated": {
+    "melody": true,
+    "playability": true,
+    "difficulty": true
+   },
+   "candidates": [
+    {
+     "profile": "melody",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.9375,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 2.416667,
+      "voice_crossings": 0,
+      "playability_cost": 73.9,
+      "difficulty_score_heuristic": 3.6188
+     },
+     "n_violations": 0,
+     "total_objective": 38.095,
+     "time_ms": 21.627
+    },
+    {
+     "profile": "playability",
+     "metrics": {
+      "melody_fidelity": 1.0,
+      "harmony_fidelity": 1.0,
+      "pitch_ratio": 0.9375,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 2.416667,
+      "voice_crossings": 0,
+      "playability_cost": 73.9,
+      "difficulty_score_heuristic": 3.6188
+     },
+     "n_violations": 0,
+     "total_objective": 190.85,
+     "time_ms": 21.473
+    },
+    {
+     "profile": "difficulty",
+     "metrics": {
+      "melody_fidelity": 0.5,
+      "harmony_fidelity": 0.5,
+      "pitch_ratio": 0.875,
+      "rhythm_ratio": 1.0,
+      "continuity_semitones": 3.083333,
+      "voice_crossings": 4,
+      "playability_cost": 76.35,
+      "difficulty_score_heuristic": 3.075
+     },
+     "n_violations": 0,
+     "total_objective": 90.925,
+     "time_ms": 72.72
+    }
+   ]
+  }
+ ]
+}
