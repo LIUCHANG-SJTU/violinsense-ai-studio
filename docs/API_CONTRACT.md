@@ -89,3 +89,39 @@ Unknown job id → `404`. OMR / Transkun 光学识谱引擎当前 unavailable �
   不引入 partitura — 其包导入期会尝试 ftp 下载音色库, 离线不可用)。
   记谱说明: `<note>` 按 measure 分组、组内 onset 排序(divisions=4, 16th 分辨率);
   小节内空拍不插显式 rest — 绝对 onset 由 MIDI 导出保留(不量化)。
+
+### `POST /api/v1/maestro/chat`
+- Body: `{ message, language: "en"|"zh", evidence: { instrument?, target_note?, mean_cents_error?, ... } }`
+- Returns: `{ reply, provider, grounded: true }`
+
+---
+
+## 6. Audio Tools (Instrument Doctor 基础, G1)
+
+引擎 `engines/audiotools/analysis.py`(纯 numpy + stdlib)。上传不落盘;
+上限 50MB(`VIOLINSENSE_MAX_UPLOAD_MB`, 缺省 50); 白名单 `.wav/.flac/.mp3`
+(mp3 需 libsndfile ≥ 1.1, 不支持时 415)。文件名含路径分隔符或 `..` → 422。
+
+**限制如实声明**: 输出为录音信号的声学提示(acoustic hints), **不是实体
+乐器诊断** — 弦/码/音柱状态需实体检查。响应含 `disclaimer` 字段, 不得移除。
+
+### `POST /api/v1/audiotools/analyze` (multipart/form-data)
+- Fields: `file`(音频), `ref_hz`(可选, 缺省 440, 允许 20–20000)
+- Returns: `{ sample_rate, n_samples, duration_sec, rms, peak,
+  noise_floor_rms, snr_ratio, snr_db, zero_crossing_rate,
+  zero_crossings_per_sec, spectral_centroid_hz,
+  tuning: { ref_hz, estimated_f0_hz, deviation_cents, method },
+  decay: { window_sec, n_windows, times_sec[], rms[], tau_sec,
+  envelope_slope_per_sec, envelope_db_per_sec }, disclaimer }`
+- 指标口径: `noise_floor_rms` = 最安静 10% 分窗的能量均值 RMS(时间维
+  安静段估计, 非频谱噪声估计); `snr_ratio` = 全信号 RMS / 噪声底 RMS,
+  `snr_db` = 20·log10(snr_ratio); 噪声底为 0 或全静音 → `null`(诚实缺省,
+  不伪造 inf/NaN)。`tuning.method` = fft_autocorrelation(谐音丰富/复调
+  输入可能出八度错)。
+- 静音/无周期信号 → `snr_*`/`spectral_centroid_hz`/`tuning.*` 为 `null`。
+
+### `POST /api/v1/audiotools/normalize` (multipart/form-data)
+- Fields: `file`(音频), `target_peak`(可选, 缺省 0.9, 允许 0.1–1.0)
+- Returns: `audio/wav` bytes(PCM_16, 通道布局保留, 内存构建不落盘);
+  头 `X-Violinsense-Gain` / `X-Violinsense-Peak-In` / `X-Violinsense-Peak-Out`
+  供核对。静音 → 422。
