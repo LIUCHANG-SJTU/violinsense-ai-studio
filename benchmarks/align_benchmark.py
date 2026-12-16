@@ -37,7 +37,8 @@ from engines.score_following.online_align import (  # noqa: E402
     ScoreTarget,
 )
 
-OUT = REPO / "benchmarks/results/align_benchmark"
+import os
+OUT = Path(os.environ.get("VIOLINSENSE_BENCH_OUT", "/tmp/violinsense_bench/align_benchmark"))
 OUT.mkdir(parents=True, exist_ok=True)
 
 N_NOTES = 16

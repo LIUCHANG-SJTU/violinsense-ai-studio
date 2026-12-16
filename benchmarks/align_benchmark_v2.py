@@ -44,7 +44,7 @@ from engines.score_following.online_align import (  # noqa: E402
     ScoreTarget,
 )
 
-OUT = REPO / "benchmarks/results/align_benchmark_v2"
+OUT = Path(os.environ.get("VIOLINSENSE_BENCH_OUT", "/tmp/violinsense_bench/align_benchmark_v2"))
 OUT.mkdir(parents=True, exist_ok=True)
 
 BEAT = 60.0 / 96.0      # 名义 96 BPM → 0.625 s/beat
