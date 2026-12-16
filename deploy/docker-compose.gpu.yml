@@ -1,0 +1,79 @@
+# ==============================================================================
+# 范围声明 / Scope: V1.0 工作流 O 新增 — GPU 模式 override 文件(模板+注释示例)。
+#   New GPU-mode compose override; template with annotated NVIDIA runtime block.
+#
+# ViolinSense AI Studio — GPU 模式 override / GPU-mode override file
+#
+# 用法 / Usage (from repo root):
+#   docker compose -f deploy/docker-compose.yml \
+#                  -f deploy/docker-compose.gpu.yml \
+#                  --profile gpu up -d --build
+#
+# 前置条件 / Prerequisites (如实声明, 未装工具包时 GPU 声明会导致启动失败):
+#   宿主机必须已安装 NVIDIA 驱动 + nvidia-container-toolkit(或旧版 nvidia-docker2,
+#   并在 /etc/docker/daemon.json 配 "default-runtime": "nvidia")。缺任一项时
+#   docker 会报 could not select device driver "nvidia" — 此时先注释掉下面的
+#   deploy.resources 块即可回退 CPU-only 运行。
+#   Host needs the NVIDIA driver + nvidia-container-toolkit; otherwise compose
+#   fails with `could not select device driver "nvidia"` — comment out the
+#   deploy.resources block below to fall back to CPU-only.
+#
+# 集群现实 / Cluster reality: 本仓当前所在的 HPC(Slurm) 不提供 docker, GPU 推理
+# 走 sbatch + venv 路线(见 docs/DEPLOYMENT.md §4); 本文件面向用户自托管 GPU 主机。
+#   This HPC environment has no docker; GPU inference there uses sbatch + venv
+#   (docs/DEPLOYMENT.md §4). This file targets user-owned self-hosted GPU hosts.
+#
+# 权重不进镜像 / Weights never baked into the image:
+#   Qwen2.5-Omni / ACE-Step 1.5 目录经 volume 只读挂载, 路径用
+#   VIOLINSENSE_QWEN_OMNI_PATH / VIOLINSENSE_ACE_STEP_PATH 环境变量指向容器内
+#   挂载点(model_gateway/qwen_omni.py、model_gateway/ace_step.py 的读取契约)。
+#   Mount the model dirs read-only and point the two VIOLINSENSE_*_PATH vars at
+#   the in-container mount points (contract of model_gateway readers).
+# ==============================================================================
+
+services:
+  backend:
+    # 模型目录只读挂载(宿主机路径在 deploy/.env 里配置, 取消注释并填好再 up):
+    # Model-dir mounts (set host paths in deploy/.env, then uncomment):
+    volumes:
+      - violinsense_data:/app/data
+      # - ${VIOLINSENSE_QWEN_OMNI_PATH_HOST}:/opt/violinsense/models/qwen-omni:ro
+      # - ${VIOLINSENSE_ACE_STEP_PATH_HOST}:/opt/violinsense/models/ace-step:ro
+    environment:
+      # 容器内挂载点; 指向目录而非具体权重文件(gateway 自行拼文件名)。
+      # In-container mount points; point at directories, not weight files.
+      VIOLINSENSE_QWEN_OMNI_PATH: ${VIOLINSENSE_QWEN_OMNI_PATH_CONTAINER:-}
+      VIOLINSENSE_ACE_STEP_PATH: ${VIOLINSENSE_ACE_STEP_PATH_CONTAINER:-}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            # --- NVIDIA runtime 声明(注释示例 / annotated example) ------------
+            # 现代 compose 规范写法(推荐): driver 声明 + capabilities;
+            # Modern compose-spec GPU reservation (recommended form):
+            - driver: nvidia
+              count: 1            # 或 all / or "all"
+              capabilities: ["gpu"]
+              # 可选: 限定仅支持某 CUDA 版本的卡(compose 会按驱动的
+              # CUDA_DRIVER_CAPABILITIES 过滤); 默认 ["compute","utility"] 即可。
+              # Optional device-specific filter; defaults are usually enough:
+              # device_ids: ["0"]
+    # --- 旧版 nvidia-docker2 写法(仅当 runtime 名不是 nvidia 时参考, 勿混用):
+    # --- Legacy runtime-name form (reference only, do not mix with above):
+    # environment:
+    #   NVIDIA_VISIBLE_DEVICES: all
+    #   NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    # runtime: nvidia
+
+  worker:
+    # 转录 worker 同样可吃 GPU(basic-pitch ONNX 有 CUDA EP 时自动加速;
+    # 无 CUDA EP 时回退 CPU, 如实行为, 不虚报加速)。
+    # The worker benefits from a GPU only when a CUDA execution provider is
+    # installed; otherwise it stays on CPU (honest fallback, no claimed speedup).
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: ["gpu"]

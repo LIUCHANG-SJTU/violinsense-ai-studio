@@ -1,0 +1,172 @@
+# ==============================================================================
+# 范围声明 / Scope: 本文件为 V1.0 工作流 O(Self-hosted Platform) 新增部署文件。
+#   仅新增, 不修改 backend/ web/ engines/ 既有代码。
+#   This file is new deploy tooling; it touches no existing app code.
+#
+# ViolinSense AI Studio — 自托管 CPU 部署 / Self-hosted CPU deployment
+#
+# 用法 / Usage (from repo root):
+#   cp deploy/.env.example deploy/.env      # 然后按需修改 / then edit as needed
+#   docker compose -f deploy/docker-compose.yml --profile cpu up -d --build
+#   curl http://localhost:8000/api/v1/health
+#
+# 模式 / Modes:
+#   --profile cpu    postgres + backend + frontend(nginx)        (本文件默认)
+#   --profile worker  追加常驻转录 worker / adds resident transcribe worker
+#   GPU: 追加 override 文件 / GPU: add the override file (see
+#   deploy/docker-compose.gpu.yml and docs/DEPLOYMENT.md §3)
+#
+# 权重与资产不进镜像 / No weights in image:
+#   容器不含模型权重、.sf2 声音字体、用户数据 — 全部经 volume 从宿主机挂载
+#   (见 backend.volumes 注释示例与 docs/DEPLOYMENT.md §5 SHA256 校验流程)。
+#   Model weights, the SoundFont, and user data are NOT baked into images;
+#   mount them from the host via volumes (see annotated examples below).
+#
+# 环境变量与 backend/app/config.py 逐一对照表 / env-var cross-reference
+# against backend/app/config.py and cross-module readers: see deploy/.env.example
+# (backend/tests/test_deploy_config.py keeps the two in lockstep).
+# ==============================================================================
+
+name: violinsense
+
+services:
+  # --- PostgreSQL 16 (自托管主库 / primary self-hosted database) --------------
+  # schema.sql 对缺 pgvector 的环境优雅降级(music_embeddings 回退 JSONB),
+  # 纯 postgres:16 即可启动; 需要语义向量检索时换 pgvector/pgvector:pg16。
+  # schema.sql degrades gracefully without pgvector (music_embeddings falls
+  # back to JSONB); swap to pgvector/pgvector:pg16 for semantic embeddings.
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["cpu", "gpu"]
+    environment:
+      POSTGRES_USER: violinsense
+      # 密码只从 deploy/.env 注入, 默认仅限本机冒烟 / password comes from
+      # deploy/.env; this default is for local smoke runs only.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local}
+      POSTGRES_DB: violinsense
+    ports:
+      # 默认不暴露到宿主机(仅 compose 内网可达); 需要外部连接时再打开。
+      # Not exposed to the host by default (compose-internal only); open when
+      # you need an external DSN.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # 首次建库自动执行核心 schema(幂等 IF NOT EXISTS / idempotent)。
+      # Core schema auto-applied on first init.
+      - ../backend/app/database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U violinsense -d violinsense"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # --- FastAPI 后端 (CPU 声学/转录/编配/OMR) ---------------------------------
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.backend
+    profiles: ["cpu", "gpu"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # deploy/.env 缺省时也能启动(零强制环境变量承诺 / zero-mandatory-env rule):
+    # 每个变量都有代码内安全默认值, 见 deploy/.env.example 注释。
+    env_file:
+      - path: deploy/.env
+        required: false
+    environment:
+      # 容器内固定指向 compose 服务名 postgres; 宿主机直连场景才用 .env 的 DSN。
+      # DSN 用 libpq 原生 scheme(代码契约: job_queue.py psycopg.connect 直连,
+      # scripts/verify_postgres.py 同款); alembic 需另用 +psycopg scheme, 见
+      # docs/DEPLOYMENT.md §2.2。
+      # Inside the compose network the DSN targets the postgres service using
+      # the plain libpq scheme (job_queue.py calls psycopg.connect directly).
+      DATABASE_URL: postgresql://violinsense:${POSTGRES_PASSWORD:-change_me_local}@postgres:5432/violinsense
+      VIOLINSENSE_DATA_DIR: /app/data
+      VIOLINSENSE_CORS_ORIGINS: ${VIOLINSENSE_CORS_ORIGINS:-http://localhost:3000,http://localhost:4173}
+      VIOLINSENSE_MAX_UPLOAD_MB: ${VIOLINSENSE_MAX_UPLOAD_MB:-50}
+      VIOLINSENSE_A4_HZ: ${VIOLINSENSE_A4_HZ:-440}
+      VIOLINSENSE_OMR_MAX_UPLOAD_MB: ${VIOLINSENSE_OMR_MAX_UPLOAD_MB:-30}
+      # 声音字体经环境变量注入, 不写死业务路径(P0.5 契约)。
+      # SoundFont injected via env; no host paths hardcoded in app code.
+      VIOLINSENSE_SOUNDFONT_PATH: ${VIOLINSENSE_SOUNDFONT_PATH:-/opt/violinsense/assets/GeneralUser-GS.sf2}
+      VIOLINSENSE_SF2: ${VIOLINSENSE_SF2:-/opt/violinsense/assets/GeneralUser-GS.sf2}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      # 用户数据(音频/分析结果/采样缓存)落宿主机卷, 升级重建容器不丢。
+      # User data lives on a host volume; survives container rebuilds.
+      - violinsense_data:/app/data
+      # --- 声音字体挂载示例(取消注释前先下载并校验 SHA256, 见 DEPLOYMENT.md §5)
+      # --- SoundFont mount example (download + verify SHA256 first, see §5):
+      # - ~/violinsense/assets/soundfonts/GeneralUser-GS.sf2:/opt/violinsense/assets/GeneralUser-GS.sf2:ro
+      # --- GPU 模型目录挂载示例(权重不进镜像; GPU 模式需配合 override 文件):
+      # --- GPU model-dir mount examples (weights never baked into the image):
+      # - ${VIOLINSENSE_QWEN_OMNI_PATH}:/opt/violinsense/models/qwen-omni:ro
+      # - ${VIOLINSENSE_ACE_STEP_PATH}:/opt/violinsense/models/ace-step:ro
+    healthcheck:
+      # /api/v1/health 与 backend/app/config.py 的 API_PREFIX 契约一致
+      # (config.API_PREFIX 是常量, 不经环境变量改写 — 见 .env.example 说明)。
+      # The health path mirrors config.API_PREFIX, a frozen constant.
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=5)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  # --- 前端 (nginx 静态服务 + /api 反向代理) ---------------------------------
+  # 多阶段构建: node 构建 vite 产物 → nginx 托管; /api/* 反代到 backend,
+  # 因此 VITE_API_BASE_URL 保持空串即可(同源相对路径, 无 CORS 负担)。
+  # Multi-stage: node builds the vite bundle, nginx serves it and reverse-
+  # proxies /api to the backend, so an empty VITE_API_BASE_URL (same-origin)
+  # works with no CORS setup.
+  frontend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.frontend
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+    profiles: ["cpu", "gpu"]
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    restart: unless-stopped
+
+  # --- 可选: 常驻 Basic Pitch 转录 worker (V0.5 任务队列消费者) ---------------
+  # 需要显式启用: --profile worker。约束(如实声明):
+  #   1) backend.workers.transcribe_worker 依赖 spotify basic-pitch 源码检出与
+  #      ICASSP ONNX 模型 — 二者均不进 Git/镜像, 必须从宿主机挂载到
+  #      worker 容器内 $HOME/violinsense/external/... 固定相对布局
+  #      (backend/workers/transcribe_worker.py 的 BP_SRC 约定)。
+  #   2) DATABASE_URL 必须指向 postgres(队列禁静默降级, P0-1.4)。
+  # Opt-in via --profile worker. Honest constraints: (1) the worker imports
+  # the spotify basic-pitch checkout + ICASSP ONNX model from a fixed
+  # $HOME/violinsense/external layout — mount them read-only from the host;
+  # (2) DATABASE_URL must point at postgres (no silent queue degradation).
+  worker:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.backend
+    profiles: ["worker"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - path: deploy/.env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://violinsense:${POSTGRES_PASSWORD:-change_me_local}@postgres:5432/violinsense
+      VIOLINSENSE_DATA_DIR: /app/data
+    command: ["python", "-m", "backend.workers.transcribe_worker"]
+    volumes:
+      - violinsense_data:/app/data
+      # --- basic-pitch 源码 + ONNX 模型挂载示例(路径布局见 worker 源码 BP_SRC):
+      # --- basic-pitch checkout + ONNX model mount example (layout = BP_SRC):
+      # - ~/violinsense/external/extracted/basic-pitch-main:/root/violinsense/external/extracted/basic-pitch-main:ro
+
+volumes:
+  pgdata:
+  violinsense_data:

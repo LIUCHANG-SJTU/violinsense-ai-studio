@@ -1,0 +1,89 @@
+# ==============================================================================
+# 范围声明 / Scope: V1.0 工作流 O(Self-hosted Platform) 新增 — 自托管 CPU 后端镜像。
+#   New self-hosted backend image; builds only repo code, never weights.
+#
+# ViolinSense AI Studio — backend image (CPU)
+#
+# 设计要点 / Design notes:
+#   1) 基镜像 python:3.12-slim — 与集群 vsai 环境同主版本(environments.lock/
+#      README.md: vsai = py3.12), 依赖清单直接取 environments.lock/vsai.txt。
+#      Base image python:3.12-slim matches the vsai env major version; the pip
+#      pin list comes verbatim from environments.lock/vsai.txt.
+#   2) 系统库说明层(libsndfile/ffmpeg/fluidsynth):
+#        - libsndfile1  → soundfile 读写 WAV/FLAC(librosa 后端之一)
+#        - ffmpeg       → librosa/audioread 对非 WAV 容器格式的解码
+#        - fluidsynth   → pyfluidsynth 的 libfluidsynth.so 运行时
+#                         (engines/synthesis/fluidsynth_adapter.py 经 ctypes dlopen)
+#        - 故意不含 Audiveris/JVM: Audiveris 是 AGPL-3.0 外部 CLI, 按隔离边界
+#          独立于后端进程运行(docs/DEPLOYMENT.md §7), 不打进本镜像。
+#          Audiveris (AGPL) is deliberately excluded — external CLI isolation
+#          boundary, see docs/DEPLOYMENT.md §7.
+#   3) 权重/声音字体不进镜像: 无任何 COPY 针对 *.sf2、models/、weights/、data/;
+#      运行时经 volume 挂载(deploy/docker-compose.yml 注释示例)。
+#      No weights/SoundFont/user data are copied into the image; mount at runtime.
+#   4) vsai.txt 中唯一的 `-e`(editable) 行指向集群本地 matchmaker 检出, 在容器
+#      内不可复现 — 过滤后安装, matchmaker 路线需要时另行挂载(MIT, 见
+#      THIRD_PARTY_LICENSES.md)。镜像体积预警: 清单含 torch==2.15.0 全家桶
+#      (数 GB); 只要 CPU 推理时可改用 CPU-only torch 轮子, 见 DEPLOYMENT.md §3。
+#      The single editable `-e` line (cluster-local matchmaker checkout) is
+#      filtered out; expect a multi-GB image because of the torch family.
+#
+# 构建 / Build (from repo root):
+#   docker build -f deploy/Dockerfile.backend -t violinsense-backend .
+# ==============================================================================
+
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
+    PIP_NO_CACHE_DIR=1
+
+# --- 系统库层(说明见头部注 2) / system libs layer (see header note 2) --------
+# apt-get 清单与 engines/adapters/registry.py 的 install_hint 对齐:
+#   fluidsynth → "apt-get install fluidsynth && provide GeneralUser_GS.sf2"
+# curl 仅用于本地调试健康检查; 运行健康检查用 python urllib(compose healthcheck)。
+# curl is a debug convenience; compose healthcheck uses python urllib.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        libsndfile1 \
+        ffmpeg \
+        fluidsynth \
+        libfluidsynth3 \
+        curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# --- Python 依赖层(来源 environments.lock/vsai.txt) ---------------------------
+# 过滤集群本地 editable 行(头部注 4); 其余 pin 原样保留 — 镜像内版本与
+# 集群 vsai 环境逐包一致, 避免两套环境漂移。
+# Filter the cluster-local editable line; keep every other pin verbatim so the
+# image matches the cluster vsai env package-for-package.
+COPY environments.lock/vsai.txt /tmp/vsai.lock.txt
+RUN grep -vE '^[[:space:]]*-e ' /tmp/vsai.lock.txt > /tmp/vsai-docker.txt \
+    && pip install --no-cache-dir -r /tmp/vsai-docker.txt \
+    && rm /tmp/vsai.lock.txt /tmp/vsai-docker.txt
+
+# --- 应用代码层(不含 backend/tests、web、deploy) ------------------------------
+# 与 backend/Dockerfile 的 COPY 集合一致(已验证可启动的代码面)。
+# Same COPY set as the proven backend/Dockerfile (known-bootable surface).
+WORKDIR /app
+COPY backend /app/backend
+COPY engines /app/engines
+COPY musicir /app/musicir
+COPY model_gateway /app/model_gateway
+COPY benchmarks /app/benchmarks
+COPY manifests /app/manifests
+
+# 大产物目录(数据/权重/声音字体)一律运行时挂载, 不进镜像层。
+# Large artifacts are runtime mounts, never image layers.
+RUN mkdir -p /app/data
+VOLUME ["/app/data"]
+
+EXPOSE 8000
+
+# 健康检查与 /api/v1/health 契约一致(config.API_PREFIX 常量)。
+# Healthcheck mirrors the /api/v1/health contract (config.API_PREFIX constant).
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=10 \
+    CMD python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=5)" || exit 1
+
+CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000"]
