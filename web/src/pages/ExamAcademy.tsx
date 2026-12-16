@@ -39,6 +39,8 @@
 import { useMemo, useState } from 'react'
 import { CapabilityTag } from '../components/CapabilityTag'
 import { Icon } from '../components/Icon'
+import { AcademyFeedbackLoop } from '../components/academy/AcademyFeedbackLoop'
+import { PracticePlanPanel } from '../components/academy/PracticePlanPanel'
 import { useI18n } from '../i18n'
 import {
   EXAM_BAND_THRESHOLDS,
@@ -401,6 +403,39 @@ export function ExamAcademy() {
               ))}
             </ul>
           )}
+        </div>
+      </section>
+
+      {/* Academy 考级练习闭环(V1.0 R5 Agent AA): 把上方录入的自评分项(经
+          evaluateAbrsmScore 同一来源钳制)提交为练习报告, 并按 ABRSM 备考目标
+          生成练习计划。150 分域数学零改动; 自评≠官方评分的诚实标注保留。 */}
+      {/* Academy exam loop (V1.0 R5 Agent AA): submits the self-assessed
+          components entered above (clamped by the same source) as a practice
+          report and generates an ABRSM-prep practice plan. The 150-point
+          math is untouched; the honest self-assessment (NOT official)
+          labeling is preserved. */}
+      <section className="vs-panel" data-testid="exam-academy">
+        <div className="vs-panel-head">
+          <span>{lang === 'zh' ? 'Academy 练习闭环 · Feedback Loop' : 'Academy Feedback Loop'}</span>
+          <span className="text-[11px] text-silver-meta">
+            {lang === 'zh' ? '规则引擎 · 平台自评' : 'rules engine · platform self-assessment'}
+          </span>
+        </div>
+        <div className="space-y-4 px-4 py-3">
+          <AcademyFeedbackLoop
+            lang={lang}
+            measurements={[]}
+            exam={scores}
+            note="exam_academy"
+            testIdPrefix="exam-academy-loop"
+          />
+          <PracticePlanPanel
+            lang={lang}
+            measurements={[]}
+            defaultGoalKind="abrsm_exam"
+            lockGoalKind
+            testIdPrefix="exam-academy-plan"
+          />
         </div>
       </section>
     </div>

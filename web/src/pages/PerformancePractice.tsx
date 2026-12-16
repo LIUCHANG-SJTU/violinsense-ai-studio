@@ -37,6 +37,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CapabilityTag } from '../components/CapabilityTag'
 import { Icon } from '../components/Icon'
+import { AcademyFeedbackLoop } from '../components/academy/AcademyFeedbackLoop'
+import { PracticePlanPanel } from '../components/academy/PracticePlanPanel'
+import type { AcademyMeasurementInput } from '../components/academy/academyClient'
 import { useI18n } from '../i18n'
 import { centsDiff, detectPitchYIN, midiToNoteName, studioSynth } from '../lib/audioEngine'
 import { getConfiguredApiBase } from '../data/api'
@@ -596,6 +599,37 @@ export function PerformancePractice() {
     persistHistory([])
   }
 
+  // --- Academy 反馈闭环输入(Agent AA) -----------------------------------------
+  // 仅由"深度分析成功"的逐音结果构造真实测量: 每个音符一条
+  // mean_abs_center_cents(|pitch_center_cents|), 带 note_N 片段定位与时间戳。
+  // 没有分析结果就没有测量 → 不建议、不造曲线(诚实闭环)。
+  // Academy feedback-loop input (Agent AA): built ONLY from successful deep
+  // analysis results — one real mean_abs_center_cents measurement per
+  // analyzed note with note_N segment + timestamp. No analysis, no
+  // measurement → no suggestions, no trend (honest loop).
+  const academyMeasurements: AcademyMeasurementInput[] = useMemo(
+    () =>
+      rows.flatMap((r) => {
+        if (!r.api || !r.api.ok) return []
+        const center = r.api.analysis.pitch_center_cents
+        if (center === null) return []
+        return [
+          {
+            measurement_id: `pp_note_${r.window.index + 1}`,
+            module: 'performance' as const,
+            metric: 'mean_abs_center_cents',
+            value: Math.abs(center),
+            timestamp: r.window.startSec,
+            segment: {
+              segment_id: `note_${r.window.index + 1}`,
+              label: midiToNoteName(r.window.midi),
+            },
+          },
+        ]
+      }),
+    [rows],
+  )
+
   // --- Render ------------------------------------------------------------------
   const hasFrames = frameCount > 0
 
@@ -1004,6 +1038,34 @@ export function PerformancePractice() {
               ))}
             </ul>
           )}
+        </div>
+      </section>
+
+      {/* Academy 练习闭环 + 练习计划(V1.0 R5 Agent AA): 只消费上方深度分析的
+          真实逐音结果; 无测量则如实显示空态。现有面板/数据源零改动。 */}
+      {/* Academy feedback loop + practice plan (V1.0 R5 Agent AA): consumes
+          only the real per-note deep-analysis results above; honest empty
+          states when nothing was measured. Existing panels/data untouched. */}
+      <section className="vs-panel" data-testid="pp-academy">
+        <div className="vs-panel-head">
+          <span>{lang === 'zh' ? 'Academy 练习闭环 · Feedback Loop' : 'Academy Feedback Loop'}</span>
+          <span className="text-[11px] text-silver-meta">
+            {lang === 'zh' ? '规则引擎 · 每条建议附证据' : 'rules engine · every suggestion carries evidence'}
+          </span>
+        </div>
+        <div className="space-y-4 px-4 py-3">
+          <AcademyFeedbackLoop
+            lang={lang}
+            measurements={academyMeasurements}
+            note={selectedPiece.title}
+            testIdPrefix="pp-academy-loop"
+          />
+          <PracticePlanPanel
+            lang={lang}
+            measurements={academyMeasurements}
+            defaultGoalKind="intonation"
+            testIdPrefix="pp-academy-plan"
+          />
         </div>
       </section>
     </div>
