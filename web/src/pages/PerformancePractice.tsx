@@ -20,6 +20,9 @@
  *
  * ZH: PerformancePractice 练习页(V1.0 工作流 I)。范围: 仅新增本文件, App.tsx
  *     路由由主代理统一挂载; 不修改 App.tsx/main.py/回归脚本/Ensemble 页。
+ *     V1.0 Q(Phase 2 视觉重构): 仪器面板语域换装 — vs-panel/vs-panel-head 丝印面板、
+ *     缝式五联状态条、vs-well 曲线井、四联缝式汇总条、发丝线历史行、等宽数值;
+ *     全部 data-testid / 状态机 / localStorage / API 接线零改动。
  *     两条执行面诚实分离:
  *     1. 浏览器本地(无后端): 复用共享 YIN 估计器(audioEngine.detectPitchYIN)
  *        在 canvas 上绘制实时音准曲线(音分偏差 + 目标音高中心线), 并按节拍
@@ -597,13 +600,18 @@ export function PerformancePractice() {
   const hasFrames = frameCount > 0
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-4">
+      {/* 页头: 眉标 + 17px 级标题 + 发丝线下缘 (工作站语域, Ensemble 同款页头语法) */}
+      {/* Page head: eyebrow + capped title + hairline bottom edge */}
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-outline-variant/40 pb-3">
         <div>
-          <h1 className="font-headline-lg text-2xl text-on-surface sm:text-3xl">
-            {lang === 'zh' ? '表现力练习室 (Performance Intelligence)' : 'Performance Practice Room'}
+          <div className="vs-eyebrow">
+            {lang === 'zh' ? '表现力练习 · Performance Intelligence' : 'PERFORMANCE PRACTICE ROOM'}
+          </div>
+          <h1 className="mt-1 text-lg font-semibold text-on-surface sm:text-xl">
+            {lang === 'zh' ? '表现力练习室' : 'Performance Practice Room'}
           </h1>
-          <p className="mt-1 text-sm text-on-surface-variant">
+          <p className="mt-1 max-w-3xl text-xs leading-relaxed text-on-surface-variant">
             {lang === 'zh'
               ? '实时音准曲线 + 逐音表现力分析：音准中心 / 偏差 RMS / 揉弦 / 滑音。曲线与本地对照在浏览器本地计算；深度分析走自托管后端引擎(真实 API 数据，无 Mock)。'
               : 'Live intonation curve + per-note expression analysis: pitch center / cents RMS / vibrato / glide. Curve and local compare run in-browser; deep analysis calls the self-hosted engine (real API data, no mocks).'}
@@ -616,8 +624,14 @@ export function PerformancePractice() {
       </header>
 
       {/* Piece selection + recording controls */}
-      <section className="studio-surface rounded-xl p-4">
-        <div className="flex flex-wrap items-end gap-3">
+      <section className="vs-panel">
+        <div className="vs-panel-head">
+          <span>{lang === 'zh' ? '练习设置 · Setup' : 'Practice Setup'}</span>
+          <span className="tabular-metrics text-[11px] text-silver-meta">
+            {selectedPiece.title} · {selectedPiece.doc.tempo_bpm} BPM
+          </span>
+        </div>
+        <div className="flex flex-wrap items-end gap-3 px-4 py-3">
           <label className="flex flex-col gap-1 text-xs text-silver-meta">
             <span>{lang === 'zh' ? '练习曲目' : 'Practice piece'}</span>
             <select
@@ -683,104 +697,138 @@ export function PerformancePractice() {
             </label>
           </div>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-on-surface-variant">
-          <span>
-            {listening ? (
-              <span className="inline-flex items-center gap-1.5 text-error">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-error" />
-                {lang === 'zh' ? '录制中' : 'Recording'}
-              </span>
-            ) : (
-              lang === 'zh' ? '未在录制' : 'Idle'
-            )}
-          </span>
-          <span data-testid="pp-frame-count">
-            {lang === 'zh' ? '发声帧' : 'Voiced frames'}: {frameCount}
-          </span>
-          <span>
-            {lang === 'zh' ? '曲目音符' : 'Notes'}: {pieceNotes.notes.length}
-            {pieceNotes.truncated
-              ? lang === 'zh'
-                ? ` (原曲 ${pieceNotes.totalCount} 音，仅取前 ${MAX_PRACTICE_NOTES} 音)`
-                : ` (first ${MAX_PRACTICE_NOTES} of ${pieceNotes.totalCount})`
-              : ''}
-          </span>
-          <span data-testid="pp-live-target">
-            {liveTarget
-              ? `${lang === 'zh' ? '当前目标音' : 'Target'}: ${midiToNoteName(liveTarget.midi)} (${liveTarget.hz.toFixed(1)} Hz)`
-              : lang === 'zh'
-                ? '当前目标音：— (窗口外)'
-                : 'Target: — (outside windows)'}
-          </span>
-          <span className={gradeTextClass(gradeCents(liveCents))} data-testid="pp-live-cents">
-            {liveCents !== null ? `${liveCents >= 0 ? '+' : ''}${liveCents.toFixed(1)}¢` : '—'}
-          </span>
+        {/* 实时状态: 缝式五联读数条 (不做五张卡片); data-testid 全部保留在数值格上 */}
+        {/* Live telemetry: seamed 5-cell readout strip; data-testids kept on value cells */}
+        <div className="vs-strip grid grid-cols-2 gap-px rounded-none border-x-0 border-b-0 border-t border-outline-variant/40 sm:grid-cols-5">
+          <div className="vs-readout px-4 py-3">
+            <span className="vs-readout-label">{lang === 'zh' ? '录制状态' : 'Capture'}</span>
+            <div className="mt-1.5 flex items-center gap-2 text-[13px] font-medium text-on-surface">
+              {listening ? (
+                <>
+                  <span className="vs-status-dot vs-status-dot-danger" />
+                  {lang === 'zh' ? '录制中' : 'Recording'}
+                </>
+              ) : (
+                <>
+                  <span className="vs-status-dot" style={{ backgroundColor: 'var(--vs-border-strong)' }} />
+                  {lang === 'zh' ? '未在录制' : 'Idle'}
+                </>
+              )}
+            </div>
+          </div>
+          <div className="vs-readout px-4 py-3">
+            <span className="vs-readout-label">{lang === 'zh' ? '发声帧' : 'Voiced Frames'}</span>
+            <div className="tabular-metrics mt-1 text-xl font-medium text-on-surface" data-testid="pp-frame-count">
+              {frameCount}
+            </div>
+          </div>
+          <div className="vs-readout px-4 py-3">
+            <span className="vs-readout-label">{lang === 'zh' ? '曲目音符' : 'Notes'}</span>
+            <div className="tabular-metrics mt-1 text-xl font-medium text-on-surface">
+              {pieceNotes.notes.length}
+            </div>
+            <div className="vs-readout-unit mt-0.5">
+              {pieceNotes.truncated
+                ? lang === 'zh'
+                  ? `原曲 ${pieceNotes.totalCount} 音 · 取前 ${MAX_PRACTICE_NOTES}`
+                  : `first ${MAX_PRACTICE_NOTES} of ${pieceNotes.totalCount}`
+                : lang === 'zh'
+                  ? '全曲在列'
+                  : 'full piece'}
+            </div>
+          </div>
+          <div className="vs-readout px-4 py-3">
+            <span className="vs-readout-label">{lang === 'zh' ? '当前目标音' : 'Target'}</span>
+            <div className="tabular-metrics mt-1 text-xl font-medium text-primary" data-testid="pp-live-target">
+              {liveTarget ? midiToNoteName(liveTarget.midi) : '—'}
+            </div>
+            <div className="vs-readout-unit mt-0.5">
+              {liveTarget ? `${liveTarget.hz.toFixed(1)} Hz` : lang === 'zh' ? '窗口外' : 'outside windows'}
+            </div>
+          </div>
+          <div className="vs-readout px-4 py-3">
+            <span className="vs-readout-label">{lang === 'zh' ? '实时偏差' : 'Live Deviation'}</span>
+            <div
+              className={`tabular-metrics mt-1 text-xl font-medium ${gradeTextClass(gradeCents(liveCents))}`}
+              data-testid="pp-live-cents"
+            >
+              {liveCents !== null ? `${liveCents >= 0 ? '+' : ''}${liveCents.toFixed(1)}¢` : '—'}
+            </div>
+          </div>
         </div>
         {micErr && (
-          <p className="mt-2 text-xs text-error" data-testid="pp-mic-error">
+          <p className="border-t border-outline-variant/40 px-4 py-2.5 text-xs text-error" data-testid="pp-mic-error">
             {micErr}
           </p>
         )}
       </section>
 
       {/* Live pitch curve */}
-      <section className="studio-surface rounded-xl p-4">
-        <h2 className="text-sm font-medium text-on-surface">
-          {lang === 'zh'
-            ? '实时音准曲线(音分偏差，目标音高中心线)'
-            : 'Live Intonation Curve (cents deviation, target-center line)'}
-        </h2>
-        <canvas
-          ref={canvasRef}
-          data-testid="pp-pitch-curve"
-          className="studio-inset mt-3 h-[220px] w-full rounded-lg"
-        />
-        <div className="mt-2 flex flex-wrap gap-4 text-[11px] text-silver-meta">
-          <span className="inline-flex items-center gap-1">
-            <span className="inline-block h-0.5 w-4" style={{ background: CANVAS_COLORS.good }} />
-            {lang === 'zh' ? '|偏差| ≤ 15¢' : '|dev| ≤ 15¢'}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="inline-block h-0.5 w-4" style={{ background: CANVAS_COLORS.warn }} />
-            15–30¢
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="inline-block h-0.5 w-4" style={{ background: CANVAS_COLORS.off }} />
-            &gt; 30¢
-          </span>
+      <section className="vs-panel">
+        <div className="vs-panel-head">
           <span>
-            {lang === 'zh'
-              ? '实线 0¢ = 目标音高中心 · 虚线 ±15¢ / ±50¢ · 竖线 = 音符窗口边界'
-              : 'Solid 0¢ = target center · dashed ±15¢ / ±50¢ · vertical lines = note windows'}
+            {lang === 'zh' ? '实时音准曲线 · Live Intonation Curve' : 'Live Intonation Curve'}
           </span>
+          <span className="tabular-metrics text-[11px] text-silver-meta">±100¢ · {CURVE_SPAN_SEC}s</span>
+        </div>
+        <div className="p-4">
+          <canvas
+            ref={canvasRef}
+            data-testid="pp-pitch-curve"
+            className="vs-well h-[220px] w-full"
+          />
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-silver-meta">
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block h-0.5 w-4" style={{ background: CANVAS_COLORS.good }} />
+              {lang === 'zh' ? '|偏差| ≤ 15¢' : '|dev| ≤ 15¢'}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block h-0.5 w-4" style={{ background: CANVAS_COLORS.warn }} />
+              15–30¢
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block h-0.5 w-4" style={{ background: CANVAS_COLORS.off }} />
+              &gt; 30¢
+            </span>
+            <span>
+              {lang === 'zh'
+                ? '实线 0¢ = 目标音高中心 · 虚线 ±15¢ / ±50¢ · 竖线 = 音符窗口边界'
+                : 'Solid 0¢ = target center · dashed ±15¢ / ±50¢ · vertical lines = note windows'}
+            </span>
+          </div>
         </div>
       </section>
 
       {/* Analyze */}
-      <section className="studio-surface rounded-xl p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-sm font-medium text-on-surface">
-            {lang === 'zh'
-              ? '表现力深度分析(POST /api/v1/expression/analyze)'
-              : 'Expression Analysis (POST /api/v1/expression/analyze)'}
-          </h2>
-          <button
-            type="button"
-            data-testid="pp-analyze"
-            onClick={() => void runAnalysis()}
-            disabled={analyzing || !hasFrames || listening}
-            className="btn-primary rounded-lg px-4 py-2 text-sm disabled:opacity-50"
-          >
-            <Icon name="insights" className="text-[16px]" />
-            <span>
-              {analyzing
-                ? lang === 'zh' ? '分析中…' : 'Analyzing…'
-                : lang === 'zh' ? '分析录制段' : 'Analyze Recording'}
-            </span>
-          </button>
+      <section className="vs-panel">
+        <div className="vs-panel-head">
+          <span>{lang === 'zh' ? '表现力深度分析 · Expression Analysis' : 'Expression Analysis'}</span>
+          <span className="tabular-metrics text-[11px] text-silver-meta">POST /api/v1/expression/analyze</span>
         </div>
+        <div className="px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs leading-relaxed text-on-surface-variant">
+              {lang === 'zh'
+                ? '逐音送入自托管 numpy 引擎：音准中心 / 偏差 RMS / 揉弦速率+幅度 / 滑音方向与净偏移。'
+                : 'Per-note calls to the self-hosted numpy engine: pitch center / cents RMS / vibrato rate & extent / glide.'}
+            </p>
+            <button
+              type="button"
+              data-testid="pp-analyze"
+              onClick={() => void runAnalysis()}
+              disabled={analyzing || !hasFrames || listening}
+              className="btn-primary shrink-0 px-4 py-2 text-sm disabled:opacity-50"
+            >
+              <Icon name="insights" className="text-[16px]" />
+              <span>
+                {analyzing
+                  ? lang === 'zh' ? '分析中…' : 'Analyzing…'
+                  : lang === 'zh' ? '分析录制段' : 'Analyze Recording'}
+              </span>
+            </button>
+          </div>
         {!backendConfigured && (
-          <p className="mt-2 rounded-lg border-l-4 border-l-amber-glow bg-primary-container/10 p-2 text-xs text-on-surface-variant">
+          <p className="mt-3 border-l-2 border-l-champagne bg-champagne-soft/40 p-2.5 text-xs leading-relaxed text-on-surface-variant">
             {lang === 'zh'
               ? '诚实标注：当前为浏览器本地模式 — 实时曲线与逐音本地对照可用；音准中心/揉弦/滑音深度分析需要自托管后端(numpy 引擎)，未配置时本页绝不伪造该数据。'
               : 'Honest notice: browser-local mode — the live curve and local per-note compare work; deep analysis (pitch center / vibrato / glide) needs the self-hosted numpy engine. Without it, this page never fabricates that data.'}
@@ -792,7 +840,9 @@ export function PerformancePractice() {
           </p>
         )}
         {sessionSummary && (
-          <div data-testid="pp-analysis-summary" className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          // 会话汇总: 四联缝式读数条 (Blackmagic 一行等分, 不做四张卡片)
+          // Session summary: seamed 4-cell readout strip
+          <div data-testid="pp-analysis-summary" className="vs-strip mt-4 grid grid-cols-2 gap-px rounded-none border-x-0 border-b-0 border-t border-outline-variant/40 sm:grid-cols-4">
             {[
               { label: lang === 'zh' ? 'API 分析音符' : 'Notes analyzed', value: String(sessionSummary.notesAnalyzed) },
               {
@@ -805,9 +855,9 @@ export function PerformancePractice() {
               { label: lang === 'zh' ? '揉弦音符数' : 'Vibrato notes', value: String(sessionSummary.vibratoNotes) },
               { label: lang === 'zh' ? '滑音音符数' : 'Glide notes', value: String(sessionSummary.glideNotes) },
             ].map((s) => (
-              <div key={s.label} className="studio-inset rounded-lg p-3">
-                <div className="text-[11px] text-silver-meta">{s.label}</div>
-                <div className="mt-1 text-lg text-on-surface">{s.value}</div>
+              <div key={s.label} className="vs-readout px-4 py-3">
+                <span className="vs-readout-label">{s.label}</span>
+                <div className="tabular-metrics mt-1 text-xl font-medium text-on-surface">{s.value}</div>
               </div>
             ))}
           </div>
@@ -815,17 +865,17 @@ export function PerformancePractice() {
 
         {/* Per-note compare table */}
         {rows.length > 0 && (
-          <div className="mt-3 overflow-x-auto" data-testid="pp-note-compare">
+          <div className="mt-4 overflow-x-auto" data-testid="pp-note-compare">
             <table className="w-full min-w-[720px] text-left text-xs">
-              <thead className="text-silver-meta">
-                <tr>
-                  <th className="px-2 py-2">#</th>
-                  <th className="px-2 py-2">{lang === 'zh' ? '目标音' : 'Target'}</th>
-                  <th className="px-2 py-2">{lang === 'zh' ? '本地中心(浏览器)' : 'Local center (browser)'}</th>
-                  <th className="px-2 py-2">{lang === 'zh' ? 'API 音准中心' : 'API pitch center'}</th>
-                  <th className="px-2 py-2">{lang === 'zh' ? 'API RMS(¢)' : 'API RMS (¢)'}</th>
-                  <th className="px-2 py-2">{lang === 'zh' ? '揉弦' : 'Vibrato'}</th>
-                  <th className="px-2 py-2">{lang === 'zh' ? '滑音' : 'Glide'}</th>
+              <thead>
+                <tr className="border-b border-outline-variant/50 text-left">
+                  <th className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-wide text-silver-meta">#</th>
+                  <th className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-wide text-silver-meta">{lang === 'zh' ? '目标音' : 'Target'}</th>
+                  <th className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-wide text-silver-meta">{lang === 'zh' ? '本地中心(浏览器)' : 'Local center'}</th>
+                  <th className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-wide text-silver-meta">{lang === 'zh' ? 'API 音准中心' : 'API center'}</th>
+                  <th className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-wide text-silver-meta">{lang === 'zh' ? 'API RMS(¢)' : 'RMS (¢)'}</th>
+                  <th className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-wide text-silver-meta">{lang === 'zh' ? '揉弦' : 'Vibrato'}</th>
+                  <th className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-wide text-silver-meta">{lang === 'zh' ? '滑音' : 'Glide'}</th>
                 </tr>
               </thead>
               <tbody className="text-on-surface-variant">
@@ -833,16 +883,16 @@ export function PerformancePractice() {
                   const apiCenter = row.api?.ok ? row.api.analysis.pitch_center_cents : null
                   return (
                     <tr key={row.window.index} className="border-t border-outline-variant/30">
-                      <td className="px-2 py-2 text-silver-meta">{row.window.index + 1}</td>
-                      <td className="px-2 py-2 text-on-surface">
+                      <td className="tabular-metrics px-2 py-2 text-silver-meta">{row.window.index + 1}</td>
+                      <td className="tabular-metrics px-2 py-2 text-on-surface">
                         {midiToNoteName(row.window.midi)} ({row.window.targetHz.toFixed(1)} Hz)
                       </td>
-                      <td className={`px-2 py-2 ${gradeTextClass(gradeCents(row.local.centerCents))}`}>
+                      <td className={`tabular-metrics px-2 py-2 ${gradeTextClass(gradeCents(row.local.centerCents))}`}>
                         {row.local.centerCents !== null
                           ? `${row.local.centerCents >= 0 ? '+' : ''}${row.local.centerCents.toFixed(1)}¢ (${row.local.voicedCount}f)`
                           : lang === 'zh' ? '无发声帧' : 'no voiced frames'}
                       </td>
-                      <td className={`px-2 py-2 ${gradeTextClass(gradeCents(apiCenter))}`}>
+                      <td className={`tabular-metrics px-2 py-2 ${gradeTextClass(gradeCents(apiCenter))}`}>
                         {row.api === null
                           ? lang === 'zh' ? '未请求' : 'not requested'
                           : row.api.ok
@@ -853,17 +903,17 @@ export function PerformancePractice() {
                               ? lang === 'zh' ? `帧不足(<${MIN_API_FRAMES})` : `too few frames (<${MIN_API_FRAMES})`
                               : `${lang === 'zh' ? '错误' : 'error'}: ${row.api.error}`}
                       </td>
-                      <td className="px-2 py-2">
+                      <td className="tabular-metrics px-2 py-2">
                         {row.api?.ok && row.api.analysis.cents_rms !== null
                           ? row.api.analysis.cents_rms.toFixed(1)
                           : '—'}
                       </td>
-                      <td className="px-2 py-2">
+                      <td className="tabular-metrics px-2 py-2">
                         {row.api?.ok && row.api.analysis.vibrato_detected
                           ? `${row.api.analysis.vibrato_rate_hz?.toFixed(1) ?? '—'} Hz · ±${row.api.analysis.vibrato_extent_cents?.toFixed(0) ?? '—'}¢`
                           : '—'}
                       </td>
-                      <td className="px-2 py-2">
+                      <td className="tabular-metrics px-2 py-2">
                         {row.api?.ok && row.api.analysis.glide_detected
                           ? `${row.api.analysis.glide_direction === 'up' ? (lang === 'zh' ? '上滑' : 'up') : lang === 'zh' ? '下滑' : 'down'} ${row.api.analysis.glide_net_cents?.toFixed(0) ?? '—'}¢`
                           : '—'}
@@ -880,75 +930,81 @@ export function PerformancePractice() {
             </p>
           </div>
         )}
+        </div>
       </section>
 
       {/* Practice history + trend (testid lives on the always-present container) */}
-      <section className="studio-surface rounded-xl p-4" data-testid="pp-history">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-sm font-medium text-on-surface">
+      <section className="vs-panel" data-testid="pp-history">
+        <div className="vs-panel-head">
+          <span>
+            {lang === 'zh' ? `练习历史 · Practice History` : 'Practice History'}
+          </span>
+          <span className="flex items-center gap-3">
+            <span className="tabular-metrics text-[11px] text-silver-meta">
+              last {PRACTICE_HISTORY_LIMIT} · localStorage
+            </span>
+            <button
+              type="button"
+              data-testid="pp-clear-history"
+              onClick={clearHistory}
+              disabled={history.length === 0}
+              className="btn-secondary px-2.5 py-1 text-xs disabled:opacity-50"
+            >
+              {lang === 'zh' ? '清空历史' : 'Clear history'}
+            </button>
+          </span>
+        </div>
+        <div className="px-4 py-3">
+          <p className="text-[11px] leading-relaxed text-silver-meta">
             {lang === 'zh'
-              ? `练习历史(最近 ${PRACTICE_HISTORY_LIMIT} 次，localStorage)`
-              : `Practice history (last ${PRACTICE_HISTORY_LIMIT}, localStorage)`}
-          </h2>
-          <button
-            type="button"
-            data-testid="pp-clear-history"
-            onClick={clearHistory}
-            disabled={history.length === 0}
-            className="btn-secondary rounded-lg px-3 py-1.5 text-xs disabled:opacity-50"
-          >
-            {lang === 'zh' ? '清空历史' : 'Clear history'}
-          </button>
-        </div>
-        <p className="mt-1 text-[11px] text-silver-meta">
-          {lang === 'zh'
-            ? '仅记录真实 API 分析成功的会话(来源标记 expression_api)；无后端时不产生历史记录。'
-            : 'Only sessions with successful real API analyses are recorded (source: expression_api); no backend, no history entries.'}
-        </p>
-        <div data-testid="pp-trend" className="studio-inset mt-3 rounded-lg p-3 text-xs text-on-surface-variant">
-          {trend.direction === 'insufficient' || trend.recentMean === null
-            ? lang === 'zh'
-              ? '趋势：样本不足(需 ≥2 次 API 分析)。'
-              : 'Trend: insufficient samples (need ≥2 API analyses).'
-            : `${lang === 'zh' ? '趋势' : 'Trend'}: ${lang === 'zh' ? '最近' : 'recent'} ${Math.min(5, history.length)} ${lang === 'zh' ? '次均值' : 'mean'} ${trend.recentMean.toFixed(1)}¢ vs ${lang === 'zh' ? '全期均值' : 'all-time'} ${trend.overallMean?.toFixed(1)}¢ → ${
-                trend.direction === 'improving'
-                  ? lang === 'zh' ? '改善(音准更贴近目标)' : 'improving'
-                  : trend.direction === 'regressing'
-                    ? lang === 'zh' ? '退步(偏差变大)' : 'regressing'
-                    : lang === 'zh' ? '稳定' : 'stable'
-              } (${trend.deltaAbsCents !== null ? (trend.deltaAbsCents >= 0 ? '+' : '') + trend.deltaAbsCents.toFixed(1) + '¢' : '—'})`}
-        </div>
-        {history.length === 0 ? (
-          <p className="mt-3 text-xs text-silver-meta" data-testid="pp-history-empty">
-            {lang === 'zh' ? '暂无练习历史。' : 'No practice history yet.'}
+              ? '仅记录真实 API 分析成功的会话(来源标记 expression_api)；无后端时不产生历史记录。'
+              : 'Only sessions with successful real API analyses are recorded (source: expression_api); no backend, no history entries.'}
           </p>
-        ) : (
-          <ul data-testid="pp-history-list" className="mt-3 space-y-2">
-            {[...history].reverse().map((h) => (
-              <li
-                key={h.id}
-                className="studio-inset flex flex-wrap items-center justify-between gap-2 rounded-lg p-3 text-xs"
-              >
-                <span className="text-on-surface">{new Date(h.timestamp).toLocaleString()}</span>
-                <span className="text-on-surface-variant">{h.pieceTitle}</span>
-                <span className="text-silver-meta">
-                  {lang === 'zh' ? '分析' : 'analyzed'} {h.notesAnalyzed} {lang === 'zh' ? '音' : 'notes'}
-                </span>
-                <span className={gradeTextClass(gradeCents(h.meanAbsCenterCents))}>
-                  {h.meanAbsCenterCents !== null
-                    ? `${lang === 'zh' ? '|中心|均值' : 'mean |center|'} ${h.meanAbsCenterCents.toFixed(1)}¢`
-                    : '—'}
-                </span>
-                <span className="text-silver-meta">
-                  {lang === 'zh' ? '揉弦' : 'vib'} {h.vibratoNotes} · {lang === 'zh' ? '滑音' : 'glide'} {h.glideNotes}
-                </span>
-                <span className="rounded border border-outline-variant/40 px-1.5 py-0.5 text-[10px] text-silver-meta">
-                  {h.source}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+          <div data-testid="pp-trend" className="vs-well mt-3 px-3 py-2.5 text-xs text-on-surface-variant">
+            {trend.direction === 'insufficient' || trend.recentMean === null
+              ? lang === 'zh'
+                ? '趋势：样本不足(需 ≥2 次 API 分析)。'
+                : 'Trend: insufficient samples (need ≥2 API analyses).'
+              : `${lang === 'zh' ? '趋势' : 'Trend'}: ${lang === 'zh' ? '最近' : 'recent'} ${Math.min(5, history.length)} ${lang === 'zh' ? '次均值' : 'mean'} ${trend.recentMean.toFixed(1)}¢ vs ${lang === 'zh' ? '全期均值' : 'all-time'} ${trend.overallMean?.toFixed(1)}¢ → ${
+                  trend.direction === 'improving'
+                    ? lang === 'zh' ? '改善(音准更贴近目标)' : 'improving'
+                    : trend.direction === 'regressing'
+                      ? lang === 'zh' ? '退步(偏差变大)' : 'regressing'
+                      : lang === 'zh' ? '稳定' : 'stable'
+                } (${trend.deltaAbsCents !== null ? (trend.deltaAbsCents >= 0 ? '+' : '') + trend.deltaAbsCents.toFixed(1) + '¢' : '—'})`}
+          </div>
+          {history.length === 0 ? (
+            <p className="mt-3 text-xs text-silver-meta" data-testid="pp-history-empty">
+              {lang === 'zh' ? '暂无练习历史。' : 'No practice history yet.'}
+            </p>
+          ) : (
+            <ul data-testid="pp-history-list" className="mt-1">
+              {[...history].reverse().map((h) => (
+                <li
+                  key={h.id}
+                  className="vs-hairline-row flex-wrap gap-x-4 gap-y-1 text-xs"
+                >
+                  <span className="tabular-metrics text-[11px] text-silver-meta">{new Date(h.timestamp).toLocaleString()}</span>
+                  <span className="text-on-surface">{h.pieceTitle}</span>
+                  <span className="tabular-metrics text-[11px] text-silver-meta">
+                    {lang === 'zh' ? '分析' : 'analyzed'} {h.notesAnalyzed} {lang === 'zh' ? '音' : 'notes'}
+                  </span>
+                  <span className={`tabular-metrics text-[11px] ${gradeTextClass(gradeCents(h.meanAbsCenterCents))}`}>
+                    {h.meanAbsCenterCents !== null
+                      ? `${lang === 'zh' ? '|中心|均值' : 'mean |center|'} ${h.meanAbsCenterCents.toFixed(1)}¢`
+                      : '—'}
+                  </span>
+                  <span className="tabular-metrics text-[11px] text-silver-meta">
+                    {lang === 'zh' ? '揉弦' : 'vib'} {h.vibratoNotes} · {lang === 'zh' ? '滑音' : 'glide'} {h.glideNotes}
+                  </span>
+                  <span className="rounded border border-outline-variant/40 px-1.5 py-0.5 text-[10px] text-silver-meta">
+                    {h.source}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </section>
     </div>
   )
