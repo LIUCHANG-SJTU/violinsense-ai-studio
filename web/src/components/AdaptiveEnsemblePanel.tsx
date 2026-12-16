@@ -69,6 +69,8 @@ export function AdaptiveEnsemblePanel() {
   const wsRef = useRef<WebSocket | null>(null)
   const timersRef = useRef<number[]>([])
   const seenEvents = useRef<Set<number>>(new Set())
+  const running2 = useRef(false)
+  useEffect(() => { running2.current = running }, [running])
   const diagRef = useRef<{ noteOnKeys: number[]; noteOffKeys: number[]
                            committed: number[]; finished: boolean
                            activeVoices: number } | null>(null)

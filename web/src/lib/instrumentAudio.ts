@@ -145,17 +145,17 @@ export class InstrumentAudioEngine {
     const gen = this.generation
     const vkey = this.voiceKey(epoch, noteId)
     if (this.deadEpochs.has(epoch)) return -1         // 在途采样: 失效 epoch 拦截
-    if (this.canceledKeys.has(vkey)) return -1        // Off 先于 On: 直接不发声
+    if (this.canceledKeys.has(vkey)) return ''        // Off 先于 On: 不发声
     if (this.voices.has(vkey)) return vkey            // 重复消息去重
-    if (!this.ctx || this.state === 'disposed') return -1
+    if (!this.ctx || this.state === 'disposed') return ''
     const base = Math.max(48, Math.min(84, key))
     const buf = await this.sample(program, base)
     // 异步完成后的二次有效性检查(P0.2): 代/取消/上下文活性/复音上限
-    if (gen !== this.generation) return -1
-    if (this.deadEpochs.has(epoch)) return -1         // 加载后二次拦截(评审 0.1)
-    if (this.canceledKeys.has(vkey)) return -1
+    if (gen !== this.generation) return ''            // 加载后二次拦截
+    if (this.deadEpochs.has(epoch)) return ''
+    if (this.canceledKeys.has(vkey)) return ''
     if (this.voices.has(vkey)) return vkey
-    if (!this.ctx || this.ctx.state !== 'running' || this.state !== 'ready') return -1
+    if (!this.ctx || this.ctx.state !== 'running' || this.state !== 'ready') return ''
     if (this.voices.size >= POLYPHONY_CAP) {
       const oldest = this.voices.keys().next().value as number | undefined
       if (oldest !== undefined) this.stopVoice(oldest, 0.05)
@@ -197,7 +197,7 @@ export class InstrumentAudioEngine {
     this.stopVoice(vkey, 0.12)
   }
 
-  private stopVoice(vkey: number, fadeSec: number): void {
+  private stopVoice(vkey: string, fadeSec: number): void {
     const v = this.voices.get(vkey)
     if (!v || !this.ctx) return
     const t = this.ctx.currentTime
