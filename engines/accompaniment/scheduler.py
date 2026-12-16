@@ -203,9 +203,11 @@ class AdaptiveScheduler:
             raise ValueError(f"时钟倒退: {now_sec} < {self._last_tick}")
         self._last_tick = now_sec
         if self.state == STATE_DRAINING:
+            # 合法曲尾继续排入(锚点冻结线性外推), 播尽自动 STOP
+            self._plan_within_horizon(now_sec)
             ev = self._drain_due(now_sec)
-            if not self._queue:            # 尾音播尽 → 自动 STOP(生命周期已清)
-                self.state = STATE_STOP
+            if not self._queue and self._planned_idx >= len(self.notes):
+                self.state = STATE_STOP    # 全谱已执行, 生命周期已随 Off 清空
             return ev
         if self.state in (STATE_STOP, STATE_HOLD):
             # STOP/HOLD: 只放行已发声音符的合法 Off(立即停止/自动等待),
@@ -294,7 +296,10 @@ class AdaptiveScheduler:
         elif self.state != STATE_STOP and self.state != STATE_PAUSED:
             self.state = STATE_FOLLOW
 
-        self._plan_within_horizon(now_sec)
+        # HOLD/STOP 禁止规划 — 否则 purge 后同一调用又把作废事件排回
+        # (评审"堆队列过滤不变量"指出的顺序缺陷, 51457723 实证丢音)
+        if self.state not in (STATE_HOLD, STATE_STOP):
+            self._plan_within_horizon(now_sec)
         out += self._drain_due(now_sec)
         return out
 

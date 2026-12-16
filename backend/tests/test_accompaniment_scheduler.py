@@ -223,11 +223,12 @@ def test_finished_drains_tail_and_clears_sounding():
                            AccompanimentNote(1.0, 55, 3.0)])
     _feed(s, [(0.0, 0.0, 1.0, 0, False, "tracking")])
     _feed(s, [(0.7, 1.0, 1.0, 0, False, "finished")])
-    assert s.state == "STOP"
+    assert s.state == "DRAINING"          # 谱尾语义: 保留合法尾音(P0.3)
     t = 0.8
     while t < 6.0:
         s.tick(t)
         t += 0.05
+    assert s.state == "STOP"              # 尾音播尽自动 STOP
     assert not s._sounding and not s._queue
 
 
@@ -250,7 +251,8 @@ def test_resume_after_hold_no_loss_no_duplicates():
     while t < 14.0:
         t += 0.3
         seq += s.tick(t)
-        seq += s.on_follow(min(8.0, t - 0.8), 1.0, 0, False, "tracking", t)
+        cb = min(8.0, 0.8 + (t - 1.2))    # committed 单调(回退会触发不补发保护)
+        seq += s.on_follow(cb, 1.0, 0, False, "tracking", t)
         seq += s.tick(t + 0.01)
     ons = [e for e in seq if e.kind == "noteon"]
     offs = [e for e in seq if e.kind == "noteoff"]
