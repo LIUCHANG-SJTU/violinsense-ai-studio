@@ -52,6 +52,14 @@ if _DIST.exists():
     def _index():
         return FileResponse(_DIST / "index.html")
 
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def _spa(full_path: str):
+        """SPA fallback: 深链(/ensemble 等)回 index.html; API 路由已先行注册。"""
+        f = _DIST / full_path
+        if f.is_file():
+            return FileResponse(f)
+        return FileResponse(_DIST / "index.html")
+
 
 @app.get("/", include_in_schema=False)
 def root() -> RedirectResponse:
