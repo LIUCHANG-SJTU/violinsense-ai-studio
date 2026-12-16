@@ -36,9 +36,11 @@ export class InstrumentAudioEngine {
   private chanVolume = new Map<number, number>()
   private buffers = new Map<string, AudioBuffer>()
   private inflight = new Map<string, Promise<AudioBuffer>>()
-  private voices = new Map<number, Voice>()     // key = hash(epoch, note_id)
+  private voices = new Map<string, Voice>()
   private generation = 0                        // 全局生命周期代(停止/dispose 递增)
-  private canceledKeys = new Set<number>()      // Note Off 先到的音符
+  private canceledKeys = new Set<string>()      // Note Off 先到的音符
+  private deadEpochs = new Set<number>()        // cancelEpoch 登记的失效 epoch
+  private lastErrorSeq = 0
   private seq = 0
   private evSeq = 0
   private chanVolumes = new Map<number, number>()
@@ -100,8 +102,8 @@ export class InstrumentAudioEngine {
     return g as GainNode
   }
 
-  private voiceKey(epoch: number, noteId: number): number {
-    return epoch * 1_000_000 + noteId
+  private voiceKey(epoch: number, noteId: number): string {
+    return `${epoch}:${noteId}`                 // 字符串组合消数字拼接碰撞
   }
 
   private async sample(program: number, midi: number): Promise<AudioBuffer> {
@@ -142,6 +144,7 @@ export class InstrumentAudioEngine {
                whenCtxSec?: number): Promise<number> {
     const gen = this.generation
     const vkey = this.voiceKey(epoch, noteId)
+    if (this.deadEpochs.has(epoch)) return -1         // 在途采样: 失效 epoch 拦截
     if (this.canceledKeys.has(vkey)) return -1        // Off 先于 On: 直接不发声
     if (this.voices.has(vkey)) return vkey            // 重复消息去重
     if (!this.ctx || this.state === 'disposed') return -1
@@ -149,6 +152,7 @@ export class InstrumentAudioEngine {
     const buf = await this.sample(program, base)
     // 异步完成后的二次有效性检查(P0.2): 代/取消/上下文活性/复音上限
     if (gen !== this.generation) return -1
+    if (this.deadEpochs.has(epoch)) return -1         // 加载后二次拦截(评审 0.1)
     if (this.canceledKeys.has(vkey)) return -1
     if (this.voices.has(vkey)) return vkey
     if (!this.ctx || this.ctx.state !== 'running' || this.state !== 'ready') return -1
@@ -169,9 +173,13 @@ export class InstrumentAudioEngine {
     const voice: Voice = { source: src, gain: g, epoch, chan, key, noteId }
     this.voices.set(vkey, voice)
     this.evSeq += 1
+    const thisSrc = src
     src.onended = () => {
-      this.voices.delete(vkey)
-      this.canceledKeys.delete(vkey)
+      const cur = this.voices.get(vkey)
+      if (cur && cur.source === thisSrc) {            // 身份校验: 旧回调不删新声音
+        this.voices.delete(vkey)
+        this.canceledKeys.delete(vkey)
+      }
       g.disconnect()
     }
     void gen
@@ -206,21 +214,21 @@ export class InstrumentAudioEngine {
 
   /** epoch 取消: 该 epoch 全部活跃声音淡出 + 拦截该 epoch 在途加载。 */
   cancelEpoch(epoch: number): void {
+    this.deadEpochs.add(epoch)               // 登记失效 epoch — 在途采样被拦截
     for (const [vk, v] of [...this.voices]) {
       if (v.epoch === epoch) this.stopVoice(vk, 0.05)
     }
-    const lo = epoch * 1_000_000
-    const hi = lo + 1_000_000
-    for (const k of [...this.canceledKeys]) {
-      if (k >= lo && k < hi) this.canceledKeys.delete(k)
-    }
+    if (this.canceledKeys.size > 500) this.canceledKeys.clear()   // 防无限增长
   }
 
   allNotesOff(): void {
     this.generation += 1               // 在途异步加载全部作废
+    this.deadEpochs.add(this.currentEpoch)
     for (const vk of [...this.voices.keys()]) this.stopVoice(vk, 0.05)
     this.canceledKeys.clear()
   }
+
+  currentEpoch = 0                     // 消费端在 observe 帧更新
 
   dispose(): void {
     this.generation += 1
@@ -232,6 +240,7 @@ export class InstrumentAudioEngine {
     this.voices.clear()
     this.chanGain.clear()
     this.canceledKeys.clear()
+    this.deadEpochs.clear()
     this.state = 'disposed'
   }
 

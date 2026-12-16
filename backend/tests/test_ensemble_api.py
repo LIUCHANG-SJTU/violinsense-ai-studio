@@ -231,3 +231,35 @@ def test_instrument_sample_pcm_quality():
     # 不同 program 的音频内容确实不同(归一化 RMS 差异显著)
     assert abs(pcm_piano[3] - pcm_violin[3]) > 5 or \
         pcm_piano[4] != pcm_violin[4]
+
+
+def test_instrument_same_pitch_three_programs_differ():
+    """P0.5: 同一 MIDI 60 三乐器 — PCM 内容必须不同 + 基频合理(~261Hz)。"""
+    import io
+    import math
+    import struct
+    import wave as _wave
+
+    def sig(program: int):
+        r = client.get(f"/api/v1/ensemble/instruments/{program}/60.wav")
+        assert r.status_code == 200
+        with _wave.open(io.BytesIO(r.content)) as w:
+            rate = w.getframerate()
+            data = w.readframes(w.getnframes())
+        vals = struct.unpack(f"<{len(data) // 2}h", data)[::2][:rate]  # 前 1s 单声道
+        rms = math.sqrt(sum(v * v for v in vals) / max(1, len(vals)))
+        crossings = sum(1 for i in range(1, len(vals))
+                        if vals[i - 1] < 0 <= vals[i])
+        freq = crossings  # 1 秒内过零半周期数 ≈ 基频 Hz
+        return rms, peak_of := max(abs(v) for v in vals), freq
+
+    r_p, pk_p, f_p = sig(0)
+    r_v, pk_v, f_v = sig(40)
+    r_g, pk_g, f_g = sig(24)
+    assert min(r_p, r_v, r_g) > 30 and min(pk_p, pk_v, pk_g) > 400
+    # 三 program 音频内容两两不同(RMS 或基频)
+    assert len({(round(r_p), f_p), (round(r_v), f_v), (round(r_g), f_g)}) == 3, \
+        "三种乐器音频内容雷同 — program 选择未生效"
+    # 基频合理: MIDI 60 = C4 ≈ 261.8Hz(允许泛音主导的倍频)
+    for f in (f_p, f_v, f_g):
+        assert 110 <= f <= 550, f"基频异常: {f}"

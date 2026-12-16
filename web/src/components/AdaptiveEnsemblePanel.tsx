@@ -76,7 +76,7 @@ export function AdaptiveEnsemblePanel() {
     timersRef.current = []
   }, [])
 
-  const hardStop = useCallback(() => {
+  const stopAll = useCallback(() => {
     clearTimers()
     engineRef.current?.newGeneration()
     engineRef.current?.allNotesOff()
@@ -95,6 +95,7 @@ export function AdaptiveEnsemblePanel() {
     setFrame(f)
     const engine = engineRef.current
     if (!engine) return
+    engine.currentEpoch = f.committed_epoch
     if (!originRef.current && f.events.length > 0) {
       originRef.current = { session: f.events[0].when_sec, ctx: engine.audioContextTime }
     }
@@ -113,13 +114,16 @@ export function AdaptiveEnsemblePanel() {
       } else if (e.kind === 'alloff') {
         engine.allNotesOff()
       } else if (e.kind === 'pedal_off') {
-        engine.cancelEpoch(e.epoch)
+        // MVP 无踏板模拟 — pedal_off 独立处理, 不等价于取消整个 epoch
+        void e
       }
     }
   }, [])
 
   const start = useCallback(async () => {
-    hardStop()                       // 重复开始前关闭旧 WS/旧代(评审要求)
+    stopAll()                        // 重复开始前关闭旧 WS/旧代(评审 P0:
+    // 组件内必须用自有 stopAll, 裸 stop() 会解析到 window.stop() 致
+    // 音频/会话清理完全未执行)
     seenEvents.current = new Set()
     originRef.current = null
     setEngineState('loading')
@@ -182,7 +186,7 @@ export function AdaptiveEnsemblePanel() {
         const tailSec = (part.events[part.events.length - 1].onset_beats + 3) * 1000
         timersRef.current.push(window.setTimeout(() => {
           window.clearInterval(tickTimer)
-          window.setTimeout(() => stop(), 400)
+          window.setTimeout(() => stopAll(), 400)
         }, tailSec))
       } else if (f.type === 'state' || f.type === 'tick') {
         handleFrame(f as StateFrame)
@@ -197,7 +201,7 @@ export function AdaptiveEnsemblePanel() {
       engineRef.current?.allNotesOff()
       setRunning(false)
     }
-  }, [voice, handleFrame, hardStop])
+  }, [voice, handleFrame, stopAll])
 
   const st = frame?.state ?? (wsState === 'ready' ? 'READY' : wsState.toUpperCase())
   const committed = frame?.committed_index ?? -1
@@ -224,7 +228,7 @@ export function AdaptiveEnsemblePanel() {
                 className="rounded-lg bg-[color:var(--accent-color)] px-4 py-1.5 font-medium text-white disabled:opacity-40">
           ▶ 开始自适应合奏
         </button>
-        <button data-testid="ae-stop" disabled={!running} onClick={() => { stop() }}
+        <button data-testid="ae-stop" disabled={!running} onClick={() => { stopAll() }}
                 className="rounded-lg border px-4 py-1.5 disabled:opacity-40">
           ■ 停止
         </button>
