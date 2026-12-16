@@ -1,0 +1,223 @@
+/**
+ * shell.css — Phase III 工作台壳层组件样式(命令面板/Transport Bar/可调面板/滚动显现)
+ * shell.css — Phase III workstation shell styles (command palette / transport bar /
+ *   resizable split / scroll reveal).
+ *
+ * 范围 (Scope): 只消费 design/tokens.css 的既有 --vs-* token, 不新增颜色值;
+ *   动效时长全部走 --vs-dur-* / --vs-ease-*(DESIGN.md §7), 并尊重
+ *   prefers-reduced-motion(tokens.css 已把时长归零, 此处再对 transform 显现兜底)。
+ * Scope: consumes existing --vs-* tokens only, no new colors; all motion goes
+ *   through the duration/easing tokens, with a reduced-motion fallback here.
+ * 规范: web/design/DESIGN.md §4(缝与井)/§5(vs-panel)/§7(动效预算)。
+ * Spec: web/design/DESIGN.md.
+ */
+
+/* ============ 命令面板 (Ctrl+K) / Command palette ============ */
+.vs-cmdk-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh 16px 16px;
+  background-color: rgba(0, 0, 0, 0.45);
+}
+html.light .vs-cmdk-overlay {
+  background-color: rgba(28, 26, 23, 0.28);
+}
+
+.vs-cmdk {
+  width: min(560px, 100%);
+  background-color: var(--vs-surface);
+  border: 1px solid var(--vs-border-strong);
+  border-radius: var(--vs-radius-panel);
+  box-shadow: var(--vs-shadow-overlay);
+  overflow: hidden;
+}
+
+/* 输入槽: 读数井语法 — 凹槽底 + 下缘发丝线, 井里不放按钮 */
+/* Input slot: recessed well grammar — inset base + bottom hairline */
+.vs-cmdk-input {
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid var(--vs-border);
+  background-color: var(--vs-surface-inset);
+  color: var(--vs-text);
+  padding: 10px 14px;
+  font-size: 13px;
+  font-family: var(--font-sans);
+  outline: none;
+}
+.vs-cmdk-input::placeholder {
+  color: var(--vs-text-subtle);
+}
+
+.vs-cmdk-list {
+  max-height: 320px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+}
+
+/* 命令行: 28px 行高三档之一; 选中 = 抬起层 + 左缘 2px teal 线(与侧栏同语法) */
+/* Command row: 28px row height; selected = elevated + 2px teal left line */
+.vs-cmdk-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: none;
+  background: none;
+  text-align: left;
+  font-size: 13px;
+  color: var(--vs-text-muted);
+  cursor: pointer;
+}
+.vs-cmdk-item-active {
+  background-color: var(--vs-surface-elevated);
+  color: var(--vs-text);
+  box-shadow: inset 2px 0 0 0 var(--vs-teal-strong);
+}
+.vs-cmdk-item-hint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--vs-text-subtle);
+  white-space: nowrap;
+}
+.vs-cmdk-empty {
+  padding: 16px 14px;
+  font-size: 12px;
+  color: var(--vs-text-subtle);
+}
+.vs-cmdk-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  border-top: 1px solid var(--vs-border);
+  background-color: var(--vs-rail);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--vs-text-subtle);
+}
+
+/* ============ Transport Bar(统一播放条)/ Transport bar ============ */
+.vs-transport {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  background-color: var(--vs-surface-elevated);
+  border-bottom: 1px solid var(--vs-border);
+}
+.vs-transport-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 28px;
+  border: 1px solid var(--vs-border-strong);
+  border-radius: var(--vs-radius-btn);
+  background-color: var(--vs-surface);
+  color: var(--vs-text);
+  cursor: pointer;
+  transition: border-color var(--vs-dur-fast) var(--vs-ease-instrument);
+}
+.vs-transport-btn:hover:not(:disabled) {
+  border-color: var(--vs-teal);
+}
+.vs-transport-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.vs-transport-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--vs-focus);
+}
+/* 播放头时间: 等宽 tabular, 位数固定(DESIGN.md §3.2), 无数据写 — 占同宽 */
+/* Playhead clock: mono tabular, fixed width; em-dash when idle */
+.vs-transport-clock {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  color: var(--vs-text);
+  background-color: var(--vs-surface-inset);
+  border: 1px solid var(--vs-border);
+  border-radius: var(--vs-radius-well);
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+.vs-transport-clock-unit {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: var(--vs-text-subtle);
+}
+
+/* ============ 可调尺寸面板 / Resizable split ============ */
+.vs-split {
+  display: flex;
+  min-width: 0;
+}
+.vs-split-pane {
+  min-width: 0;
+  overflow: hidden;
+}
+/* 拖柄: 6px 缝 + 1px 发丝中线; hover 换 teal; 键盘可达(role=separator) */
+/* Drag handle: 6px seam + 1px center hairline; hover -> teal; keyboard reachable */
+.vs-split-handle {
+  flex: 0 0 6px;
+  position: relative;
+  border: none;
+  padding: 0;
+  cursor: col-resize;
+  background-color: var(--vs-surface);
+  border-left: 1px solid var(--vs-border);
+  border-right: 1px solid var(--vs-border);
+}
+.vs-split-handle::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1px;
+  height: 40px;
+  transform: translate(-50%, -50%);
+  background-color: var(--vs-border-strong);
+}
+.vs-split-handle:hover::after,
+.vs-split-handle-active::after {
+  background-color: var(--vs-teal);
+}
+.vs-split-handle:focus-visible {
+  outline: none;
+  box-shadow: inset 2px 0 0 0 var(--vs-focus);
+}
+
+/* ============ 滚动显现(品牌页)/ Scroll reveal (brand pages) ============ */
+.vs-reveal {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity var(--vs-dur-brand) var(--vs-ease-brand),
+    transform var(--vs-dur-brand) var(--vs-ease-brand);
+}
+.vs-reveal-in {
+  opacity: 1;
+  transform: none;
+}
+/* reduced-motion 兜底: 即使 token 未生效也直接显形(DESIGN.md §7) */
+/* Reduced-motion fallback: appear immediately even if tokens are overridden */
+@media (prefers-reduced-motion: reduce) {
+  .vs-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+/* JS 不可用/断言兜底: 未触发前也不至于永久不可见(超时类由组件加 vs-reveal-in) */
+/* Safety: components add vs-reveal-in on a timeout as a no-JS fallback */
