@@ -2,9 +2,130 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CapabilityTag } from '../components/CapabilityTag'
 import { Icon } from '../components/Icon'
-import { requestBackendMaestro } from '../data/api'
+import { getConfiguredApiBase, requestBackendMaestro } from '../data/api'
+import type { Analysis } from '../data/types'
 import { useI18n } from '../i18n'
 import { useStudio, type PracticeEvidenceSnapshot } from '../lib/studioStore'
+
+// ---------------------------------------------------------------------------
+// Maestro Studio(V1.0 工作流 L): 教学会话工作台。
+// 数据来源全部真实: 录音分析(pitch_curve 实测 F0 序列)与当前乐谱
+// (MusicIR 音符事件); 后端为确定性工具编排(POST /api/v1/maestro/feedback,
+// source="rules_engine")。GPU 未接入时横幅如实标注"规则式反馈", 绝不伪称
+// 模型模式; Qwen 就绪判定来自后端 capability(providers/status)而非前端猜测。
+// ---------------------------------------------------------------------------
+
+/** 编排请求的实测数据(与 backend MaestroFeedbackRequest.practice_data 对齐)。 */
+interface MaestroPracticePayload {
+  pitch_series?: Array<{ note_id: string; ref_hz: number; f0_hz: number[]; times: number[] }>
+  score_notes?: Array<{ midi: number; onset_beats: number; dur_beats: number }>
+}
+
+/** 单音符表现力证据(与 expression_analyze 工具输出的标量结论对齐)。 */
+interface MaestroEvidenceNote {
+  index: number
+  note_id: string
+  ref_hz: number
+  status: 'ok' | 'error'
+  error?: string
+  pitch_center_cents?: number | null
+  cents_rms?: number | null
+  vibrato_detected?: boolean
+  vibrato_rate_hz?: number | null
+  vibrato_extent_cents?: number | null
+  glide_detected?: boolean
+  glide_direction?: string | null
+  glide_net_cents?: number | null
+}
+
+interface MaestroArrangeEvidence {
+  status: string
+  reason?: string
+  target?: string
+  method?: string
+  n_notes?: number
+  n_unplayable?: number
+  transposed_count?: number
+  fidelity?: { pitch_ratio: number; rhythm_ratio: number }
+}
+
+interface MaestroAcousticsEvidence {
+  status: string
+  reason?: string
+  acoustics?: {
+    snr_db?: number | null
+    tuning?: { deviation_cents?: number | null; ref_hz?: number | null }
+  }
+}
+
+interface MaestroFeedbackItem {
+  dimension: string
+  severity: 'good' | 'info' | 'warning'
+  message_en: string
+  message_zh: string
+}
+
+interface MaestroPlanItem {
+  id: string
+  dimension: string
+  title_en: string
+  title_zh: string
+  minutes: number
+  tempo_bpm: number | null
+  reason_en: string
+  reason_zh: string
+}
+
+/** /maestro/feedback(编排模式)响应子集 — 前端只消费这些字段。 */
+interface MaestroStudioResponse {
+  source: string
+  evidence: {
+    tools: {
+      expression_analyze?: { status: string; reason?: string; notes?: MaestroEvidenceNote[] }
+      arrange?: MaestroArrangeEvidence
+      acoustics_ingest?: MaestroAcousticsEvidence
+    }
+  }
+  feedback: MaestroFeedbackItem[]
+  plan: MaestroPlanItem[]
+  tools_called: Array<{ tool: string; status: string; reason: string }>
+  session_id?: string
+  turn_index?: number
+  qwen_available?: boolean
+}
+
+/** 提交编排请求; 后端未配置/网络失败/非 200 返回 null(诚实缺省)。 */
+async function postMaestroFeedback(
+  payload: Record<string, unknown>,
+  apiBase: string,
+): Promise<{ ok: true; body: MaestroStudioResponse } | { ok: false; error: string }> {
+  try {
+    const res = await fetch(`${apiBase}/api/v1/maestro/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+    if (!res.ok) return { ok: false, error: `HTTP ${res.status}` }
+    return { ok: true, body: (await res.json()) as MaestroStudioResponse }
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) }
+  }
+}
+
+/** 从一条真实录音分析提取单音 F0 序列(仅非空 f0 帧; 上限 20 万帧)。 */
+function seriesFromAnalysis(a: Analysis): MaestroPracticePayload['pitch_series'] | null {
+  const voiced = a.pitch_curve.filter((p) => p.f0 !== null && p.time !== null)
+  if (voiced.length < 2) return null
+  const capped = voiced.slice(0, 200000)
+  return [
+    {
+      note_id: a.title,
+      ref_hz: a.target_frequency_hz,
+      f0_hz: capped.map((p) => p.f0 as number),
+      times: capped.map((p) => p.time),
+    },
+  ]
+}
 
 interface ChatTurn {
   id: string
@@ -68,6 +189,431 @@ function buildLocalGroundedReply(
   return lang === 'zh'
     ? '当前尚未关联实测声学证据，因此我不会编造你的音准或揉弦数值。请先前往「练琴」录制一段真实音频、或在「音频分析」上传本地 WAV，随后点击「发送至 AI 证据导师」即可生成精确诊断。你也可以在「模型中心」接入自托管 Qwen2.5-Omni 后端获得开放式多模态问答。'
     : 'No acoustic evidence take is attached yet, so I will not fabricate intonation or vibrato metrics. Record a take in Practice or upload audio in Analysis first — or connect your self-hosted Qwen2.5-Omni backend in Model Hub for open-ended multimodal coaching.'
+}
+
+/**
+ * 教学会话工作台(V1.0 工作流 L)。
+ * 会话: POST/DELETE /api/v1/maestro/session(内存态, 有上限);
+ * 导入: 录音分析 pitch_curve(实测 F0)或当前乐谱 MusicIR 事件;
+ * 编排: POST /api/v1/maestro/feedback(practice_data)→ 证据表 + 反馈卡 +
+ *       练习计划清单, source 恒为 rules_engine(确定性, 无模型文本)。
+ * All data real: pitch series from measured pitch_curve, notes from the
+ * active MusicIR score; orchestration is deterministic on the backend.
+ */
+export function MaestroStudioSection() {
+  const { lang } = useI18n()
+  const { activeScore, latestEvidence, localAnalyses, backendModels } = useStudio()
+
+  const [sessionId, setSessionId] = useState<string | null>(null)
+  const [practice, setPractice] = useState<MaestroPracticePayload>({})
+  const [dataLabel, setDataLabel] = useState<string[]>([])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [result, setResult] = useState<MaestroStudioResponse | null>(null)
+  const [planDone, setPlanDone] = useState<string[]>([])
+  const [analysisId, setAnalysisId] = useState<string>('')
+
+  const apiBase = getConfiguredApiBase()
+  // Qwen 就绪判定以后端能力为准(providers 状态或上次编排响应), 绝不前端猜测
+  // Qwen readiness comes from backend capability, never a frontend guess.
+  const qwenReady =
+    result?.qwen_available ??
+    (backendModels?.providers?.find((p) => p.id === 'qwen2.5-omni-7b-awq')?.status
+      === 'ready')
+  const hasData = Boolean(practice.pitch_series?.length || practice.score_notes?.length)
+
+  async function importAnalysis(): Promise<void> {
+    setError(null)
+    const a = localAnalyses.find((x) => x.sample_id === analysisId)
+    if (!a) {
+      setError(lang === 'zh' ? '请先选择一条录音分析。' : 'Select a recording analysis first.')
+      return
+    }
+    const series = seriesFromAnalysis(a)
+    if (!series) {
+      setError(
+        lang === 'zh'
+          ? '该分析的有效 F0 帧不足(<2), 无法构建音高序列。'
+          : 'This analysis has fewer than 2 voiced frames — no usable pitch series.',
+      )
+      return
+    }
+    setPractice((prev) => ({ ...prev, pitch_series: series }))
+    setDataLabel((prev) => [
+      ...prev.filter((l) => !l.startsWith(lang === 'zh' ? '音高序列' : 'Pitch series')),
+      `${lang === 'zh' ? '音高序列' : 'Pitch series'}: ${a.title}`,
+    ])
+  }
+
+  function importScore(): void {
+    setError(null)
+    const notes = activeScore.parts
+      .flatMap((p) => p.events)
+      .filter((e) => e.kind === 'note' && e.midi !== null)
+      .map((e) => ({
+        midi: e.midi as number,
+        onset_beats: e.onset_beats,
+        dur_beats: e.duration_beats,
+      }))
+      .slice(0, 500)
+    if (notes.length === 0) {
+      setError(
+        lang === 'zh'
+          ? '当前乐谱没有可导入的音符事件。'
+          : 'The active score has no note events to import.',
+      )
+      return
+    }
+    setPractice((prev) => ({ ...prev, score_notes: notes }))
+    setDataLabel((prev) => [
+      ...prev.filter((l) => !l.startsWith(lang === 'zh' ? '乐谱音符' : 'Score notes')),
+      `${lang === 'zh' ? '乐谱音符' : 'Score notes'}: ${activeScore.title} (${notes.length})`,
+    ])
+  }
+
+  async function createSession(): Promise<void> {
+    setError(null)
+    if (!apiBase) {
+      setError(lang === 'zh' ? '需要自托管后端。' : 'A self-hosted backend is required.')
+      return
+    }
+    try {
+      const res = await fetch(`${apiBase}/api/v1/maestro/session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ label: 'maestro-studio' }),
+      })
+      if (!res.ok) {
+        setError(lang === 'zh' ? `创建会话失败(HTTP ${res.status})` : `Session create failed (HTTP ${res.status})`)
+        return
+      }
+      const body = (await res.json()) as { session_id: string }
+      setSessionId(body.session_id)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    }
+  }
+
+  async function closeSession(): Promise<void> {
+    if (!sessionId || !apiBase) return
+    try {
+      await fetch(`${apiBase}/api/v1/maestro/session/${sessionId}`, { method: 'DELETE' })
+    } finally {
+      setSessionId(null)
+    }
+  }
+
+  async function runFeedback(): Promise<void> {
+    if (!apiBase || !hasData || busy) return
+    setBusy(true)
+    setError(null)
+    const payload: Record<string, unknown> = { practice_data: practice }
+    if (sessionId) payload.session_id = sessionId
+    if (latestEvidence) payload.instrument = latestEvidence.instrument
+    const out = await postMaestroFeedback(payload, apiBase)
+    if (out.ok) {
+      setResult(out.body)
+      setPlanDone([])
+    } else {
+      setError(
+        lang === 'zh'
+          ? `反馈编排失败: ${out.error}`
+          : `Feedback orchestration failed: ${out.error}`,
+      )
+    }
+    setBusy(false)
+  }
+
+  function togglePlan(id: string): void {
+    setPlanDone((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  }
+
+  const expNotes = result?.evidence.tools.expression_analyze?.notes ?? []
+  const arrange = result?.evidence.tools.arrange
+  const acoustics = result?.evidence.tools.acoustics_ingest
+  const severityClass = (severity: string): string =>
+    severity === 'good' ? 'text-primary' : severity === 'warning' ? 'text-error' : 'text-amber-glow'
+
+  return (
+    <section className="studio-surface space-y-4 rounded-xl p-5" data-testid="maestro-studio">
+      {/* 模式横幅: 如实标注当前反馈模式 / Honest mode banner */}
+      <div
+        className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs ${
+          qwenReady ? 'bg-primary-container text-on-primary-fixed' : 'studio-inset text-amber-glow'
+        }`}
+        data-testid="maestro-mode-banner"
+      >
+        <Icon name={qwenReady ? 'auto_awesome' : 'rule'} className="text-[16px]" />
+        {qwenReady
+          ? lang === 'zh'
+            ? '模型模式(Qwen Omni 已接入)'
+            : 'Model mode (Qwen Omni connected)'
+          : lang === 'zh'
+            ? '规则式反馈(GPU 未接入) — 确定性工具编排, 数值全部来自真实测量'
+            : 'Rules-based feedback (GPU not connected) — deterministic tool orchestration, all numbers measured'}
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {/* 会话 / Session */}
+        <div className="studio-inset space-y-2 rounded-lg p-4">
+          <h3 className="text-sm font-semibold text-on-surface">
+            {lang === 'zh' ? '教学会话' : 'Teaching Session'}
+          </h3>
+          <div className="text-xs text-silver-meta">
+            {lang === 'zh' ? '会话 ID' : 'Session ID'}:{' '}
+            <span className="tabular-metrics font-semibold text-primary" data-testid="maestro-session-id">
+              {sessionId ?? '—'}
+            </span>
+          </div>
+          <div className="flex gap-2">
+            {!sessionId ? (
+              <button
+                type="button"
+                onClick={() => void createSession()}
+                className="btn-primary px-3 py-1.5 text-xs"
+                data-testid="maestro-session-create"
+              >
+                {lang === 'zh' ? '创建会话' : 'Create Session'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void closeSession()}
+                className="btn-secondary px-3 py-1.5 text-xs"
+                data-testid="maestro-session-close"
+              >
+                {lang === 'zh' ? '关闭会话' : 'Close Session'}
+              </button>
+            )}
+            {result?.turn_index !== undefined && (
+              <span className="self-center text-xs text-silver-meta" data-testid="maestro-turn-index">
+                {lang === 'zh' ? `第 ${result.turn_index} 轮` : `Turn ${result.turn_index}`}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* 数据导入 / Import */}
+        <div className="studio-inset space-y-2 rounded-lg p-4">
+          <h3 className="text-sm font-semibold text-on-surface">
+            {lang === 'zh' ? '录音分析导入' : 'Import Recording Analysis'}
+          </h3>
+          {localAnalyses.length === 0 ? (
+            <p className="text-xs text-silver-meta">
+              {lang === 'zh'
+                ? '暂无本地录音分析 — 先在「练琴」或「音频分析」生成。'
+                : 'No local analyses yet — record in Practice or analyze in Analysis first.'}
+            </p>
+          ) : (
+            <div className="flex gap-2">
+              <select
+                value={analysisId}
+                onChange={(e) => setAnalysisId(e.target.value)}
+                className="studio-input flex-1 rounded-lg px-2 py-1.5 text-xs"
+                data-testid="maestro-analysis-select"
+              >
+                <option value="">{lang === 'zh' ? '选择分析…' : 'Select analysis…'}</option>
+                {localAnalyses.map((a) => (
+                  <option key={a.sample_id} value={a.sample_id}>
+                    {a.title}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => void importAnalysis()}
+                className="btn-secondary px-3 py-1.5 text-xs"
+                data-testid="maestro-import-analysis"
+              >
+                {lang === 'zh' ? '载入' : 'Load'}
+              </button>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={importScore}
+            className="btn-secondary w-full px-3 py-1.5 text-xs"
+            data-testid="maestro-import-score"
+          >
+            {lang === 'zh' ? `导入当前乐谱音符(${activeScore.title})` : `Import Active Score Notes (${activeScore.title})`}
+          </button>
+          <p className="text-xs text-silver-meta" data-testid="maestro-data-summary">
+            {dataLabel.length > 0
+              ? dataLabel.join(' | ')
+              : lang === 'zh'
+                ? '未导入数据(不预填任何虚假测量)。'
+                : 'No data imported (zero pre-filled metrics).'}
+          </p>
+        </div>
+
+        {/* 运行 / Run */}
+        <div className="studio-inset space-y-2 rounded-lg p-4">
+          <h3 className="text-sm font-semibold text-on-surface">
+            {lang === 'zh' ? '生成反馈' : 'Generate Feedback'}
+          </h3>
+          <p className="text-xs text-silver-meta">
+            {lang === 'zh'
+              ? '后端白名单工具: expression/analyze(揉弦/音准) + arrange(编配) + audiotools 证据摄取。'
+              : 'Backend whitelisted tools: expression/analyze (vibrato/intonation) + arrange + audiotools evidence ingest.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => void runFeedback()}
+            disabled={busy || !hasData || !apiBase}
+            className="btn-primary w-full px-3 py-2 text-xs disabled:opacity-45"
+            data-testid="maestro-run-feedback"
+          >
+            {busy
+              ? lang === 'zh'
+                ? '编排中…'
+                : 'Orchestrating…'
+              : lang === 'zh'
+                ? '运行工具编排'
+                : 'Run Tool Orchestration'}
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <p className="text-xs text-error" data-testid="maestro-studio-error">
+          {error}
+        </p>
+      )}
+
+      {result && (
+        <div className="space-y-4">
+          {/* 证据表 / Evidence table */}
+          {expNotes.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs" data-testid="maestro-evidence-table">
+                <thead className="text-silver-meta">
+                  <tr>
+                    <th className="py-1.5 pr-3">{lang === 'zh' ? '音符' : 'Note'}</th>
+                    <th className="py-1.5 pr-3">{lang === 'zh' ? '参考 Hz' : 'Ref Hz'}</th>
+                    <th className="py-1.5 pr-3">{lang === 'zh' ? '中心(音分)' : 'Center (cents)'}</th>
+                    <th className="py-1.5 pr-3">{lang === 'zh' ? '揉弦 Hz' : 'Vibrato Hz'}</th>
+                    <th className="py-1.5 pr-3">{lang === 'zh' ? '幅度(音分)' : 'Extent (c)'}</th>
+                    <th className="py-1.5">{lang === 'zh' ? '滑音' : 'Glide'}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {expNotes.slice(0, 16).map((n) => (
+                    <tr key={`${n.index}-${n.note_id}`} className="border-t border-outline-variant/40" data-testid="maestro-evidence-row">
+                      <td className="py-1.5 pr-3 font-medium text-on-surface">{n.note_id}</td>
+                      <td className="tabular-metrics py-1.5 pr-3 text-silver-meta">{n.ref_hz}</td>
+                      {n.status === 'error' ? (
+                        <td colSpan={4} className="py-1.5 text-error">
+                          {n.error ?? 'error'}
+                        </td>
+                      ) : (
+                        <>
+                          <td className="tabular-metrics py-1.5 pr-3 text-amber-glow">
+                            {n.pitch_center_cents !== null && n.pitch_center_cents !== undefined
+                              ? `${n.pitch_center_cents > 0 ? '+' : ''}${n.pitch_center_cents.toFixed(1)}`
+                              : '—'}
+                          </td>
+                          <td className="tabular-metrics py-1.5 pr-3 text-on-surface">
+                            {n.vibrato_detected && n.vibrato_rate_hz ? n.vibrato_rate_hz.toFixed(1) : '—'}
+                          </td>
+                          <td className="tabular-metrics py-1.5 pr-3 text-on-surface">
+                            {n.vibrato_detected && n.vibrato_extent_cents ? n.vibrato_extent_cents.toFixed(0) : '—'}
+                          </td>
+                          <td className="py-1.5 text-on-surface">
+                            {n.glide_detected ? `${n.glide_direction ?? ''} ${Math.abs(n.glide_net_cents ?? 0).toFixed(0)}c` : '—'}
+                          </td>
+                        </>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {expNotes.length > 16 && (
+                <p className="mt-1 text-[10px] text-silver-meta">
+                  {lang === 'zh' ? `仅显示前 16 / 共 ${expNotes.length} 个音符` : `First 16 of ${expNotes.length} notes`}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* 编配/声学摘要 / Arrangement & acoustics summaries */}
+          {arrange?.status === 'ok' && (
+            <div className="studio-inset rounded-lg p-3 text-xs text-on-surface" data-testid="maestro-arrange-summary">
+              {lang === 'zh' ? '编配建议' : 'Arrangement'}: {arrange.target} / {arrange.method} —{' '}
+              {arrange.n_notes} {lang === 'zh' ? '音符' : 'notes'}, {arrange.n_unplayable}{' '}
+              {lang === 'zh' ? '不可演奏' : 'unplayable'}, {arrange.transposed_count}{' '}
+              {lang === 'zh' ? '移调' : 'transposed'},{' '}
+              {lang === 'zh' ? '音高保真' : 'pitch fidelity'} {arrange.fidelity?.pitch_ratio}
+            </div>
+          )}
+          {acoustics?.status === 'ok' && acoustics.acoustics && (
+            <div className="studio-inset rounded-lg p-3 text-xs text-on-surface" data-testid="maestro-acoustics-summary">
+              {lang === 'zh' ? '声学证据' : 'Acoustics'}:{' '}
+              {acoustics.acoustics.tuning?.deviation_cents !== null &&
+              acoustics.acoustics.tuning?.deviation_cents !== undefined
+                ? `${lang === 'zh' ? '调音偏差' : 'tuning'} ${acoustics.acoustics.tuning.deviation_cents.toFixed(1)}c · `
+                : ''}
+              {acoustics.acoustics.snr_db != null
+                ? `SNR ${acoustics.acoustics.snr_db.toFixed(1)} dB`
+                : lang === 'zh'
+                  ? 'SNR 不可测'
+                  : 'SNR unmeasurable'}
+            </div>
+          )}
+
+          {/* 反馈卡 / Feedback cards */}
+          <div className="space-y-2" data-testid="maestro-feedback-list">
+            {result.feedback.map((f, i) => (
+              <div key={`${f.dimension}-${i}`} className="studio-inset rounded-lg p-3" data-testid="maestro-feedback-card">
+                <div className="flex items-center justify-between">
+                  <span className={`text-xs font-semibold uppercase ${severityClass(f.severity)}`}>
+                    {f.dimension}
+                  </span>
+                  <span className="text-[10px] text-silver-meta">{result.source}</span>
+                </div>
+                <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-on-surface">
+                  {lang === 'zh' ? f.message_zh : f.message_en}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {/* 练习计划清单 / Practice plan checklist */}
+          {result.plan.length > 0 && (
+            <div className="space-y-1.5" data-testid="maestro-plan-list">
+              <h3 className="text-sm font-semibold text-on-surface">
+                {lang === 'zh' ? '练习计划' : 'Practice Plan'}
+              </h3>
+              {result.plan.map((p) => (
+                <label
+                  key={p.id}
+                  className="studio-inset flex cursor-pointer items-start gap-2 rounded-lg p-3 text-xs"
+                  data-testid="maestro-plan-item"
+                >
+                  <input
+                    type="checkbox"
+                    checked={planDone.includes(p.id)}
+                    onChange={() => togglePlan(p.id)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    <span className="font-semibold text-on-surface">
+                      {lang === 'zh' ? p.title_zh : p.title_en}
+                    </span>
+                    <span className="text-silver-meta">
+                      {' '}
+                      · {p.minutes} min{p.tempo_bpm ? ` · ${p.tempo_bpm} BPM` : ''}
+                    </span>
+                    <br />
+                    <span className="text-silver-meta">{lang === 'zh' ? p.reason_zh : p.reason_en}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  )
 }
 
 export function Maestro() {
@@ -195,6 +741,9 @@ export function Maestro() {
         </div>
         <CapabilityTag status={backendHealth ? 'tested' : 'implemented'} />
       </header>
+
+      {/* 教学会话工作台(V1.0 工作流 L): 会话/导入/编排反馈/练习计划 */}
+      <MaestroStudioSection />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Evidence Panel */}
