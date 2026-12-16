@@ -8,6 +8,20 @@ import { Icon } from './Icon'
 import { ScrollToTop } from './ScrollToTop'
 import { TopNav } from './TopNav'
 
+/**
+ * Layout — V1.0 设计语言换装 (DESIGN.md §5/§6)。
+ * Layout — V1.0 design-language restyle.
+ *
+ * 范围 (Scope): 纯视觉重写 — 工作站语域外壳: 轨道灰侧栏(vs-eyebrow 分组 + 发丝线行)、
+ *   选中行 = 抬起层 + 左缘 2px teal 线、运行模式卡 = vs-panel + vs-status-dot + mono 版本号。
+ *   导航数据(SIDEBAR_SECTIONS)/路由/处理器/折叠逻辑零改动; 数据接线零改动。
+ * Scope: visual rewrite only — workstation shell: rail sidebar (vs-eyebrow groups +
+ *   hairline rows), active row = elevated + 2px teal left line, runtime-mode card as
+ *   vs-panel with vs-status-dot + mono version. Nav data, routes, handlers and
+ *   collapse logic unchanged; data wiring unchanged.
+ * 规范: web/design/DESIGN.md §2.5(状态点语法)/§4.1(行高三档)/§5(vs-panel/vs-eyebrow/vs-hairline-row)。
+ * Spec: web/design/DESIGN.md.
+ */
 interface NavSection {
   titleEn: string
   titleZh: string
@@ -70,15 +84,15 @@ export function Layout() {
 
   const renderNav = (compact: boolean, onNavigate?: () => void) => (
     <div className="flex h-full flex-col justify-between py-4">
-      <div className="space-y-4 px-2.5">
-        {SIDEBAR_SECTIONS.map((sec) => (
-          <div key={sec.titleEn}>
+      <div className="px-2.5">
+        {SIDEBAR_SECTIONS.map((sec, si) => (
+          <div key={sec.titleEn} className={si > 0 ? 'mt-5 border-t border-outline-variant/40 pt-4' : ''}>
             {!compact && (
-              <div className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-widest text-silver-meta">
+              <div className="vs-eyebrow mb-1.5 px-2.5">
                 {lang === 'zh' ? sec.titleZh : sec.titleEn}
               </div>
             )}
-            <div className="space-y-0.5">
+            <div>
               {sec.items.map((item) => (
                 <NavLink
                   key={item.to}
@@ -87,10 +101,10 @@ export function Layout() {
                   onClick={onNavigate}
                   title={compact ? (lang === 'zh' ? item.zh : item.en) : undefined}
                   className={({ isActive }) =>
-                    `flex items-center ${compact ? 'justify-center px-2' : 'gap-2.5 px-2.5'} rounded-md py-2 text-[13px] font-medium transition-colors ${
+                    `flex items-center ${compact ? 'justify-center px-2' : 'gap-2.5 px-2.5'} py-2 text-[13px] font-medium transition-colors ${
                       isActive
-                        ? 'bg-primary/15 text-primary'
-                        : 'text-on-surface-variant hover:bg-surface-elevated/60 hover:text-on-surface'
+                        ? 'bg-graphite-elevated text-on-surface shadow-[inset_2px_0_0_0_var(--vs-teal-strong)]'
+                        : 'text-on-surface-variant hover:text-on-surface'
                     }`
                   }
                 >
@@ -104,17 +118,30 @@ export function Layout() {
       </div>
 
       {!compact && (
-        <div className="mx-3 mt-6 rounded-lg border border-outline-variant/50 bg-surface-container-lowest p-3 text-xs">
-          <div className="font-medium text-on-surface">{modeLabel}</div>
-          <p className="mt-1 text-[11px] leading-relaxed text-silver-meta">
-            {runtimeMode === 'browser_local'
-              ? lang === 'zh'
-                ? '零密钥运行 · IndexedDB 持久化与本地 DSP 引擎已启用。'
-                : 'Zero-key startup · IndexedDB & local DSP engines active.'
-              : lang === 'zh'
-                ? '已连接自托管 FastAPI 与任务队列。'
-                : 'Connected to self-hosted FastAPI & job gateway.'}
-          </p>
+        // 运行模式卡: 丝印面板头 + 状态点 + mono 版本 (Vercel ● Ready 语法)
+        // Runtime-mode card: panel head + status dot + mono version
+        <div className="vs-panel mx-3 mt-6 text-xs">
+          <div className="vs-panel-head">
+            <span>{lang === 'zh' ? '运行模式 · Runtime' : 'Runtime'}</span>
+            <span className="tabular-metrics text-[10px] text-silver-meta">
+              {runtimeMode === 'self_hosted' ? `v${backendHealth?.version ?? '0.4'}` : 'local'}
+            </span>
+          </div>
+          <div className="px-3 py-2.5">
+            <div className="flex items-center gap-2 font-medium text-on-surface">
+              <span className="vs-status-dot" />
+              {modeLabel}
+            </div>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-silver-meta">
+              {runtimeMode === 'browser_local'
+                ? lang === 'zh'
+                  ? '零密钥运行 · IndexedDB 持久化与本地 DSP 引擎已启用。'
+                  : 'Zero-key startup · IndexedDB & local DSP engines active.'
+                : lang === 'zh'
+                  ? '已连接自托管 FastAPI 与任务队列。'
+                  : 'Connected to self-hosted FastAPI & job gateway.'}
+            </p>
+          </div>
         </div>
       )}
     </div>
@@ -132,7 +159,7 @@ export function Layout() {
       <div className="flex flex-1">
         {/* Desktop collapsible workspace rail */}
         <aside
-          className={`hidden shrink-0 border-r border-outline-variant/45 bg-surface-container-low transition-all duration-200 lg:block ${
+          className={`hidden shrink-0 border-r border-outline-variant/45 bg-graphite-deep transition-all lg:block ${
             collapsed ? 'w-16' : 'w-56'
           }`}
         >
@@ -149,10 +176,10 @@ export function Layout() {
               onClick={() => setDrawerOpen(false)}
               aria-hidden="true"
             />
-            <aside className="relative z-10 h-full w-64 overflow-y-auto border-r border-outline-variant/60 bg-surface-container-low">
-              <div className="flex h-14 items-center justify-between border-b border-outline-variant/50 px-4">
-                <span className="font-headline-md text-base font-semibold text-on-surface">
-                  ViolinSense <span className="text-primary">AI</span>
+            <aside className="relative z-10 h-full w-64 overflow-y-auto border-r border-outline-variant/60 bg-graphite-deep">
+              <div className="flex h-14 items-center justify-between border-b border-outline-variant/45 px-4">
+                <span className="text-[15px] font-semibold uppercase tracking-[0.08em] text-on-surface">
+                  ViolinSense <span className="text-champagne">AI</span>
                 </span>
                 <button
                   type="button"

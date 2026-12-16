@@ -58,10 +58,10 @@ export function GlobalPlayerBar() {
   }
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-graphite-surface/95 backdrop-blur-md">
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant/45 bg-graphite-surface shadow-[var(--vs-shadow-overlay)]">
       {/* Popover Queue / Lyrics Drawer */}
       {drawer !== 'none' && (
-        <div className="mx-auto max-w-[1280px] border-b border-white/10 px-4 py-3 text-xs">
+        <div className="mx-auto max-w-[1280px] border-b border-outline-variant/45 px-4 py-3 text-xs">
           <div className="mb-2 flex items-center justify-between">
             <span className="font-semibold text-on-surface">
               {drawer === 'queue'
@@ -90,7 +90,7 @@ export function GlobalPlayerBar() {
                   className={`flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left transition-colors ${
                     tr.id === active.id
                       ? 'bg-primary-container/15 text-primary'
-                      : 'text-on-surface-variant hover:bg-white/[0.04]'
+                      : 'text-on-surface-variant hover:bg-graphite-elevated/60'
                   }`}
                 >
                   <span className="truncate font-medium">{tr.title}</span>
@@ -115,7 +115,7 @@ export function GlobalPlayerBar() {
           <img
             src={active.coverUrl || '/images/studio_violin_editorial.jpg'}
             alt={active.title}
-            className="h-10 w-10 shrink-0 rounded-md object-cover border border-white/10"
+            className="h-10 w-10 shrink-0 rounded-md object-cover border border-outline-variant/45"
           />
           <div className="min-w-0">
             <div className="truncate text-xs font-semibold text-on-surface">{active.title}</div>
@@ -210,7 +210,7 @@ export function GlobalPlayerBar() {
             value={playbackRate}
             onChange={(e) => setPlaybackRate(Number(e.target.value))}
             aria-label="Playback speed"
-            className="tabular-metrics rounded border border-white/10 bg-transparent px-1.5 py-1 text-[11px] text-on-surface-variant"
+            className="tabular-metrics rounded border border-outline-variant/50 bg-transparent px-1.5 py-1 text-[11px] text-on-surface-variant"
           >
             <option value={0.5}>0.5×</option>
             <option value={0.75}>0.75×</option>
