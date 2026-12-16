@@ -12,7 +12,7 @@ from fastapi.responses import RedirectResponse
 from . import config
 from pathlib import Path
 
-from .api import analysis, arrange, audiotools, expression, health, omr, transcribe, jobs, maestro, research, scores, ensemble, ensemble_instruments, score_studio
+from .api import analysis, arrange, audiotools, expression, health, musicgen, omr, transcribe, jobs, maestro, research, scores, ensemble, ensemble_instruments, score_studio
 
 config.ensure_dirs()
 
