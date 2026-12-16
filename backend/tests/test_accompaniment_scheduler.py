@@ -157,3 +157,98 @@ def test_validation_and_determinism():
     ka = [(e.kind, e.chan, e.key, round(e.when_sec, 3), e.note_id) for e in run()]
     kb = [(e.kind, e.chan, e.key, round(e.when_sec, 3), e.note_id) for e in run()]
     assert ka == kb
+
+
+# ---------------------------------------------------------------------------
+# V0.5-D 第四轮: 评审独立复现的四缺陷回归
+# ---------------------------------------------------------------------------
+
+def test_paused_and_hold_ticks_never_start_notes():
+    """评审 1.1 复现: PAUSED/HOLD 期间持续 tick 不得产生任何新 Note On。"""
+    demo = [AccompanimentNote(0.0, 48, 2.0), AccompanimentNote(0.0, 55, 2.0),
+            AccompanimentNote(0.0, 43, 2.0), AccompanimentNote(4.0, 53, 2.0),
+            AccompanimentNote(4.0, 60, 2.0), AccompanimentNote(4.0, 50, 2.0),
+            AccompanimentNote(8.0, 55, 2.0), AccompanimentNote(8.0, 62, 2.0),
+            AccompanimentNote(8.0, 43, 2.0)]
+    s = AdaptiveScheduler(demo, lookahead_sec=6.0)
+    _feed(s, [(0.0, 0.0, 1.0, 0, False, "tracking")])
+    s.pause(0.05)
+    total_ons = 0
+    t = 0.075
+    while t < 9.0:
+        total_ons += len([e for e in s.tick(t) if e.kind == "noteon"])
+        t += 0.025
+    assert total_ons == 0, f"PAUSED 期间仍发声: {total_ons}"
+
+    s2 = AdaptiveScheduler(demo, lookahead_sec=6.0)
+    _feed(s2, [(0.0, 0.0, 1.0, 0, False, "tracking")])
+    _feed(s2, [(0.05, 0.1, 1.0, 0, True, "tracking")])   # pending → HOLD
+    total_ons = 0
+    t = 0.075
+    while t < 9.0:
+        total_ons += len([e for e in s2.tick(t) if e.kind == "noteon"])
+        t += 0.025
+    assert total_ons == 0, f"HOLD 期间仍发声: {total_ons}"
+
+
+def test_waiting_no_commit_never_sounds():
+    """评审 1.2 复现: 首音错误(永远无法确认)→ 全程静默。"""
+    demo = [AccompanimentNote(0.0, 48, 2.0), AccompanimentNote(4.0, 53, 2.0),
+            AccompanimentNote(8.0, 55, 2.0)]
+    s = AdaptiveScheduler(demo, lookahead_sec=6.0)
+    total_ons = 0
+    t = 0.0
+    while t < 9.0:
+        total_ons += len([e for e in s.on_follow(
+            0.0, 1.0, 0, True, "tracking", t, committed_valid=False)
+            if e.kind == "noteon"])
+        t += 0.025
+    assert total_ons == 0, f"无确认仍发声: {total_ons}"
+    assert s.state == "WAITING"
+
+
+def test_flush_clears_lifecycle_state():
+    """评审 1.3: stop/pause 后 _sounding/_sounding_chan/_pedal_chans 全空。"""
+    s = AdaptiveScheduler([AccompanimentNote(0.0, 60, 2.0),
+                           AccompanimentNote(0.0, 67, 2.0, chan=2)])
+    _feed(s, [(0.0, 0.0, 1.0, 0, False, "tracking")])
+    s.stop(0.1)
+    assert not s._sounding and not s._sounding_chan
+    assert not s._pedal_chans and not s._queue
+
+
+def test_finished_drains_tail_and_clears_sounding():
+    """谱尾: finished 不截断伴奏尾音 — 队列自然播完, _sounding 清空。"""
+    s = AdaptiveScheduler([AccompanimentNote(0.0, 48, 1.0),
+                           AccompanimentNote(1.0, 55, 3.0)])
+    _feed(s, [(0.0, 0.0, 1.0, 0, False, "tracking")])
+    _feed(s, [(0.7, 1.0, 1.0, 0, False, "finished")])
+    assert s.state == "STOP"
+    t = 0.8
+    while t < 6.0:
+        s.tick(t)
+        t += 0.05
+    assert not s._sounding and not s._queue
+
+
+def test_resume_after_hold_no_note_loss():
+    """评审 1.1: HOLD 清队列后 _planned_idx 回退 — 恢复后 9 音符全响。"""
+    demo = [AccompanimentNote(float(b), 60 + b, 1.0) for b in range(9)]
+    s = AdaptiveScheduler(demo, lookahead_sec=2.0)
+    t = 0.0
+    sounded = set()
+    # 正常走 2 步 → HOLD → 恢复 → 走完全曲
+    for now, cb, pend, st in [(0.0, 0.0, False, "tracking"),
+                              (0.6, 0.5, False, "tracking"),
+                              (0.8, 0.6, True, "tracking"),
+                              (1.0, 0.7, True, "tracking"),
+                              (1.2, 0.8, False, "tracking")]:
+        sounded |= {e.note_id for e in s.on_follow(cb, 1.0, 0, pend, st, now)
+                    if e.kind == "noteon"}
+    t = 1.3
+    while t < 12.0:
+        sounded |= {e.note_id for e in s.tick(t) if e.kind == "noteon"}
+        _ = s.on_follow(t, 1.0 * (t - 0.8) / 0.6, 0, False, "tracking", t)
+        sounded |= {e.note_id for e in s.tick(t + 0.01) if e.kind == "noteon"}
+        t += 0.6
+    assert sounded == {n.note_id for n in demo}, f"丢音: {sounded}"

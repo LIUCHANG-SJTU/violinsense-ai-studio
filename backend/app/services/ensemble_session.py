@@ -150,6 +150,7 @@ class EnsembleSessionManager:
             pending=step.relocalization_pending,
             align_state=step.state,
             now_sec=t_sec,
+            committed_valid=step.committed_index >= 0,
         )
         sess.last_step = step
         return {

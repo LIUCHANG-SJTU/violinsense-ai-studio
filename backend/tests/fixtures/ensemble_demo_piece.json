@@ -1,34 +1,132 @@
 {
-  "title": "ViolinSense Ensemble Demo (original, CC0-style test piece)",
-  "bpm": 96,
-  "parts": [
-    {"part_id": "violin", "program": 40, "chan": 0,
-     "events": [
-       {"midi": 72, "onset_beats": 0.0, "dur_beats": 1.0},
-       {"midi": 74, "onset_beats": 1.0, "dur_beats": 1.0},
-       {"midi": 76, "onset_beats": 2.0, "dur_beats": 1.0},
-       {"midi": 77, "onset_beats": 3.0, "dur_beats": 1.0},
-       {"midi": 79, "onset_beats": 4.0, "dur_beats": 2.0},
-       {"midi": 76, "onset_beats": 6.0, "dur_beats": 1.0},
-       {"midi": 77, "onset_beats": 7.0, "dur_beats": 1.0},
-       {"midi": 79, "onset_beats": 8.0, "dur_beats": 2.0},
-       {"midi": 81, "onset_beats": 10.0, "dur_beats": 1.0},
-       {"midi": 79, "onset_beats": 11.0, "dur_beats": 3.0}
-     ]},
-    {"part_id": "piano", "program": 0, "chan": 1,
-     "events": [
-       {"midi": 48, "onset_beats": 0.0, "dur_beats": 2.0, "velocity": 70},
-       {"midi": 55, "onset_beats": 0.0, "dur_beats": 2.0, "velocity": 60},
-       {"midi": 53, "onset_beats": 4.0, "dur_beats": 2.0, "velocity": 70},
-       {"midi": 60, "onset_beats": 4.0, "dur_beats": 2.0, "velocity": 60},
-       {"midi": 55, "onset_beats": 8.0, "dur_beats": 3.0, "velocity": 70},
-       {"midi": 62, "onset_beats": 8.0, "dur_beats": 3.0, "velocity": 60}
-     ]},
-    {"part_id": "guitar", "program": 24, "chan": 2,
-     "events": [
-       {"midi": 43, "onset_beats": 0.0, "dur_beats": 4.0, "velocity": 65},
-       {"midi": 50, "onset_beats": 4.0, "dur_beats": 4.0, "velocity": 65},
-       {"midi": 43, "onset_beats": 8.0, "dur_beats": 4.0, "velocity": 65}
-     ]}
-  ]
+ "title": "ViolinSense Ensemble Demo (original, CC0-style test piece)",
+ "bpm": 96,
+ "parts": [
+  {
+   "part_id": "violin",
+   "program": 40,
+   "chan": 0,
+   "events": [
+    {
+     "midi": 72,
+     "onset_beats": 0.0,
+     "dur_beats": 1.0
+    },
+    {
+     "midi": 74,
+     "onset_beats": 1.0,
+     "dur_beats": 1.0
+    },
+    {
+     "midi": 76,
+     "onset_beats": 2.0,
+     "dur_beats": 1.0
+    },
+    {
+     "midi": 77,
+     "onset_beats": 3.0,
+     "dur_beats": 1.0
+    },
+    {
+     "midi": 79,
+     "onset_beats": 4.0,
+     "dur_beats": 2.0
+    },
+    {
+     "midi": 76,
+     "onset_beats": 6.0,
+     "dur_beats": 1.0
+    },
+    {
+     "midi": 77,
+     "onset_beats": 7.0,
+     "dur_beats": 1.0
+    },
+    {
+     "midi": 79,
+     "onset_beats": 8.0,
+     "dur_beats": 2.0
+    },
+    {
+     "midi": 81,
+     "onset_beats": 10.0,
+     "dur_beats": 1.0
+    },
+    {
+     "midi": 79,
+     "onset_beats": 11.0,
+     "dur_beats": 3.0
+    }
+   ]
+  },
+  {
+   "part_id": "piano",
+   "program": 0,
+   "chan": 1,
+   "events": [
+    {
+     "midi": 48,
+     "onset_beats": 0.0,
+     "dur_beats": 2.0,
+     "velocity": 70
+    },
+    {
+     "midi": 55,
+     "onset_beats": 0.0,
+     "dur_beats": 2.0,
+     "velocity": 60
+    },
+    {
+     "midi": 53,
+     "onset_beats": 4.0,
+     "dur_beats": 2.0,
+     "velocity": 70
+    },
+    {
+     "midi": 60,
+     "onset_beats": 4.0,
+     "dur_beats": 2.0,
+     "velocity": 60
+    },
+    {
+     "midi": 55,
+     "onset_beats": 8.0,
+     "dur_beats": 3.0,
+     "velocity": 70
+    },
+    {
+     "midi": 62,
+     "onset_beats": 8.0,
+     "dur_beats": 3.0,
+     "velocity": 60
+    }
+   ]
+  },
+  {
+   "part_id": "guitar",
+   "program": 24,
+   "chan": 2,
+   "events": [
+    {
+     "midi": 43,
+     "onset_beats": 0.0,
+     "dur_beats": 4.0,
+     "velocity": 65
+    },
+    {
+     "midi": 50,
+     "onset_beats": 4.0,
+     "dur_beats": 4.0,
+     "velocity": 65
+    },
+    {
+     "midi": 43,
+     "onset_beats": 8.0,
+     "dur_beats": 4.0,
+     "velocity": 65
+    }
+   ]
+  }
+ ],
+ "note_count_note": "violin 10 + piano 6 + guitar 3 = 19 notes; accompaniment 9"
 }

@@ -21,6 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 STATE_FOLLOW = "FOLLOW"
+STATE_WAITING = "WAITING"      # 尚无任何已确认位置(首音未确认)
 STATE_HOLD = "HOLD"            # 自动保持(证据不足)
 STATE_PAUSED = "PAUSED"        # 用户显式暂停(观测不得自动恢复)
 STATE_RELOCALIZE = "RELOCALIZE"
@@ -104,6 +105,7 @@ class AdaptiveScheduler:
         self.anchor_sec: float | None = None
         self._queue: list[tuple[float, int, AccompanimentEvent]] = []  # (due, seq, ev)
         self._sounding: set[int] = set()      # 已发 Note On 未收 Off 的音符
+        self._played_ids: set[int] = set()    # Note On 已实际发声的音符
         self._sounding_chan: dict[int, int] = {}   # note_id → chan(多声部释放)
         self._pedal_chans: set[int] = set()   # 踏板踩下的通道
         self._planned_idx: int = 0            # 下一个待排音符指针
@@ -153,6 +155,7 @@ class AdaptiveScheduler:
             out.append(ev)
             if ev.kind == "noteon":
                 self._sounding.add(ev.note_id)
+                self._played_ids.add(ev.note_id)
                 self._sounding_chan[ev.note_id] = ev.chan
             elif ev.kind == "noteoff":
                 self._sounding.discard(ev.note_id)
@@ -181,6 +184,8 @@ class AdaptiveScheduler:
                                                      when_sec=now_sec,
                                                      epoch=self.epoch)))
         self._pedal_chans.clear()
+        self._sounding.clear()
+        self._sounding_chan.clear()
         for ev in canceled:
             ev.kind = "cancel"         # 作废标记(消费端可审计)
             out.append(ev)
@@ -189,18 +194,26 @@ class AdaptiveScheduler:
     # -- 公共接口 ------------------------------------------------------------
 
     def tick(self, now_sec: float) -> list[AccompanimentEvent]:
-        """时钟推进: 不依赖新观测 — 处理全部到期事件(单调时钟)。"""
-        if self.state == STATE_STOP or self.anchor_sec is None:
+        """时钟推进: 不依赖新观测 — 处理全部到期事件(单调时钟)。
+        PAUSED/WAITING 静默; HOLD 只放行已发声音符的 Off(评审 1.1)。"""
+        if self.state in (STATE_PAUSED, STATE_WAITING) or self.anchor_sec is None:
             return []
         if self._last_tick is not None and now_sec < self._last_tick - 1e-9:
             raise ValueError(f"时钟倒退: {now_sec} < {self._last_tick}")
         self._last_tick = now_sec
+        if self.state in (STATE_STOP, STATE_HOLD):
+            # STOP/HOLD: 只放行已发声音符的合法 Off(尾音自然收尽),
+            # 不规划任何新事件
+            self._queue = [q for q in self._queue
+                           if q[2].kind == "noteoff" and q[2].note_id in self._sounding]
+            return self._drain_due(now_sec)
         self._plan_within_horizon(now_sec)
         return self._drain_due(now_sec)
 
     def on_follow(self, committed_beats: float, committed_tempo: float,
                   epoch: int, pending: bool, align_state: str,
-                  now_sec: float) -> list[AccompanimentEvent]:
+                  now_sec: float, committed_valid: bool = True
+                  ) -> list[AccompanimentEvent]:
         """消费一次 Align 确认输出(committed-only 契约), 返回到期事件。"""
         if self.state == STATE_STOP:
             return []                  # 终态: 新 epoch 不得复活
@@ -208,6 +221,11 @@ class AdaptiveScheduler:
             raise ValueError(f"时钟倒退: {now_sec} < {self._last_tick}")
         self._last_tick = now_sec
         out: list[AccompanimentEvent] = []
+        # committed-only 契约(评审 1.2): 无任何已确认位置 → WAITING,
+        # 不建伴奏原点, 持续 tick 不发声
+        if not committed_valid:
+            self.state = STATE_WAITING
+            return []
 
         # epoch 变化 → 取消旧版本, 等待新锚(RELOCALIZE)
         # (用户 PAUSED 期间收到新 epoch: 旧声部照常清空, 但状态保持 PAUSED
@@ -248,17 +266,21 @@ class AdaptiveScheduler:
 
         # 状态判定: STOP > PAUSED > HOLD(自动) > RELOCALIZE/RESUME > FOLLOW
         if align_state == "finished":
+            # 谱尾语义: 不立即截断伴奏尾音 — 停止规划, 队列经 tick 自然
+            # 播完, _sounding 随 Off 逐个清空(评审 1.3)
             self.state = STATE_STOP
-            out += self._flush_and_release(now_sec)
             return out
+        if self.state == STATE_PAUSED:
+            return out                  # 用户暂停: 观测不得触发任何调度
         if align_state in _HOLD_AUTO or pending:
             if self.state not in (STATE_PAUSED, STATE_HOLD):
                 self.state = STATE_HOLD
-                # 未来不确定事件作废: 队列中未发声的 noteon 及其配对 off
-                # (已发声音符的 off 保留 — 自然收尾)
+                # 未来不确定事件作废: 未发声的 noteon 及其配对 off 移除;
+                # _planned_idx 回退到首个未发声音符(恢复后不丢音, 评审 1.1)
                 self._queue = [q for q in self._queue
                                if q[2].kind != "noteon"
                                and q[2].note_id in self._sounding]
+                self._rewind_planned()
         elif self.state == STATE_RELOCALIZE:
             self.state = STATE_RESUME
         elif self.state == STATE_RESUME:
@@ -270,12 +292,22 @@ class AdaptiveScheduler:
         out += self._drain_due(now_sec)
         return out
 
+    def _rewind_planned(self) -> None:
+        """HOLD/pause 后回退计划指针到首个未实际发声的音符(不丢音)。"""
+        for i, n in enumerate(self.notes):
+            if n.note_id not in self._played_ids:
+                self._planned_idx = i
+                return
+        self._planned_idx = len(self.notes)
+
     def pause(self, now_sec: float) -> list[AccompanimentEvent]:
-        """用户显式暂停: 清声部+作废队列; 观测不得自动恢复。"""
+        """用户显式暂停: 清声部+作废队列+指针回退; 观测不得自动恢复。"""
         if self.state == STATE_STOP:
             return []
         self.state = STATE_PAUSED
-        return self._flush_and_release(now_sec)
+        ev = self._flush_and_release(now_sec)
+        self._rewind_planned()
+        return ev
 
     def resume(self, now_sec: float) -> list[AccompanimentEvent]:
         """显式恢复: 回到 RESUME(下一次 on_follow 重建节拍同步)。"""
