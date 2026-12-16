@@ -1,0 +1,39 @@
+{
+ "title": "VS-Arrange Two-Voice Invention (original CC0-style test piece, imitative counterpoint)",
+ "style_note": "二声部模仿对位(创意曲风格, 交错起音); 测试多声部连续性与声部交错最小化 / two-voice imitative counterpoint (invention style, interleaved onsets); exercises multi-voice continuity and voice-crossing minimization",
+ "bpm": 92,
+ "parts": [
+  {
+   "part_id": "voice_upper",
+   "program": 0,
+   "chan": 0,
+   "events": [
+    {"midi": 72, "onset_beats": 0.0, "dur_beats": 0.5},
+    {"midi": 74, "onset_beats": 0.5, "dur_beats": 0.5},
+    {"midi": 76, "onset_beats": 1.0, "dur_beats": 1.0},
+    {"midi": 79, "onset_beats": 2.0, "dur_beats": 0.5},
+    {"midi": 77, "onset_beats": 2.5, "dur_beats": 0.5},
+    {"midi": 76, "onset_beats": 3.0, "dur_beats": 1.0},
+    {"midi": 74, "onset_beats": 4.0, "dur_beats": 0.5},
+    {"midi": 76, "onset_beats": 4.5, "dur_beats": 0.5},
+    {"midi": 77, "onset_beats": 5.0, "dur_beats": 2.0}
+   ]
+  },
+  {
+   "part_id": "voice_lower",
+   "program": 0,
+   "chan": 1,
+   "events": [
+    {"midi": 48, "onset_beats": 0.0, "dur_beats": 1.0},
+    {"midi": 55, "onset_beats": 1.0, "dur_beats": 0.5},
+    {"midi": 57, "onset_beats": 1.5, "dur_beats": 0.5},
+    {"midi": 60, "onset_beats": 2.0, "dur_beats": 1.0},
+    {"midi": 53, "onset_beats": 3.0, "dur_beats": 1.5},
+    {"midi": 55, "onset_beats": 4.5, "dur_beats": 0.5},
+    {"midi": 52, "onset_beats": 5.0, "dur_beats": 0.5},
+    {"midi": 48, "onset_beats": 5.5, "dur_beats": 1.5}
+   ]
+  }
+ ],
+ "note_count_note": "upper 9 + lower 8 = 17 notes, two interleaved contrapuntal voices"
+}
