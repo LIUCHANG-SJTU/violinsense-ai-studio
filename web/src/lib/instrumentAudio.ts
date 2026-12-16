@@ -134,6 +134,11 @@ export class InstrumentAudioEngine {
     return buf
   }
 
+  /** 采样预热(P0.4): 首跑按需渲染耗时数秒 — 演奏开始前批量预取。 */
+  async prefetch(items: Array<{ program: number; key: number }>): Promise<void> {
+    await Promise.allSettled(items.map((it) => this.sample(it.program, it.key)))
+  }
+
   /**
    * 播放一个音符。voiceKey = (epoch, note_id) — 与 noteOff 精确对应。
    * whenCtxSec: AudioContext 绝对时刻(由服务端 when_sec 映射);
