@@ -1,0 +1,218 @@
+{
+ "engine": "engines.arrange.arranger.v1",
+ "benchmark_id": "arrange_baselines_v1",
+ "reproducible": {
+  "script": "benchmarks/arrange_baselines.py",
+  "sbatch": "scripts/arrange_h.sbatch",
+  "melody_source": "DEMO_MELODY (module constant, 20 notes, no RNG)",
+  "deterministic": true,
+  "cost_model_weights": {
+   "w_octave": 6.0,
+   "w_playable": 50.0,
+   "w_hand_prior": 0.25,
+   "preferred_hand_threshold_midi": 60
+  },
+  "note": "no timestamps by design — identical code+input yields byte-identical JSON"
+ },
+ "melody": {
+  "sample_type": "synthetic fixed melody (not real-world performance data)",
+  "n_notes": 20,
+  "monophonic": true,
+  "midi_min": 55,
+  "midi_max": 84,
+  "notes": [
+   {
+    "midi": 72,
+    "onset_beats": 0.0,
+    "dur_beats": 0.5
+   },
+   {
+    "midi": 74,
+    "onset_beats": 0.5,
+    "dur_beats": 0.5
+   },
+   {
+    "midi": 76,
+    "onset_beats": 1.0,
+    "dur_beats": 0.5
+   },
+   {
+    "midi": 77,
+    "onset_beats": 1.5,
+    "dur_beats": 0.5
+   },
+   {
+    "midi": 79,
+    "onset_beats": 2.0,
+    "dur_beats": 0.5
+   },
+   {
+    "midi": 81,
+    "onset_beats": 2.5,
+    "dur_beats": 0.5
+   },
+   {
+    "midi": 83,
+    "onset_beats": 3.0,
+    "dur_beats": 0.5
+   },
+   {
+    "midi": 84,
+    "onset_beats": 3.5,
+    "dur_beats": 0.5
+   },
+   {
+    "midi": 76,
+    "onset_beats": 4.0,
+    "dur_beats": 0.5
+   },
+   {
+    "midi": 72,
+    "onset_beats": 4.5,
+    "dur_beats": 0.5
+   },
+   {
+    "midi": 67,
+    "onset_beats": 5.0,
+    "dur_beats": 0.5
+   },
+   {
+    "midi": 69,
+    "onset_beats": 5.5,
+    "dur_beats": 0.5
+   },
+   {
+    "midi": 71,
+    "onset_beats": 6.0,
+    "dur_beats": 0.5
+   },
+   {
+    "midi": 72,
+    "onset_beats": 6.5,
+    "dur_beats": 0.5
+   },
+   {
+    "midi": 74,
+    "onset_beats": 7.0,
+    "dur_beats": 0.5
+   },
+   {
+    "midi": 76,
+    "onset_beats": 7.5,
+    "dur_beats": 0.5
+   },
+   {
+    "midi": 67,
+    "onset_beats": 8.0,
+    "dur_beats": 0.5
+   },
+   {
+    "midi": 64,
+    "onset_beats": 8.5,
+    "dur_beats": 0.5
+   },
+   {
+    "midi": 60,
+    "onset_beats": 9.0,
+    "dur_beats": 0.5
+   },
+   {
+    "midi": 55,
+    "onset_beats": 9.5,
+    "dur_beats": 0.5
+   }
+  ]
+ },
+ "results": {
+  "violin": {
+   "greedy": {
+    "total_cost": 54.25,
+    "avg_cost_per_note": 2.7125,
+    "pitch_ratio": 1.0,
+    "rhythm_ratio": 1.0,
+    "transposed_count": 0,
+    "n_unplayable": 0
+   },
+   "dp": {
+    "total_cost": 39.05,
+    "avg_cost_per_note": 1.9525,
+    "pitch_ratio": 1.0,
+    "rhythm_ratio": 1.0,
+    "transposed_count": 0,
+    "n_unplayable": 0
+   },
+   "beam": {
+    "total_cost": 39.05,
+    "avg_cost_per_note": 1.9525,
+    "pitch_ratio": 1.0,
+    "rhythm_ratio": 1.0,
+    "transposed_count": 0,
+    "n_unplayable": 0
+   }
+  },
+  "piano": {
+   "greedy": {
+    "total_cost": 3.2,
+    "avg_cost_per_note": 0.16,
+    "pitch_ratio": 1.0,
+    "rhythm_ratio": 1.0,
+    "transposed_count": 0,
+    "n_unplayable": 0
+   },
+   "dp": {
+    "total_cost": 3.2,
+    "avg_cost_per_note": 0.16,
+    "pitch_ratio": 1.0,
+    "rhythm_ratio": 1.0,
+    "transposed_count": 0,
+    "n_unplayable": 0
+   },
+   "beam": {
+    "total_cost": 3.2,
+    "avg_cost_per_note": 0.16,
+    "pitch_ratio": 1.0,
+    "rhythm_ratio": 1.0,
+    "transposed_count": 0,
+    "n_unplayable": 0
+   }
+  },
+  "guitar": {
+   "greedy": {
+    "total_cost": 90.85,
+    "avg_cost_per_note": 4.5425,
+    "pitch_ratio": 1.0,
+    "rhythm_ratio": 1.0,
+    "transposed_count": 0,
+    "n_unplayable": 0
+   },
+   "dp": {
+    "total_cost": 87.75,
+    "avg_cost_per_note": 4.3875,
+    "pitch_ratio": 1.0,
+    "rhythm_ratio": 1.0,
+    "transposed_count": 0,
+    "n_unplayable": 0
+   },
+   "beam": {
+    "total_cost": 89.05,
+    "avg_cost_per_note": 4.4525,
+    "pitch_ratio": 1.0,
+    "rhythm_ratio": 1.0,
+    "transposed_count": 0,
+    "n_unplayable": 0
+   }
+  }
+ },
+ "summary": {
+  "dp_vs_greedy_cost_delta": {
+   "violin": -15.2,
+   "piano": 0.0,
+   "guitar": -3.1
+  },
+  "beam_vs_dp_cost_delta": {
+   "violin": 0.0,
+   "piano": 0.0,
+   "guitar": 1.3
+  }
+ }
+}
