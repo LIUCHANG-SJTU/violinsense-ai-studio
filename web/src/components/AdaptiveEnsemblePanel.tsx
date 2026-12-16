@@ -71,7 +71,7 @@ export function AdaptiveEnsemblePanel() {
   const seenEvents = useRef<Set<number>>(new Set())
   const running2 = useRef(false)
   useEffect(() => { running2.current = running }, [running])
-  const diagRef = useRef<{ noteOnKeys: number[]; noteOffKeys: number[]
+  const diagRef = useRef<{ noteOnKeys: string[]; noteOffKeys: string[]
                            committed: number[]; finished: boolean
                            activeVoices: number } | null>(null)
   const originRef = useRef<{ session: number; ctx: number } | null>(null)

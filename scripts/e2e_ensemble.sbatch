@@ -35,7 +35,7 @@ if [ "$UP" != "1" ]; then
 fi
 
 # 3) Playwright(现有 chromium-1248 executablePath)
-CHROMIUM=$(ls -d ~/.cache/ms-playwright/chromium-1248/chrome-linux/chrome 2>/dev/null | head -1)
+CHROMIUM=$(ls -d ~/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome 2>/dev/null | head -1)
 cd web
 echo "node=$("$NPM" --version 2>/dev/null || echo?) pw=$("$NPM" ls playwright 2>/dev/null | tail -1)"
 # 独立 Node 脚本直接驱动 chromium(绕开 Test Runner 发现问题 — 评审 R4)

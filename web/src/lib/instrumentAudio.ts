@@ -141,10 +141,10 @@ export class InstrumentAudioEngine {
    */
   async noteOn(epoch: number, noteId: number, chan: number, program: number,
                key: number, velocity: number,
-               whenCtxSec?: number): Promise<number> {
+               whenCtxSec?: number): Promise<string> {
     const gen = this.generation
     const vkey = this.voiceKey(epoch, noteId)
-    if (this.deadEpochs.has(epoch)) return -1         // 在途采样: 失效 epoch 拦截
+    if (this.deadEpochs.has(epoch)) return ''         // 在途采样: 失效 epoch 拦截
     if (this.canceledKeys.has(vkey)) return ''        // Off 先于 On: 不发声
     if (this.voices.has(vkey)) return vkey            // 重复消息去重
     if (!this.ctx || this.state === 'disposed') return ''
@@ -157,7 +157,7 @@ export class InstrumentAudioEngine {
     if (this.voices.has(vkey)) return vkey
     if (!this.ctx || this.ctx.state !== 'running' || this.state !== 'ready') return ''
     if (this.voices.size >= POLYPHONY_CAP) {
-      const oldest = this.voices.keys().next().value as number | undefined
+      const oldest = this.voices.keys().next().value as string | undefined
       if (oldest !== undefined) this.stopVoice(oldest, 0.05)
     }
     const when = whenCtxSec !== undefined
