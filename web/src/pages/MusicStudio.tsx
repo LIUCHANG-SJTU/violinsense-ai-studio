@@ -783,7 +783,7 @@ export function MusicStudio() {
                   <div className="flex items-center gap-2">
                     <span
                       data-testid="ms-job-status"
-                      className={`rounded px-2 py-0.5 text-[10px] font-semibold ${STATUS_STYLES[j.status] ?? 'bg-white/10 text-silver-meta'}`}
+                      className={`rounded px-2 py-0.5 text-[10px] font-semibold ${STATUS_STYLES[j.status] ?? 'bg-graphite-elevated text-silver-meta'}`}
                     >
                       {statusLabel(j.status)}
                     </span>
