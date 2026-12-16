@@ -251,7 +251,7 @@ def test_instrument_same_pitch_three_programs_differ():
         crossings = sum(1 for i in range(1, len(vals))
                         if vals[i - 1] < 0 <= vals[i])
         freq = crossings  # 1 秒内过零半周期数 ≈ 基频 Hz
-        return rms, peak_of := max(abs(v) for v in vals), freq
+        return rms, max(abs(v) for v in vals), freq
 
     r_p, pk_p, f_p = sig(0)
     r_v, pk_v, f_v = sig(40)

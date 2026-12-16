@@ -15,10 +15,8 @@ PY=/dssg/home/acct-lyannan/cyrus.liu/venvs/vsai/bin/python
 NPM="$HOME/.local/node/bin/npm"
 FAIL=0
 
-# 1) 前端构建产物(若缺失则构建)
-if [ ! -f web/dist/index.html ]; then
-  (cd web && "$NPM" run build) || exit 1
-fi
+# 1) 每次验收强制构建当前源码(禁止复用旧 dist — 评审 P0)
+(cd web && "$NPM" run build) || exit 1
 
 # 2) 后端(loopback)+ 前端静态由后端服务
 export VIOLINSENSE_SOUNDFONT_PATH="$HOME/violinsense/assets/soundfonts/GeneralUser-GS.sf2"
@@ -39,9 +37,10 @@ fi
 # 3) Playwright(现有 chromium-1248 executablePath)
 CHROMIUM=$(ls -d ~/.cache/ms-playwright/chromium-1248/chrome-linux/chrome 2>/dev/null | head -1)
 cd web
-"$NPM" install -D @playwright/test@1.66.0 --no-audit --no-fund >/dev/null 2>&1 || true
+echo "node=$("$NPM" --version 2>/dev/null || echo?) pw=$("$NPM" ls playwright 2>/dev/null | tail -1)"
+# 独立 Node 脚本直接驱动 chromium(绕开 Test Runner 发现问题 — 评审 R4)
 CHROMIUM_PATH="$CHROMIUM" E2E_BASE="http://127.0.0.1:8901" \
-  "$NPM" exec playwright test --config tests/e2e/playwright.config.ts 2>&1 | tail -30 || FAIL=1
+  node tests/e2e/adaptive-ensemble.mjs 2>&1 | tail -20 || FAIL=1
 
 kill $UVI_PID 2>/dev/null || true
 echo "AE_E2E_DONE FAIL=$FAIL"

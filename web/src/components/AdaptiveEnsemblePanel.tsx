@@ -69,6 +69,9 @@ export function AdaptiveEnsemblePanel() {
   const wsRef = useRef<WebSocket | null>(null)
   const timersRef = useRef<number[]>([])
   const seenEvents = useRef<Set<number>>(new Set())
+  const diagRef = useRef<{ noteOnKeys: number[]; noteOffKeys: number[]
+                           committed: number[]; finished: boolean
+                           activeVoices: number } | null>(null)
   const originRef = useRef<{ session: number; ctx: number } | null>(null)
 
   const clearTimers = useCallback(() => {
@@ -96,6 +99,12 @@ export function AdaptiveEnsemblePanel() {
     const engine = engineRef.current
     if (!engine) return
     engine.currentEpoch = f.committed_epoch
+    const diag = diagRef.current
+    if (diag) {
+      diag.committed.push(f.committed_index)
+      diag.finished = f.scheduler_state === 'STOP'
+      diag.activeVoices = engine.activeVoiceCount
+    }
     if (!originRef.current && f.events.length > 0) {
       originRef.current = { session: f.events[0].when_sec, ctx: engine.audioContextTime }
     }
@@ -103,6 +112,10 @@ export function AdaptiveEnsemblePanel() {
     for (const e of f.events) {
       if (seenEvents.current.has(e.event_id)) continue   // event_id 去重(P0.3)
       seenEvents.current.add(e.event_id)
+      if (diag) {
+        if (e.kind === 'noteon') diag.noteOnKeys.push(`${e.epoch}:${e.note_id}`)
+        if (e.kind === 'noteoff') diag.noteOffKeys.push(`${e.epoch}:${e.note_id}`)
+      }
       if (e.kind === 'noteon') {
         // P0.4: when_sec(会话单调时)→ AudioContext 时间(首帧原点映射)
         const whenCtx = origin
@@ -142,6 +155,8 @@ export function AdaptiveEnsemblePanel() {
       return
     }
     ;(window as unknown as { __aeEngine?: unknown }).__aeEngine = engine
+    diagRef.current = { noteOnKeys: [], noteOffKeys: [], committed: [], finished: false, activeVoices: 0 }
+    ;(window as unknown as { __aeDiag?: unknown }).__aeDiag = diagRef.current
     setEngineState('ready')
     setWsState('connecting')
     const r = await fetch('/api/v1/ensemble/sessions', {
@@ -183,14 +198,14 @@ export function AdaptiveEnsemblePanel() {
           }
         }, 100)
         timersRef.current.push(tickTimer as unknown as number)
-        // 谱尾: 最后 onset + 3s(含尾音)后 DRAINING 自然收尽 → stop 关闭
-        const tailSec = (part.events[part.events.length - 1].onset_beats + 3) * 1000
-        timersRef.current.push(window.setTimeout(() => {
-          window.clearInterval(tickTimer)
-          window.setTimeout(() => stopAll(), 400)
-        }, tailSec))
+        // 自然结束: Align finished → DRAINING → scheduler STOP 帧 →
+        // 前端收尾(禁止固定延时强制截断, 评审 P0.2)
       } else if (f.type === 'state' || f.type === 'tick') {
         handleFrame(f as StateFrame)
+        if (diagRef.current?.finished && running2.current) {
+          clearTimers()
+          window.setTimeout(() => stopAll(), 300)   // DRAINING 完成后收尾
+        }
       } else if (f.type === 'error') {
         setWsState('error')
       }
