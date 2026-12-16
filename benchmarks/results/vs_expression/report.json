@@ -1,0 +1,193 @@
+{
+  "meta": {
+    "engine": "expression.vs_expression.v1",
+    "git_sha": "1ca9c8e1f0816544b30d8ce7781fc72367a1943b",
+    "slurm_job_id": "51480181",
+    "timestamp_utc": "2026-12-16T15:06:48.118358+00:00",
+    "smoke": false,
+    "evidence_labels": {
+      "synthetic": "synthetic controlled signals, exact ground truth; NOT real-playing validation",
+      "real": "MTG Vibrato Dataset (AGPL-v3); detection/consistency only"
+    },
+    "split_discipline": "DEV/TEST disjoint; no gate fitted (a priori constants)",
+    "wall_sec_total": 63.34
+  },
+  "synthetic": {
+    "dev": {
+      "mode_label": "DEV(low-noise sanity)",
+      "n_cases": 0,
+      "n_unmatched_notes": 0,
+      "center_err_median_cents": null,
+      "center_err_p90_cents": null,
+      "octave_error_rate": 0.0,
+      "vibrato_detection": {
+        "precision": null,
+        "recall": null,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "n": 0
+      },
+      "rate_err_median_hz": null,
+      "extent_err_median_cents": null,
+      "asym_err_median": null,
+      "portamento_detection": {
+        "precision": null,
+        "recall": null,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "n": 0
+      },
+      "ci95_coverage": null,
+      "n_coverage": 0
+    },
+    "test": {
+      "mode_label": "TEST",
+      "n_cases": 328,
+      "n_unmatched_notes": 0,
+      "center_err_median_cents": 0.2732358030064681,
+      "center_err_p90_cents": 0.6454224375340603,
+      "octave_error_rate": 0.0,
+      "vibrato_detection": {
+        "precision": 0.9954337899543378,
+        "recall": 1.0,
+        "f1": 0.9977116704805492,
+        "tp": 218,
+        "fp": 1,
+        "fn": 0,
+        "n": 328
+      },
+      "rate_err_median_hz": 0.027919389707475428,
+      "extent_err_median_cents": 9.572126516903701,
+      "asym_err_median": 0.06143055926928327,
+      "portamento_detection": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "n": 328
+      },
+      "ci95_coverage": 0.823170731707317,
+      "n_coverage": 328
+    },
+    "realtime": {
+      "mode_label": "REALTIME(causal)",
+      "n_cases": 24,
+      "n_unmatched_notes": 0,
+      "center_err_median_cents": 0.22935158761012175,
+      "center_err_p90_cents": 0.39269525370312763,
+      "octave_error_rate": 0.0,
+      "vibrato_detection": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "n": 24
+      },
+      "rate_err_median_hz": 0.002298037825535282,
+      "extent_err_median_cents": 5.749173336598197,
+      "asym_err_median": 0.00703523422288956,
+      "portamento_detection": {
+        "precision": null,
+        "recall": null,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "n": 24
+      },
+      "ci95_coverage": 0.6666666666666666,
+      "n_coverage": 24,
+      "ms_per_frame_median": 0.15325075946748257
+    },
+    "ablations": {
+      "A1_score_conditioning": {
+        "n_trap_cases": 2,
+        "center_err_median_conditioned": 0.6122981810154653,
+        "center_err_median_unconditioned": 0.6122981810154653
+      },
+      "A2_asymmetric_model": {
+        "n_vibrato_cases": 0,
+        "asym_detection_with_curve": {
+          "precision": null,
+          "recall": null,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "n": 0
+        },
+        "asym_detection_pure_sine_baseline": {
+          "precision": null,
+          "recall": null,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "n": 0
+        }
+      },
+      "A3_octave_disambiguation_off": {
+        "center_err_median_cents": 0.2732358030064681,
+        "octave_error_rate": 0.0,
+        "vibrato_detection_f1": 0.9977116704805492,
+        "test_reference": {
+          "center_err_median_cents": 0.2732358030064681,
+          "octave_error_rate": 0.0
+        }
+      }
+    },
+    "wall_sec_synthetic": 37.3
+  },
+  "real": {
+    "status": "ok",
+    "license": "AGPL-v3 (Zenodo 1016050, MTG Vibrato Dataset)",
+    "data_root": "/dssg/home/acct-lyannan/cyrus.liu/violinsense/data_public/vibrato/extracted/Vibrato Dataset",
+    "split_note": "DEV=Carlos Vaquero single notes / TEST=MTG-Violin renders (source-grouped; only 2 groups \u2014 limitation disclosed)",
+    "groups": {
+      "dev_carlos_violin": {
+        "n_items": 26,
+        "n_skipped": 0,
+        "vibrato_detection_vs_label": {
+          "precision": 0.8333333333333334,
+          "recall": 0.7692307692307693,
+          "f1": 0.8,
+          "tp": 10,
+          "fp": 2,
+          "fn": 3,
+          "n": 26
+        },
+        "pitch_center_median_abs_err_vs_ET_cents": 5.581241902338858,
+        "pitch_center_median_abs_err_uncond_cents": 1195.82534167837,
+        "center_within_50c_rate_conditioned": 0.9615384615384616,
+        "center_within_50c_rate_unconditioned": 0.0,
+        "honesty_note": "ET note names are score-like references, not measured performance pitch; metrics are consistency checks. \u4e50\u8c31\u540d\u4ec5\u4e3a\u53c2\u8003, \u6307\u6807\u4e3a\u4e00\u81f4\u6027\u6838\u5bf9\u3002"
+      },
+      "test_mtg_violin": {
+        "n_items": 40,
+        "n_skipped": 0,
+        "vibrato_detection_vs_label": {
+          "precision": 1.0,
+          "recall": 0.8333333333333334,
+          "f1": 0.9090909090909091,
+          "tp": 10,
+          "fp": 0,
+          "fn": 2,
+          "n": 40
+        },
+        "pitch_center_median_abs_err_vs_ET_cents": 14.971007527373303,
+        "pitch_center_median_abs_err_uncond_cents": 14.971007527373303,
+        "center_within_50c_rate_conditioned": 0.7,
+        "center_within_50c_rate_unconditioned": 0.7,
+        "honesty_note": "ET note names are score-like references, not measured performance pitch; metrics are consistency checks. \u4e50\u8c31\u540d\u4ec5\u4e3a\u53c2\u8003, \u6307\u6807\u4e3a\u4e00\u81f4\u6027\u6838\u5bf9\u3002"
+      }
+    }
+  }
+}
