@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -45,7 +46,21 @@ from engines.score_following.online_align import (  # noqa: E402
     ScoreTarget,
 )
 
-OUT = Path(os.environ.get("VIOLINSENSE_BENCH_OUT", f"/tmp/violinsense_bench/{os.environ.get("SLURM_JOB_ID", "manual")}/align_benchmark_v2"))
+def _bench_out(sub: str) -> Path:
+    """基准输出目录: 作业内 → /tmp/violinsense_bench/<JOBID>/; 手动运行 →
+    mkdtemp 独立目录(PI R5 Task 0: 防多次手动运行同写 manual/ 互相覆盖)。
+    Benchmark output dir: per-job /tmp path under Slurm; manual runs get an
+    isolated mkdtemp dir so concurrent manual runs never overwrite each other."""
+    env = os.environ.get("VIOLINSENSE_BENCH_OUT")
+    if env:
+        return Path(env) / sub
+    job = os.environ.get("SLURM_JOB_ID")
+    if job:
+        return Path("/tmp/violinsense_bench") / job / sub
+    return Path(tempfile.mkdtemp(prefix="vs_bench_")) / sub
+
+
+OUT = _bench_out("align_benchmark_v2")
 OUT.mkdir(parents=True, exist_ok=True)
 
 BEAT = 60.0 / 96.0      # 名义 96 BPM → 0.625 s/beat
