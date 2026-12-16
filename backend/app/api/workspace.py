@@ -325,6 +325,35 @@ class WorkspaceStore:
         return _asset_row_to_dict(row) if row else None
 
     # -- version chain (R5 资产互通 / R5 asset interop) ----------------------
+    def ancestor_ids(self, asset_id: str) -> set[str]:
+        """向上收集祖先 id 集合(仅沿 parent_asset_id 上行, 不含子孙)。
+
+        EN: Strictly an UP-walk — used by the PATCH cycle guard, where "would
+        this re-parent close a loop?" is exactly "is the asset being patched
+        an ancestor of the proposed parent?" A full-chain walk would wrongly
+        reject re-parenting a leaf under its own root (a legal branch).
+        ZH: 严格只向上游走 — 供 PATCH 成环防御使用: "这次重挂会不会闭环"等价
+        于"被改资产是否为拟挂父资产的祖先"。若用全链(含子孙)判定, 会把
+        "叶子重挂回自己的根"这种合法分支误判成环。
+        """
+        with connect_pg(self.dsn) as conn, conn.cursor() as cur:
+            cur.execute(
+                f"""
+                WITH RECURSIVE up AS (
+                    SELECT w.parent_asset_id AS pid, 0 AS depth
+                    FROM workspace_assets w
+                    WHERE w.id = %s AND w.parent_asset_id IS NOT NULL
+                    UNION ALL
+                    SELECT w.parent_asset_id, up.depth + 1
+                    FROM workspace_assets w JOIN up ON w.id = up.pid
+                    WHERE up.depth < {_MAX_CHAIN_DEPTH} AND w.parent_asset_id IS NOT NULL
+                )
+                SELECT DISTINCT pid::text FROM up
+                """,
+                (_uuid.UUID(asset_id),),
+            )
+            rows = cur.fetchall()
+        return {r[0] for r in rows}
     def version_chain(self, asset_id: str) -> Optional[list[dict[str, Any]]]:
         """Walk the version chain containing ``asset_id`` (root → leaf order).
 
@@ -931,17 +960,26 @@ def _validate_parent_for_versioning(
                     )},
         )
     if self_id is not None:
-        # 环游防御: 沿 parent 链向上走, 途中撞见自身即拒绝(400)。
-        # Cycle guard: walk up the parent chain; hitting the asset being
-        # updated means the patch would close a loop → reject.
-        chain = store.version_chain(parent_id) or []
-        if any(item["id"] == self_id for item in chain):
+        # 环游防御: 只查祖先链 — self 成为拟挂父资产的祖先才会闭环; 挂到
+        # 自己的根(合法分支)或无关链都不拦。自指(parent = self)必环, 直接拒。
+        # Cycle guard: ancestors ONLY — a loop forms exactly when the asset
+        # being patched is an ANCESTOR of the proposed parent. Re-parenting a
+        # leaf under its own root (a legal branch) must pass. Self-parenting
+        # is always a loop → reject immediately.
+        if parent_id == self_id:
+            raise HTTPException(
+                status_code=400,
+                detail={"reason": "version_cycle",
+                        "message": "parent_asset_id must not reference the asset itself"},
+            )
+        ancestors = store.ancestor_ids(parent_id)
+        if self_id in ancestors:
             raise HTTPException(
                 status_code=400,
                 detail={"reason": "version_cycle",
                         "message": (
                             "parent_asset_id would create a version chain cycle "
-                            f"(asset '{self_id}' is inside the chain of '{parent_id}')"
+                            f"(asset '{self_id}' is an ancestor of '{parent_id}')"
                         )},
             )
 

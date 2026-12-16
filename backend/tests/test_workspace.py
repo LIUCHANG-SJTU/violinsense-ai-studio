@@ -927,11 +927,18 @@ def test_pg_parent_validation_semantics(pg_client, owner_id):
     assert res4.status_code == 400
     assert "invalid parent_asset id" in json.dumps(res4.json()["detail"])
 
-    # 清理: 解除引用后 parent 可硬删(证明软删态是引用保护的实现细节)。
-    # Cleanup: once unreferenced, the parent hard-deletes (soft-delete is a
-    # reference-protection mechanism, not a life sentence).
+    # 清理 + 语义锁定: 已软删资产的再次 DELETE 幂等返回 soft(不重复打戳,
+    # 也不改判 hard — 与既有 test_pg_soft_delete_when_referenced 的验证模式
+    # 一致, 硬删可能性用无引用的全新资产反证)。
+    # Cleanup + locked semantics: a repeated DELETE on an already-soft-deleted
+    # asset returns soft idempotently (no re-stamp, never re-judged hard);
+    # hard-deletability is proven with a fresh unreferenced asset instead.
     assert pg_client.delete(f"{RECORD_URL}/{rec['id']}").status_code == 200
-    assert pg_client.delete(f"{ASSET_URL}/{parent['id']}").json()["mode"] == "hard"
+    assert pg_client.delete(f"{ASSET_URL}/{parent['id']}").json()["mode"] == "soft"
+    fresh = pg_client.post(
+        ASSET_URL, json={"owner": owner_id, "kind": "analysis", "title": "fresh-unreferenced"}
+    ).json()
+    assert pg_client.delete(f"{ASSET_URL}/{fresh['id']}").json()["mode"] == "hard"
 
 
 def test_pg_version_cycle_rejected_on_patch(pg_client, owner_id):
@@ -943,6 +950,13 @@ def test_pg_version_cycle_rejected_on_patch(pg_client, owner_id):
     )
     assert res.status_code == 400
     assert res.json()["detail"]["reason"] == "version_cycle"
+    # 自指(parent = self)恒为环 → 400。
+    # Self-parenting is always a cycle → 400.
+    self_ref = pg_client.patch(
+        f"{ASSET_URL}/{v2['id']}", json={"parent_asset_id": v2["id"]}
+    )
+    assert self_ref.status_code == 400
+    assert self_ref.json()["detail"]["reason"] == "version_cycle"
     # 数据未被动过: 链仍是线性三条。
     # The chain is untouched: still a linear three-node chain.
     still = pg_client.get(f"{ASSET_URL}/{v3['id']}/versions").json()
@@ -967,18 +981,32 @@ def test_pg_version_cycle_rejected_on_patch(pg_client, owner_id):
 
 
 def test_pg_soft_delete_protects_version_parents(pg_client, owner_id):
-    """删除保护(R5 列路径): 有存活子版本的父版本软删; 子版本移除后父版本
-    可硬删 — 保护与解除引用都走真实 PG。"""
-    v1, v2 = _mk_versioned_chain(pg_client, owner_id, depth=2)
+    """删除保护(R5 列路径): 有存活子版本的版本(无论根还是中间层)软删;
+    叶子版本硬删; 已软删者幂等保持 soft。"""
+    v1, v2, v3 = _mk_versioned_chain(pg_client, owner_id, depth=3)
+    # 根 v1 被存活子版本 v2 引用 → 软删。
+    # Root v1 is referenced by live child v2 → soft delete.
     dele = pg_client.delete(f"{ASSET_URL}/{v1['id']}")
     assert dele.status_code == 200 and dele.json()["mode"] == "soft"
     assert "referenced" in dele.json()["reason"]
-    # 子版本自身无引用 → 硬删; 之后父版本不再被引用 → 硬删。
-    # The leaf has no references → hard delete; then the parent is
-    # unreferenced → hard delete too.
-    assert pg_client.delete(f"{ASSET_URL}/{v2['id']}").json()["mode"] == "hard"
-    assert pg_client.delete(f"{ASSET_URL}/{v1['id']}").json()["mode"] == "hard"
-    assert pg_client.get(f"{ASSET_URL}/{v1['id']}").status_code == 404
+    # 中间层 v2 也被 v3 引用 → 同样软删(保护不看深度)。
+    # Middle-layer v2 is referenced by v3 → soft too (protection ignores depth).
+    assert pg_client.delete(f"{ASSET_URL}/{v2['id']}").json()["mode"] == "soft"
+    # 叶子 v3 无引用 → 硬删。
+    # Leaf v3 has no references → hard delete.
+    assert pg_client.delete(f"{ASSET_URL}/{v3['id']}").json()["mode"] == "hard"
+    assert pg_client.get(f"{ASSET_URL}/{v3['id']}").status_code == 404
+    # 已软删的 v1/v2 重复 DELETE 幂等返回 soft(设计如此, 不复判)。
+    # Repeated DELETEs on soft-deleted v1/v2 stay idempotently soft (by design).
+    assert pg_client.delete(f"{ASSET_URL}/{v2['id']}").json()["mode"] == "soft"
+    assert pg_client.delete(f"{ASSET_URL}/{v1['id']}").json()["mode"] == "soft"
+    # 硬删可能性用无引用的全新资产反证(与既有用例同款模式)。
+    # Hard-deletability is proven with a fresh unreferenced asset (same
+    # pattern as the pre-existing tests).
+    fresh = pg_client.post(
+        ASSET_URL, json={"owner": owner_id, "kind": "score", "title": "fresh-leaf"}
+    ).json()
+    assert pg_client.delete(f"{ASSET_URL}/{fresh['id']}").json()["mode"] == "hard"
 
 
 def test_pg_legacy_meta_parent_reference_still_protects(store, owner_id):
