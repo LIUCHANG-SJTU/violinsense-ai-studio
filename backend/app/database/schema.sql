@@ -211,7 +211,7 @@ CREATE TABLE IF NOT EXISTS model_registry (
 
 CREATE TABLE IF NOT EXISTS inference_jobs (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    job_type TEXT NOT NULL CHECK (job_type IN ('analysis', 'transcription', 'generation', 'arrangement', 'alignment', 'maestro', 'benchmark')),
+    job_type TEXT NOT NULL CHECK (job_type IN ('analysis', 'transcription', 'generation', 'arrangement', 'alignment', 'maestro', 'benchmark', 'omr', 'piano_transcription')),
     status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'running', 'succeeded', 'failed', 'cancelled', 'dead_letter')),
     priority INT NOT NULL DEFAULT 100,
     payload_json JSONB NOT NULL DEFAULT '{}'::jsonb,
