@@ -61,7 +61,12 @@ if _DIST.exists():
 
             raise HTTPException(404, "not found")
         f = (_DIST / full_path).resolve()
-        if f.is_file() and str(f).startswith(str(_DIST.resolve())):
+        # A1.2 安全契约: 用 Path.is_relative_to 做真实目录边界判定 —
+        # 字符串 startswith 存在前缀兄弟目录误判(如 /web/dist-x 也命中
+        # /web/dist 前缀); is_relative_to 按路径组件比较, 无此漏洞。
+        # A1.2 security contract: real directory-boundary check — a plain
+        # string startswith would also match prefix-sibling directories.
+        if f.is_file() and f.is_relative_to(_DIST.resolve()):
             return FileResponse(f)
         return FileResponse(_DIST / "index.html")
 

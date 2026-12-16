@@ -9,9 +9,19 @@
  *    (首帧建立 origin 映射), 采样预取 + noteOn(when)
  *  - event_id 去重; 重复消息不重复发声
  *  - 停止/重置: engine.newGeneration() 作废在途异步 + 关闭旧 WS
+ *
+ * A1/A2 收尾(V0.5-E):
+ *  - A1.1: diag.committed 只收有限值(Number.isFinite 排除 null/undefined/
+ *    NaN/±∞), state 与 tick 帧分开计数 — tick 帧无 committed_index
+ *  - A1.3: 采样预取失败不再静默(全部失败→引擎错误不建会话; 部分失败→警示)
+ *  - A2: Web MIDI 输入(lib/webMidi.ts)→ 复用 observe 发送路径; 单音契约
+ *    (同 pitch Off→On 才算重复触发); 设备断开/重连状态显示; 无设备显示
+ *    "MIDI 不可用", 确定性回放完全不受影响
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { InstrumentAudioEngine } from '../lib/instrumentAudio'
+import { WebMidiInput } from '../lib/webMidi'
+import type { MidiInputInfo, MidiLinkStatus, MidiNoteEvent } from '../lib/webMidi'
 
 interface PartEvent { midi: number; onset_beats: number; dur_beats?: number; velocity?: number }
 interface Part { part_id: string; program: number; chan: number; events: PartEvent[] }
@@ -72,9 +82,24 @@ export function AdaptiveEnsemblePanel() {
   const running2 = useRef(false)
   useEffect(() => { running2.current = running }, [running])
   const diagRef = useRef<{ noteOnKeys: string[]; noteOffKeys: string[]
-                           committed: number[]; finished: boolean
+                           committed: number[]
+                           committedByFrame: { state: number[]; tick: number[] }
+                           framesState: number; framesTick: number
+                           finished: boolean
                            activeVoices: number } | null>(null)
   const originRef = useRef<{ session: number; ctx: number } | null>(null)
+  // ---- A1.3: 预取失败警示(全部失败走 engineState=error, 部分失败仅警示) ----
+  const [prefetchWarn, setPrefetchWarn] = useState<string | null>(null)
+  // ---- A2: Web MIDI 输入 ----
+  const midiRef = useRef<WebMidiInput | null>(null)
+  const [midiStatus, setMidiStatus] = useState<MidiLinkStatus>('idle')
+  const [midiInputs, setMidiInputs] = useState<MidiInputInfo[]>([])
+  const [midiSelected, setMidiSelected] = useState('')
+  // observe 单调发送路径(会话内装配, 见 start()): 后端对 observe 有严格
+  // 单调校验(t < last_t - 1e-9 → error 帧), 前端钳制镜像 last_t
+  const sendObserveRef = useRef<((t: number, midi: number | null) => void) | null>(null)
+  const sessionStartRef = useRef(0)      // performance.now() 会话时钟基准
+  const lastObserveTRef = useRef(0)      // 已发送 observe 的最大 t(单调钳制)
 
   const clearTimers = useCallback(() => {
     timersRef.current.forEach((id) => window.clearTimeout(id))
@@ -87,14 +112,46 @@ export function AdaptiveEnsemblePanel() {
     engineRef.current?.allNotesOff()
     try { wsRef.current?.close() } catch { /* already closed */ }
     wsRef.current = null
+    sendObserveRef.current = null          // MIDI observe 通路随会话关闭
+    midiRef.current?.resetHeld()           // 单音状态机不跨会话残留
     setRunning(false)
   }, [])
 
   useEffect(() => () => {
     clearTimers()
     engineRef.current?.dispose()
+    midiRef.current?.dispose()             // 释放 MIDI 绑定与回调
     try { wsRef.current?.close() } catch { /* closed */ }
   }, [])
+
+  // A2: 挂载时被动探测 Web MIDI 支持(仅特性检测, 不弹权限对话框) —
+  // 不支持的浏览器立即显示"MIDI 不可用", 确定性回放入口不受影响
+  useEffect(() => {
+    if (!('requestMIDIAccess' in navigator)) setMidiStatus('unsupported')
+  }, [])
+
+  // A2: MIDI Note On/Off → 复用现有 observe 发送路径。
+  // Note Off 不携带音高证据(midi=null, WS 契约允许) — 避免被 Align
+  // 当作同 pitch 二次 onset; Note On 才是真实的演奏观测
+  const handleMidiNote = useCallback((n: MidiNoteEvent) => {
+    const send = sendObserveRef.current
+    if (!send) return                      // 会话未运行: 不产生 observe
+    const t = 0.1 + (performance.now() - sessionStartRef.current) / 1000
+    send(t, n.on ? n.midi : null)
+  }, [])
+
+  // A2: 用户手势内请求 MIDI 权限; 设备列表/状态经回调镜像到 React state
+  const enableMidi = useCallback(async () => {
+    const midi = midiRef.current ?? new WebMidiInput()
+    midiRef.current = midi
+    midi.onStatus = setMidiStatus
+    midi.onInputs = (list: MidiInputInfo[]) => {
+      setMidiInputs(list)
+      setMidiSelected(midi.selection)      // 与 lib 自动选择/重连自愈保持一致
+    }
+    midi.onNote = handleMidiNote
+    await midi.request()
+  }, [handleMidiNote])
 
   const handleFrame = useCallback((f: StateFrame) => {
     setFrame(f)
@@ -103,8 +160,16 @@ export function AdaptiveEnsemblePanel() {
     engine.currentEpoch = f.committed_epoch
     const diag = diagRef.current
     if (diag) {
-      if (f.committed_index !== null && f.committed_index !== undefined)
+      // A1.1: 只收有限值 — Number.isFinite 同时排除 null/undefined/NaN/±∞
+      // (null 进入序列会让 Math.max 传染 NaN, 破坏单调性断言);
+      // state 与 tick 帧分开计数, tick 帧无 committed_index 不混入 state 序列
+      if (f.type === 'state') diag.framesState += 1
+      else diag.framesTick += 1
+      if (Number.isFinite(f.committed_index)) {
         diag.committed.push(f.committed_index)
+        diag.committedByFrame[f.type === 'state' ? 'state' : 'tick']
+          .push(f.committed_index)
+      }
       diag.finished = f.scheduler_state === 'STOP'
       diag.activeVoices = engine.activeVoiceCount
     }
@@ -142,6 +207,8 @@ export function AdaptiveEnsemblePanel() {
     // 音频/会话清理完全未执行)
     seenEvents.current = new Set()
     originRef.current = null
+    lastObserveTRef.current = 0
+    setPrefetchWarn(null)
     setEngineState('loading')
     const engine = engineRef.current ?? new InstrumentAudioEngine()
     engineRef.current = engine
@@ -158,14 +225,27 @@ export function AdaptiveEnsemblePanel() {
       return
     }
     ;(window as unknown as { __aeEngine?: unknown }).__aeEngine = engine
-    diagRef.current = { noteOnKeys: [], noteOffKeys: [], committed: [], finished: false, activeVoices: 0 }
+    diagRef.current = { noteOnKeys: [], noteOffKeys: [], committed: [],
+                        committedByFrame: { state: [], tick: [] },
+                        framesState: 0, framesTick: 0,
+                        finished: false, activeVoices: 0 }
     ;(window as unknown as { __aeDiag?: unknown }).__aeDiag = diagRef.current
     // 采样预热(P0.4): 全 parts 全音符批量预取, 首跑不卡按需渲染
+    // A1.3: 失败不再静默 — 全部失败→引擎错误且不建会话(不静默降级);
+    // 部分失败→警示条, 缺失音高播放时仍会按需重试
     const warm: Array<{ program: number; key: number }> = []
     for (const p of DEMO_PARTS)
       for (const ev of p.events)
         warm.push({ program: p.program, key: Math.max(48, Math.min(84, ev.midi)) })
-    await engine.prefetch(warm).catch(() => undefined)
+    const pf = await engine.prefetch(warm)
+    if (pf.total > 0 && pf.rejected === pf.total) {
+      engine.lastError =
+        `采样预热全部失败(${pf.rejected}/${pf.total})— 检查 /api/v1/ensemble/instruments`
+      setEngineState('error')
+      return
+    }
+    if (pf.rejected > 0)
+      setPrefetchWarn(`采样预热部分失败(${pf.rejected}/${pf.total})— 缺失音高播放时按需重试`)
     setEngineState('ready')
     setWsState('connecting')
     const r = await fetch('/api/v1/ensemble/sessions', {
@@ -178,7 +258,17 @@ export function AdaptiveEnsemblePanel() {
       `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}` +
       `/api/v1/ensemble/sessions/${session_id}/stream`)
     wsRef.current = ws
-    const perfStart = performance.now()
+    sessionStartRef.current = performance.now()
+    // A1/A2: 唯一 observe 发送路径(确定性回放与 MIDI 复用)。会话时钟与
+    // tick 同基准(t = 0.1 + 实际经过); 钳制到已发最大 t 之上 — 后端对
+    // observe 有严格单调校验(倒退→error 帧), setTimeout/实时 MIDI 交错
+    // 时此钳制保证合法
+    const sendObserve = (t: number, midi: number | null) => {
+      const safeT = Math.max(lastObserveTRef.current + 0.001, t)
+      lastObserveTRef.current = safeT
+      ws.send(JSON.stringify({ v: 1, type: 'observe', t: safeT, midi }))
+    }
+    sendObserveRef.current = sendObserve
     let lastTickSent = 0.0
     ws.onmessage = (m) => {
       const f = JSON.parse(m.data) as StateFrame
@@ -194,13 +284,13 @@ export function AdaptiveEnsemblePanel() {
           const midiVal = ev.midi
           const obsTime = obsAt + 0.1
           timersRef.current.push(window.setTimeout(() => {
-            ws.send(JSON.stringify({ v: 1, type: 'observe', t: obsTime, midi: midiVal }))
+            sendObserve(obsTime, midiVal)    // A1/A2: 复用单调 observe 路径
             void i
           }, obsAt * 1000))
         })
         // tick 由 performance.now() 实际经过时间推导(禁止共享变量累加)
         tickTimer = window.setInterval(() => {
-          const elapsed = (performance.now() - perfStart) / 1000
+          const elapsed = (performance.now() - sessionStartRef.current) / 1000
           if (elapsed - lastTickSent >= 0.25) {
             lastTickSent = elapsed
             ws.send(JSON.stringify({ v: 1, type: 'tick', t: 0.1 + elapsed }))
@@ -221,6 +311,7 @@ export function AdaptiveEnsemblePanel() {
     }
     ws.onerror = () => { setWsState('error'); clearTimers() }
     ws.onclose = () => {
+      sendObserveRef.current = null       // MIDI observe 通路随连接关闭失效
       setWsState((prev) => (prev === 'error' ? 'error' : 'idle'))
       clearTimers()
       engineRef.current?.allNotesOff()
@@ -231,6 +322,23 @@ export function AdaptiveEnsemblePanel() {
   const st = frame?.state ?? (wsState === 'ready' ? 'READY' : wsState.toUpperCase())
   const committed = frame?.committed_index ?? -1
   const bpm = frame ? Math.round(BPM * (frame.committed_tempo_ratio || 1)) : BPM
+  // A2: MIDI 状态文本 — 不支持/拒绝/无设备显式呈现"MIDI 不可用",
+  // 不阻塞"开始自适应合奏"(确定性回放始终可用)
+  const selectedName = midiInputs.find((d) => d.id === midiSelected)?.name
+  const midiStatusText = (() => {
+    switch (midiStatus) {
+      case 'idle': return 'MIDI: 未启用'
+      case 'requesting': return 'MIDI: 请求权限…'
+      case 'unsupported': return 'MIDI 不可用(浏览器不支持 Web MIDI)'
+      case 'denied': return 'MIDI 不可用(访问权限被拒绝)'
+      case 'no-devices': return 'MIDI 不可用(未检测到输入设备)'
+      case 'off': return 'MIDI: 已关闭监听'
+      case 'device-lost': return 'MIDI: 设备已断开(等待重连)'
+      case 'ready':
+        return selectedName ? `MIDI: 已连接 ${selectedName}` : 'MIDI: 已就绪'
+      default: return 'MIDI: 未知状态'
+    }
+  })()
 
   return (
     <section data-testid="adaptive-ensemble-panel"
@@ -266,6 +374,31 @@ export function AdaptiveEnsemblePanel() {
         {engineState === 'error' && engineRef.current?.lastError && (
           <span className="text-red-500">{engineRef.current.lastError}</span>
         )}
+        {prefetchWarn && <span className="text-amber-500">{prefetchWarn}</span>}
+      </div>
+      {/* A2: Web MIDI 输入 — 选择器 + 状态显示; 无设备/不支持时只读降级,
+          确定性回放(开始按钮)不依赖 MIDI */}
+      <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+        <span data-testid="ae-midi-state">{midiStatusText}</span>
+        <select data-testid="ae-midi-select" value={midiSelected}
+                disabled={midiInputs.length === 0}
+                onChange={(e) => {
+                  setMidiSelected(e.target.value)
+                  midiRef.current?.select(e.target.value)
+                }}
+                className="rounded bg-[color:var(--bg-secondary)] px-1">
+          <option value="">— 不使用 MIDI 输入 —</option>
+          {midiInputs.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name || d.id}{d.state === 'disconnected' ? '(已断开)' : ''}
+            </option>
+          ))}
+        </select>
+        <button data-testid="ae-midi-enable" disabled={midiStatus === 'requesting'}
+                onClick={() => void enableMidi()}
+                className="rounded-lg border px-3 py-1 disabled:opacity-40">
+          启用 MIDI 输入
+        </button>
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4"
           data-testid="ae-state">

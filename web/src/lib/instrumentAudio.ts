@@ -134,9 +134,20 @@ export class InstrumentAudioEngine {
     return buf
   }
 
-  /** 采样预热(P0.4): 首跑按需渲染耗时数秒 — 演奏开始前批量预取。 */
-  async prefetch(items: Array<{ program: number; key: number }>): Promise<void> {
-    await Promise.allSettled(items.map((it) => this.sample(it.program, it.key)))
+  /**
+   * 采样预热(P0.4): 首跑按需渲染耗时数秒 — 演奏开始前批量预取。
+   * A1.3: 返回 allSettled 统计(成功/失败计数) — 失败不再静默,
+   * 由调用方决定降级/报错(全部失败→引擎错误; 部分失败→警示)。
+   * A1.3: returns allSettled counters so callers can surface failures
+   * instead of swallowing them.
+   */
+  async prefetch(items: Array<{ program: number; key: number }>)
+    : Promise<{ total: number; fulfilled: number; rejected: number }> {
+    const results = await Promise.allSettled(
+      items.map((it) => this.sample(it.program, it.key)))
+    let rejected = 0
+    for (const r of results) if (r.status === 'rejected') rejected += 1
+    return { total: results.length, fulfilled: results.length - rejected, rejected }
   }
 
   /**
