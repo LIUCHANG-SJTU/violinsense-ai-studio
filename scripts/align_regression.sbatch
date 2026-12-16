@@ -60,10 +60,10 @@ except ImportError:
 sys.exit(1 if bad else 0)
 EOF
 
-echo "=== Stage 2: pytest Align 回归 + 评价器 + 合成 + 调度器 + Ensemble API ==="
+echo "=== Stage 2: pytest Align 回归 + 评价器 + 合成 + 调度器 + Ensemble API + Expression C1 + 考级结构镜像 ==="
 export LD_LIBRARY_PATH="$HOME/.local/lib64:${LD_LIBRARY_PATH:-}"
 export VIOLINSENSE_SF2="$HOME/violinsense/assets/soundfonts/GeneralUser-GS.sf2"
-"$PY" -m pytest backend/tests/test_align_v2.py backend/tests/test_benchmark_evaluator.py backend/tests/test_fluidsynth_adapter.py backend/tests/test_accompaniment_scheduler.py backend/tests/test_ensemble_api.py -v || FAIL=1
+"$PY" -m pytest backend/tests/test_align_v2.py backend/tests/test_benchmark_evaluator.py backend/tests/test_fluidsynth_adapter.py backend/tests/test_accompaniment_scheduler.py backend/tests/test_ensemble_api.py backend/tests/test_expression.py backend/tests/test_exam_structure.py -v || FAIL=1
 
 echo "=== Stage 3: Benchmark V1.2 对照回归 ==="
 "$PY" benchmarks/align_benchmark.py || FAIL=1

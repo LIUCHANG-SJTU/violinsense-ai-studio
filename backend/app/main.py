@@ -12,7 +12,7 @@ from fastapi.responses import RedirectResponse
 from . import config
 from pathlib import Path
 
-from .api import analysis, health, transcribe, jobs, maestro, research, scores, ensemble, ensemble_instruments
+from .api import analysis, expression, health, transcribe, jobs, maestro, research, scores, ensemble, ensemble_instruments
 
 config.ensure_dirs()
 
@@ -32,6 +32,7 @@ app.add_middleware(
 
 app.include_router(health.router, prefix=config.API_PREFIX)
 app.include_router(analysis.router, prefix=config.API_PREFIX)
+app.include_router(expression.router, prefix=config.API_PREFIX)
 app.include_router(transcribe.router, prefix=config.API_PREFIX)
 app.include_router(scores.router, prefix=config.API_PREFIX)
 app.include_router(jobs.router, prefix=config.API_PREFIX)
