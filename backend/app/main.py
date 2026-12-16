@@ -5,6 +5,8 @@ Run from the repo root:
 """
 from __future__ import annotations
 
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
@@ -56,7 +58,7 @@ app.include_router(audiotools.router, prefix=config.API_PREFIX)
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 from fastapi.responses import FileResponse   # noqa: E402
 
-_DIST = Path(config.REPO_ROOT) / "web" / "dist"
+_DIST = Path(os.environ.get("VIOLINSENSE_DIST_DIR", str(Path(config.REPO_ROOT) / "web" / "dist")))
 if _DIST.exists():
     app.mount("/assets", StaticFiles(directory=_DIST / "assets"), name="assets")
 

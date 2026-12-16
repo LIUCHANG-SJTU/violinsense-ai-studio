@@ -58,7 +58,8 @@ FINAL_RC=0
 
 echo "== B) frontend build(验收强制构建当前源码) =="
 export VITE_API_BASE_URL="$BASE"
-(cd web && "$NPM" run build) > logs/ws_e2e_fe_$SLURM_JOB_ID.log 2>&1
+(cd web && "$NPM" run build -- --outDir "dist_ws_$SLURM_JOB_ID" --emptyOutDir) > logs/ws_e2e_fe_$SLURM_JOB_ID.log 2>&1
+export VIOLINSENSE_DIST_DIR="$SLURM_SUBMIT_DIR/web/dist_ws_$SLURM_JOB_ID"
 FE_RC=$?
 tail -3 logs/ws_e2e_fe_$SLURM_JOB_ID.log
 [ "$FE_RC" = "0" ] || { echo "FRONTEND_BUILD_FAILED rc=$FE_RC"; FINAL_RC=3; exit "$FINAL_RC"; }

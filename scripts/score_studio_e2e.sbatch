@@ -49,7 +49,8 @@ echo "== 1) frontend build(每次验收强制构建当前源码) =="
 # Build-time VITE_API_BASE_URL pinned to loopback: probeBackendHealth returns
 # null for an empty base, so the page would honestly show "not connected".
 export VITE_API_BASE_URL="$BASE"
-(cd web && "$NPM" run build) > logs/ss_e2e_fe_$SLURM_JOB_ID.log 2>&1
+(cd web && "$NPM" run build -- --outDir "dist_ss_$SLURM_JOB_ID" --emptyOutDir) > logs/ss_e2e_fe_$SLURM_JOB_ID.log 2>&1
+export VIOLINSENSE_DIST_DIR="$SLURM_SUBMIT_DIR/web/dist_ss_$SLURM_JOB_ID"
 FE_RC=$?
 tail -3 logs/ss_e2e_fe_$SLURM_JOB_ID.log
 [ "$FE_RC" = "0" ] || { echo "FRONTEND_BUILD_FAILED rc=$FE_RC"; exit 1; }
