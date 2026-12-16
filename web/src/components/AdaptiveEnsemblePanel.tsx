@@ -103,7 +103,8 @@ export function AdaptiveEnsemblePanel() {
     engine.currentEpoch = f.committed_epoch
     const diag = diagRef.current
     if (diag) {
-      diag.committed.push(f.committed_index)
+      if (f.committed_index !== null && f.committed_index !== undefined)
+        diag.committed.push(f.committed_index)
       diag.finished = f.scheduler_state === 'STOP'
       diag.activeVoices = engine.activeVoiceCount
     }
@@ -159,6 +160,12 @@ export function AdaptiveEnsemblePanel() {
     ;(window as unknown as { __aeEngine?: unknown }).__aeEngine = engine
     diagRef.current = { noteOnKeys: [], noteOffKeys: [], committed: [], finished: false, activeVoices: 0 }
     ;(window as unknown as { __aeDiag?: unknown }).__aeDiag = diagRef.current
+    // 采样预热(P0.4): 全 parts 全音符批量预取, 首跑不卡按需渲染
+    const warm: Array<{ program: number; key: number }> = []
+    for (const p of DEMO_PARTS)
+      for (const ev of p.events)
+        warm.push({ program: p.program, key: Math.max(48, Math.min(84, ev.midi)) })
+    await engine.prefetch(warm).catch(() => undefined)
     setEngineState('ready')
     setWsState('connecting')
     const r = await fetch('/api/v1/ensemble/sessions', {

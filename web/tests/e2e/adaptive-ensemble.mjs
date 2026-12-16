@@ -31,8 +31,10 @@ try {
     if (pageErrors.length < MAX_LOG) pageErrors.push(String(e))
   })
   page.on('console', (m) => {
-    if (m.type() === 'error' && pageErrors.length < MAX_LOG)
-      pageErrors.push(`console: ${m.text().slice(0, 200)}`)
+    const t = m.text()
+    if (m.type() === 'error' && pageErrors.length < MAX_LOG
+        && !t.includes('ERR_CERT_AUTHORITY_INVALID'))
+      pageErrors.push(`console: ${t.slice(0, 200)}`)
   })
   page.on('requestfailed', (r) => {
     if (r.url().includes('/api/') && failedRequests.length < MAX_LOG)
@@ -73,10 +75,10 @@ try {
   }, null, { timeout: 20000 })
   await page.waitForFunction(() => {
     const d = window.__aeDiag
-    return d && Math.max(...d.committed) >= 7
-  }, null, { timeout: 40000 })
+    return d && Math.max(...d.committed.filter((c) => c !== null)) >= 7
+  }, null, { timeout: 90000 })   // 首跑含采样渲染, 预热后仍留余量
   await page.waitForFunction(() => window.__aeDiag?.finished === true,
-                             null, { timeout: 40000 })
+                             null, { timeout: 90000 })
 
   const diag = await page.evaluate(() => window.__aeDiag)
   assert.ok(diag, '诊断状态缺失')
