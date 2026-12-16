@@ -83,7 +83,14 @@ try {
 
   // 5) 播放: 光标与乐谱同步(pr-cursor 出现并推进)
   await page.getByTestId('ss-play-all').click()
-  await page.locator('[data-testid="pr-cursor"]').waitFor({ timeout: 15000 })
+  // 修正(R5 主代理, 51479006 实证): SVG 竖线几何宽度为 0, Playwright
+  // 默认 visible 语义永判 hidden(光标 x1 实际在推进 47.7→55.8)。
+  // 用 attached + x1 推进断言(下方已有 notStrictEqual)。
+  // Fix (R5 main agent): an SVG vertical line has zero geometric width so
+  // Playwright's default visibility check always reports hidden even while
+  // the cursor advances (x1 47.7 -> 55.8 observed). Wait on attached state;
+  // advancement is still asserted below.
+  await page.locator('[data-testid="pr-cursor"]').waitFor({ state: 'attached', timeout: 15000 })
   const x1 = await page.locator('[data-testid="pr-cursor"]').getAttribute('x1')
   await page.waitForTimeout(900)
   const x2 = await page.locator('[data-testid="pr-cursor"]').getAttribute('x1')

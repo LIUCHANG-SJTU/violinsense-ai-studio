@@ -75,8 +75,21 @@ try {
   await page.getByTestId('ss-render-audio').waitFor({ timeout: 60000 })
   const src = await page.getByTestId('ss-render-audio').getAttribute('src')
   assert.ok(src && src.startsWith('blob:'), `render audio src invalid: ${src}`)
-  const wavRes = await page.request.get(src)
-  const buf = await wavRes.body()
+  // 修正(R5 主代理, 51479006 实证): blob: URL 不能经 APIRequestContext
+  // 取(仅 http) — 在页面上下文内 fetch 并以 base64 回传 node。
+  // Fix (R5 main agent): blob: URLs are unreachable via APIRequestContext
+  // (http only); fetch inside the page context and transfer as base64.
+  const b64 = await page.evaluate(async (u) => {
+    const r = await fetch(u)
+    const ab = await r.arrayBuffer()
+    let bin = ''
+    const bytes = new Uint8Array(ab)
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+    }
+    return btoa(bin)
+  }, src)
+  const buf = Buffer.from(b64, 'base64')
   assert.ok(buf.length > 2000, `wav too small: ${buf.length}`)
   assert.strictEqual(buf.subarray(0, 4).toString('latin1'), 'RIFF', 'render payload is not WAV')
   console.log(`C5 FLUIDSYNTH_RENDER_OK bytes=${buf.length}`)

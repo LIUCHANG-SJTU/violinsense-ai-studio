@@ -179,6 +179,11 @@ def run_piano_transcription_job(job, token: str) -> None:
                    retryable=False, lease_token=token)
         return
     attempt_dir = ATTEMPTS_DIR / job.id / token
+    # 修正(R5 主代理, E2E 51479006 实证): piano 路径漏建 attempt 目录 —
+    # OMR 路径有 mkdir 而 piano 没有, ffmpeg 无法打开输出(rc=254)。
+    # Fix (R5 main agent, E2E 51479006): the piano path never created its
+    # attempt dir (OMR path does), so ffmpeg could not open its output.
+    attempt_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.monotonic()
     try:
         if audio_path.suffix.lower() == ".mp3":
