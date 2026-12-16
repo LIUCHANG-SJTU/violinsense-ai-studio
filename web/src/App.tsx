@@ -12,6 +12,7 @@ import { Gallery } from './pages/Gallery'
 import { Home } from './pages/Home'
 import { Maestro } from './pages/Maestro'
 import { ModelHub } from './pages/ModelHub'
+import { MotionStudio } from './pages/MotionStudio'
 import { Practice } from './pages/Practice'
 import { Research } from './pages/Research'
 import { ScoreStudio } from './pages/ScoreStudio'
@@ -31,6 +32,7 @@ export default function App() {
         <Route path="/performance" element={<PerformancePractice />} />
         <Route path="/exam" element={<ExamAcademy />} />
         <Route path="/instrument-doctor" element={<InstrumentDoctor />} />
+        <Route path="/motion" element={<MotionStudio />} />
         <Route path="/studio-music" element={<MusicStudio />} />
         <Route path="/exams" element={<Exams />} />
         <Route path="/maestro" element={<Maestro />} />

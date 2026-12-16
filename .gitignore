@@ -37,6 +37,11 @@ playwright-report/
 # 设计参考资料: stringers-main 300 套品牌 DESIGN.md, 仅本地研读, 不入库
 web/design-ref/
 
+# Motion Studio runtime assets (MediaPipe wasm + BlazePose/hand models, Apache-2.0)
+# 姿态分析运行时资产: 由 web/scripts/fetchMotionAssets.mjs 获取 + sha256 校验,
+# 模型权重/第三方二进制不入库(仓库治理规则); 缺失时运行时如实 BLOCKED
+web/public/mediapipe/
+
 # Temporary files
 *.tmp
 *.temp

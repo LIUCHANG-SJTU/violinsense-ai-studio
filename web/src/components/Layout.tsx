@@ -33,6 +33,7 @@ const SIDEBAR_SECTIONS: NavSection[] = [
       { to: '/exams', icon: 'school', en: 'Exam Academy', zh: '全球考级学院' },
       { to: '/maestro', icon: 'psychology', en: 'AI Maestro', zh: 'AI 证据导师' },
       { to: '/diagnostics', icon: 'monitor_heart', en: 'Motion & Doctor', zh: '姿态与乐器体检' },
+      { to: '/motion', icon: 'accessibility_new', en: 'Motion Studio', zh: '姿态分析' },
       { to: '/gallery', icon: 'graphic_eq', en: 'Sample Gallery', zh: '参考样本库' },
       { to: '/upload', icon: 'upload_file', en: 'Upload & Analyze', zh: '录音与上传分析' },
     ],
