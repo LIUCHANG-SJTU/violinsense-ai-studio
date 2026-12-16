@@ -20,10 +20,14 @@ import {
 } from '../lib/musicir'
 import {
   cancelTranscriptionJob,
+  exportScoreStudioMidi,
+  exportScoreStudioMusicXml,
   fetchTranscriptionJob,
   fetchTranscriptionMidi,
   getConfiguredApiBase,
   transcribeAudioFile,
+  updateScoreStudioNotes,
+  type ScoreStudioNoteOp,
 } from '../data/api'
 import type { TranscriptionJobStatus } from '../data/types'
 import { adaptBackendMusicIR, MusicIRAdaptError } from '../lib/transcribeAdapter'
@@ -64,6 +68,12 @@ export function ScoreStudio() {
   const [txBusy, setTxBusy] = useState(false)
   const [txError, setTxError] = useState('')
   const [txNotice, setTxNotice] = useState('')
+  // Score Studio(B1) 音符表格状态: 服务器端编辑覆盖层 + 导出
+  // Score Studio (B1) note-table state: server-side edit overlay + exports.
+  const [ssBusy, setSsBusy] = useState(false)
+  const [ssError, setSsError] = useState('')
+  const [ssEdited, setSsEdited] = useState(false)
+  const [pitchDrafts, setPitchDrafts] = useState<Record<string, string>>({})
   const txPollRef = useRef<number | null>(null)
   const timersRef = useRef<number[]>([])
 
@@ -285,6 +295,9 @@ export function ScoreStudio() {
       return
     }
     setTxBusy(true)
+    setSsError('')
+    setSsEdited(false)
+    setPitchDrafts({})
     const key = `${txFile.name}|${txFile.size}|${txFile.lastModified}`
     const res = await transcribeAudioFile(
       { file: txFile, instrument: txInstrument, idempotencyKey: key },
@@ -326,6 +339,90 @@ export function ScoreStudio() {
     txPollRef.current = id
     return () => window.clearInterval(id)
   }, [txJobId, txStatus])
+
+  // --- Score Studio(B1): 音符表格编辑 + 导出(全部走真实后端端点) -------------
+  // 服务端覆盖层编辑: PUT /score-studio/transcriptions/{id}/notes → 返回经校验
+  // 的 MusicIR → 逐字段适配回本地乐谱(与转录载入同一条适配路径, 无本地缓存态)。
+  async function applyScoreStudioOps(ops: ScoreStudioNoteOp[]) {
+    if (!txJobId) return
+    setSsBusy(true)
+    setSsError('')
+    const view = await updateScoreStudioNotes(txJobId, ops)
+    setSsBusy(false)
+    if (!view || !view.musicir) {
+      setSsError(
+        lang === 'zh'
+          ? '编辑未保存 — 后端拒绝或不可达(需已成功的转录任务)'
+          : 'edit not saved — backend rejected or unreachable (needs a succeeded transcription job)',
+      )
+      return
+    }
+    try {
+      const { doc } = adaptBackendMusicIR(view.musicir, txJobId)
+      setActiveScore(doc)
+      setSsEdited(view.edited)
+    } catch (e) {
+      console.warn('edited musicir adapt failed', e)
+      setSsError(lang === 'zh' ? '编辑结果适配失败' : 'failed to adapt edited result')
+    }
+  }
+
+  function commitPitchDraft(ev: ScoreEventTS) {
+    const draft = pitchDrafts[ev.event_id]
+    if (draft === undefined) return
+    setPitchDrafts((prev) => {
+      const next = { ...prev }
+      delete next[ev.event_id]
+      return next
+    })
+    if (ev.kind !== 'note' || ev.midi === null) return
+    const midi = Number(draft)
+    // 非法输入(空/非整数/越界/未变化)静默还原为服务器当前值, 不发无效请求
+    if (!Number.isInteger(midi) || midi < 0 || midi > 127 || midi === ev.midi) return
+    void applyScoreStudioOps([{ op: 'set_pitch', event_id: ev.event_id, pitch: midi }])
+  }
+
+  function handleNoteDelete(ev: ScoreEventTS) {
+    void applyScoreStudioOps([{ op: 'delete', event_id: ev.event_id }])
+  }
+
+  function handleNoteAdd() {
+    const last = events[events.length - 1]
+    const onset = last ? Number((last.onset_beats + last.duration_beats).toFixed(3)) : 0
+    void applyScoreStudioOps([
+      { op: 'add', pitch: selectedEvent?.midi ?? 69, onset_beats: onset, duration_beats: 1 },
+    ])
+  }
+
+  async function handleExportMidi() {
+    if (!txJobId || txStatus !== 'succeeded') return
+    setSsBusy(true)
+    setSsError('')
+    const bytes = await exportScoreStudioMidi(txJobId)
+    setSsBusy(false)
+    if (!bytes || bytes.length < 14 || String.fromCharCode(...bytes.slice(0, 4)) !== 'MThd') {
+      setSsError(lang === 'zh' ? 'MIDI 导出失败 — 产物缺失或后端不可达' : 'MIDI export failed — artifact missing or backend unreachable')
+      return
+    }
+    triggerFileDownload(`transcription_${txJobId.slice(0, 8)}.mid`, bytes, 'audio/midi')
+  }
+
+  async function handleExportMusicXml() {
+    if (!txJobId || txStatus !== 'succeeded') return
+    setSsBusy(true)
+    setSsError('')
+    const xml = await exportScoreStudioMusicXml(txJobId)
+    setSsBusy(false)
+    if (!xml || !xml.includes('<score-partwise')) {
+      setSsError(lang === 'zh' ? 'MusicXML 导出失败 — 产物缺失或后端不可达' : 'MusicXML export failed — artifact missing or backend unreachable')
+      return
+    }
+    triggerFileDownload(
+      `transcription_${txJobId.slice(0, 8)}.musicxml`,
+      xml,
+      'application/vnd.recordare.musicxml+xml',
+    )
+  }
 
   async function handleSaveToLibrary() {
     await saveCurrentScoreToLibrary()
@@ -378,6 +475,9 @@ export function ScoreStudio() {
                   setTxStatus(null)
                   setTxError('')
                   setTxNotice('')
+                  setSsError('')
+                  setSsEdited(false)
+                  setPitchDrafts({})
                   e.currentTarget.value = ''
                 }}
               />
@@ -794,6 +894,143 @@ export function ScoreStudio() {
           </svg>
         </div>
       </div>
+
+      {/* Transcription Note Table (B1): server-side edit overlay + exports */}
+      {txJobId && txStatus === 'succeeded' && (
+        <div className="studio-surface rounded-xl p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-on-surface">
+                {lang === 'zh' ? '转录结果音符表格' : 'Transcription Note Table'}
+              </h3>
+              <p className="tabular-metrics text-xs text-silver-meta">
+                {lang === 'zh'
+                  ? `任务 ${txJobId.slice(0, 8)}… · ${events.length} 个事件 · 编辑直接写回后端覆盖层${ssEdited ? ' · 已有编辑' : ''}`
+                  : `job ${txJobId.slice(0, 8)}… · ${events.length} events · edits persist to the backend overlay${ssEdited ? ' · edited' : ''}`}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="ss-note-add"
+                className="btn-secondary py-1 text-xs disabled:opacity-40"
+                disabled={ssBusy}
+                onClick={handleNoteAdd}
+              >
+                <Icon name="add" className="text-[15px]" />
+                <span>{lang === 'zh' ? '追加音符' : 'Add Note'}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="ss-export-midi"
+                className="btn-primary py-1 text-xs disabled:opacity-40"
+                disabled={ssBusy}
+                onClick={() => void handleExportMidi()}
+              >
+                <Icon name="download" className="text-[15px]" />
+                <span>{lang === 'zh' ? '导出 MIDI' : 'Export MIDI'}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="ss-export-musicxml"
+                className="btn-primary py-1 text-xs disabled:opacity-40"
+                disabled={ssBusy}
+                onClick={() => void handleExportMusicXml()}
+              >
+                <Icon name="download" className="text-[15px]" />
+                <span>{lang === 'zh' ? '导出 MusicXML' : 'Export MusicXML'}</span>
+              </button>
+            </div>
+          </div>
+
+          {ssError && (
+            <div className="mb-3 rounded-lg border border-error-red/40 bg-error-red/10 px-3 py-2 text-xs text-error">
+              {ssError}
+            </div>
+          )}
+
+          <div className="studio-inset max-h-72 overflow-y-auto rounded-lg">
+            <table data-testid="ss-note-table" className="w-full text-left text-xs">
+              <thead className="sticky top-0 bg-inherit text-silver-meta">
+                <tr>
+                  <th className="px-3 py-2 font-medium">#</th>
+                  <th className="px-3 py-2 font-medium">{lang === 'zh' ? '音高 (MIDI)' : 'Pitch (MIDI)'}</th>
+                  <th className="px-3 py-2 font-medium">{lang === 'zh' ? '音名' : 'Note'}</th>
+                  <th className="px-3 py-2 font-medium">{lang === 'zh' ? '起拍 (beats)' : 'Onset (beats)'}</th>
+                  <th className="px-3 py-2 font-medium">{lang === 'zh' ? '时值 (beats)' : 'Duration (beats)'}</th>
+                  <th className="px-3 py-2 font-medium">{lang === 'zh' ? '小节' : 'Measure'}</th>
+                  <th className="px-3 py-2 font-medium">{lang === 'zh' ? '操作' : 'Actions'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {events.map((e, i) => (
+                  <tr
+                    key={e.event_id}
+                    className="border-t border-outline-variant/30 hover:bg-primary-container/5"
+                  >
+                    <td className="tabular-metrics px-3 py-1.5 text-silver-meta">{i + 1}</td>
+                    <td className="px-3 py-1.5">
+                      {e.kind === 'note' && e.midi !== null ? (
+                        <input
+                          data-testid={`ss-note-pitch-${i + 1}`}
+                          type="number"
+                          min={0}
+                          max={127}
+                          step={1}
+                          value={pitchDrafts[e.event_id] ?? String(e.midi)}
+                          disabled={ssBusy}
+                          onChange={(ev) =>
+                            setPitchDrafts((prev) => ({ ...prev, [e.event_id]: ev.target.value }))
+                          }
+                          onBlur={() => commitPitchDraft(e)}
+                          onKeyDown={(ev) => {
+                            if (ev.key === 'Enter') {
+                              ev.currentTarget.blur()
+                            }
+                          }}
+                          className="studio-input w-16 rounded px-2 py-1 text-xs tabular-metrics"
+                          aria-label={lang === 'zh' ? `第 ${i + 1} 个音符的 MIDI 音高` : `MIDI pitch of note ${i + 1}`}
+                        />
+                      ) : (
+                        <span className="text-silver-meta">—</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-1.5 font-medium text-on-surface">
+                      {e.pitch_name ?? (e.kind === 'rest' ? lang === 'zh' ? '休止' : 'Rest' : '')}
+                    </td>
+                    <td className="tabular-metrics px-3 py-1.5 tabular-nums text-on-surface-variant">
+                      {e.onset_beats.toFixed(2)}
+                    </td>
+                    <td className="tabular-metrics px-3 py-1.5 tabular-nums text-on-surface-variant">
+                      {e.duration_beats.toFixed(2)}
+                    </td>
+                    <td className="tabular-metrics px-3 py-1.5 text-silver-meta">M{e.measure}</td>
+                    <td className="px-3 py-1.5">
+                      <button
+                        type="button"
+                        data-testid={`ss-note-delete-${i + 1}`}
+                        className="rounded-md border border-error-red/40 px-2 py-0.5 text-xs text-error hover:bg-error-red/10 disabled:opacity-40"
+                        disabled={ssBusy}
+                        onClick={() => handleNoteDelete(e)}
+                        aria-label={lang === 'zh' ? `删除第 ${i + 1} 行` : `delete row ${i + 1}`}
+                      >
+                        <Icon name="delete" className="text-[14px]" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {events.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="px-3 py-4 text-center text-silver-meta">
+                      {lang === 'zh' ? '无音符 — 可用“追加音符”添加' : 'No notes — use "Add Note" to append one'}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Bottom 2-Column: Cross-Instrument Arrangement & Undoable Restoration */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">

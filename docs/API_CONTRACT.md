@@ -58,3 +58,34 @@ the earlier `/scores` draft is deprecated.
 Actual route; the earlier `/maestro/chat` draft is deprecated.
 - Body: `{ question, instrument: "violin"|"piano"|"guitar", language: "en"|"zh", preferred_provider, evidence: { target_note?, mean_cents_error?, ... } }`
 - Returns: `{ reply: { en, zh }, provider, provider_used, grounded, citations... }` — 无 API key 时 `provider_used = "deterministic-maestro"`(诚实回退, 不伪造在线模型)。
+
+---
+
+## 6. Score Studio (B1): Transcription MusicIR Edit & Export (V0.6)
+
+All four endpoints require a **succeeded** `transcription` job; otherwise `409`.
+Unknown job id → `404`. OMR / Transkun 光学识谱引擎当前 unavailable — 无成功转录任务时
+这些端点不会合成任何乐谱(no synthetic fallback)。
+
+### `GET /api/v1/score-studio/transcriptions/{job_id}`
+- Returns: `{ job_id, status, edited, musicir (MusicIRDocument, schema-validated), exports: { midi_url, musicxml_url } }`
+- 编辑覆盖层(`edited: true`)优先于原始 Worker 产物; 原始 attempt 产物保持不可变。
+
+### `PUT /api/v1/score-studio/transcriptions/{job_id}/notes`
+- Body: `{ ops: [{ op: "set_pitch"|"delete"|"add", event_id?, pitch?, onset_beats?, duration_beats? }], part_id? }`
+  - `set_pitch`: 必填 `event_id` + `pitch`(0–127); `delete`: 必填 `event_id`;
+    `add`: 必填 `pitch`(onset 缺省接续尾部, duration 缺省 1 拍)。
+- Returns: `{ job_id, edited: true, applied_ops, was_edited_before, musicir }`
+- 持久化: 编辑写入 `DATA_DIR/score_studio/transcriptions/{job_id}.edited.json`(原子写)。
+  编辑后经 `MusicIRDocument.validate()` 校验, 非法编辑 → `422`; 事件不存在 → `404`。
+
+### `GET /api/v1/score-studio/transcriptions/{job_id}/export/midi`
+- Returns `audio/midi` bytes (SMF, `MThd` header) — pretty_midi 编码, 精确音符时间(不量化),
+  tempo 取文档值。
+
+### `GET /api/v1/score-studio/transcriptions/{job_id}/export/musicxml`
+- Returns `application/vnd.recordare.musicxml+xml` — 仓库统一 `musicir.converters.musicxml`
+  writer(`score-partwise` 4.0, 纯 stdlib; 与 `/api/v1/scores` 导出端点同一实现,
+  不引入 partitura — 其包导入期会尝试 ftp 下载音色库, 离线不可用)。
+  记谱说明: `<note>` 按 measure 分组、组内 onset 排序(divisions=4, 16th 分辨率);
+  小节内空拍不插显式 rest — 绝对 onset 由 MIDI 导出保留(不量化)。

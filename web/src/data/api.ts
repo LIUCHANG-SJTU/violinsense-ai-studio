@@ -308,3 +308,92 @@ export async function fetchTranscriptionMidi(
     return null
   }
 }
+
+// ---------------------------------------------------------------------------
+// Score Studio(B1): 转录 MusicIR 读取/音符编辑 + MIDI/MusicXML 导出
+// 诚实约定: 后端未配置/网络失败/非 2xx 一律返回 null, 不伪造乐谱数据;
+// 只读已成功转录的产物(OMR / Transkun 引擎当前 unavailable, 无合成回退)。
+// Score Studio (B1): transcription MusicIR read/note-edit + MIDI/MusicXML
+// export. Backend unconfigured / network failure / non-2xx → null; only
+// succeeded transcription artifacts are served (OMR & Transkun unavailable,
+// no synthetic fallback).
+// ---------------------------------------------------------------------------
+
+export interface ScoreStudioNoteOp {
+  op: 'set_pitch' | 'delete' | 'add'
+  event_id?: string
+  pitch?: number
+  onset_beats?: number
+  duration_beats?: number
+}
+
+export interface ScoreStudioTranscriptionView {
+  job_id: string
+  status: string
+  edited: boolean
+  musicir: unknown
+  exports?: { midi_url: string; musicxml_url: string }
+}
+
+export async function fetchScoreStudioTranscription(
+  jobId: string,
+  apiBase: string = getConfiguredApiBase(),
+): Promise<ScoreStudioTranscriptionView | null> {
+  if (!apiBase) return null
+  try {
+    const res = await fetch(`${apiBase}/api/v1/score-studio/transcriptions/${jobId}`)
+    if (!res.ok) return null
+    return (await res.json()) as ScoreStudioTranscriptionView
+  } catch {
+    return null
+  }
+}
+
+export async function updateScoreStudioNotes(
+  jobId: string,
+  ops: ScoreStudioNoteOp[],
+  apiBase: string = getConfiguredApiBase(),
+): Promise<ScoreStudioTranscriptionView | null> {
+  if (!apiBase) return null
+  try {
+    const res = await fetch(`${apiBase}/api/v1/score-studio/transcriptions/${jobId}/notes`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ops }),
+    })
+    if (!res.ok) return null
+    return (await res.json()) as ScoreStudioTranscriptionView
+  } catch {
+    return null
+  }
+}
+
+export async function exportScoreStudioMidi(
+  jobId: string,
+  apiBase: string = getConfiguredApiBase(),
+): Promise<Uint8Array | null> {
+  if (!apiBase) return null
+  try {
+    const res = await fetch(`${apiBase}/api/v1/score-studio/transcriptions/${jobId}/export/midi`)
+    if (!res.ok) return null
+    return new Uint8Array(await res.arrayBuffer())
+  } catch {
+    return null
+  }
+}
+
+export async function exportScoreStudioMusicXml(
+  jobId: string,
+  apiBase: string = getConfiguredApiBase(),
+): Promise<string | null> {
+  if (!apiBase) return null
+  try {
+    const res = await fetch(
+      `${apiBase}/api/v1/score-studio/transcriptions/${jobId}/export/musicxml`,
+    )
+    if (!res.ok) return null
+    return await res.text()
+  } catch {
+    return null
+  }
+}

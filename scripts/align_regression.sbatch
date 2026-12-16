@@ -32,6 +32,8 @@ FILES = [
     "backend/tests/test_align_v2.py",
     "backend/tests/test_accompaniment_scheduler.py",
     "backend/tests/test_ensemble_api.py",
+    "backend/app/api/score_studio.py",
+    "backend/tests/test_score_studio.py",
 ]
 bad = 0
 for f in FILES:
@@ -62,7 +64,7 @@ PYEOF1
 echo "=== Stage 2: pytest 全量 ==="
 export LD_LIBRARY_PATH="$HOME/.local/lib64:${LD_LIBRARY_PATH:-}"
 export VIOLINSENSE_SF2="$HOME/violinsense/assets/soundfonts/GeneralUser-GS.sf2"
-"$PY" -m pytest backend/tests/test_align_v2.py backend/tests/test_benchmark_evaluator.py backend/tests/test_fluidsynth_adapter.py backend/tests/test_accompaniment_scheduler.py backend/tests/test_ensemble_api.py backend/tests/test_expression.py backend/tests/test_exam_structure.py -v || FAIL=1
+"$PY" -m pytest backend/tests/test_align_v2.py backend/tests/test_benchmark_evaluator.py backend/tests/test_fluidsynth_adapter.py backend/tests/test_accompaniment_scheduler.py backend/tests/test_ensemble_api.py backend/tests/test_expression.py backend/tests/test_exam_structure.py backend/tests/test_score_studio.py -v || FAIL=1
 
 echo "=== Stage 3: Benchmark V1.2 对照回归 ==="
 "$PY" benchmarks/align_benchmark.py || FAIL=1
@@ -90,6 +92,7 @@ else:
     json.dump({"sha256": h}, open(dest, "w"))
 PYEOF5
 "$PY" - <<'PYEOF6' || FAIL=1
+import io
 import json
 import os
 import struct
@@ -113,7 +116,14 @@ for bar, root in enumerate((48, 53, 55, 48)):
     piece.append((float(bar * 4), root + 7, 4.0, 2, GM_PROGRAMS["guitar"]))
 notes = notes_from_piece(piece, bpm=96.0)
 wav = render_to_wav(notes, sf2_path=sf2)
-with wave.open("/tmp/violinsense_ensemble_demo.wav") as w:
+# 直接从内存字节验证 WAV 结构(render_to_wav 返回完整 wav bytes, 不落盘);
+# 4848ec4 重写时遗留了对 /tmp/violinsense_ensemble_demo.wav 的只读 open —
+# 无人写入该文件, 只有旧版脚本写过, 节点上有残留时才偶然通过(非确定性)。
+# Parse the WAV structure from the in-memory bytes instead — render_to_wav
+# returns complete wav bytes. The rewritten Stage 5 kept a read-only open of
+# a /tmp path that nothing writes (only the pre-rewrite script did), so it
+# only passed on nodes holding a stale leftover file — non-deterministic.
+with wave.open(io.BytesIO(wav)) as w:
     frames, rate = w.getnframes(), w.getframerate()
     data = w.readframes(frames)
 vals = struct.unpack(f"<{len(data)//2}h", data)
