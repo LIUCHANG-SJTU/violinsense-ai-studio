@@ -77,8 +77,11 @@ OUT = _bench_out(BENCH_SUB)
 OUT.mkdir(parents=True, exist_ok=True)
 
 REAL_DATA_STATUS = (
-    "BLOCKED: 集群无外网出口, 无法获取 ASAP/Matchmaker 等带乐谱-演奏对齐"
-    "标注的真实数据集; 实验室(B)如实标 BLOCKED, 不使用任何替代数据冒充"
+    "部分解锁: 集群无普通外网出口, 但 gh(api.github.com) 通道可用 — 已从"
+    "公开仓库 pymatchmaker/matchmaker-benchmark-data 获取 valid fold 子集"
+    "(2 batik Mozart + 1 asap Bach, CC BY-NC-SA 4.0, 研究评测用途); "
+    "真实数据实验见 benchmarks/align_benchmark_v3_real.py(符号域: 真实演奏 "
+    "MIDI note-on 流 + 官方 .match 逐音符对齐真值; 非音频跟随, 如实声明)"
 )
 
 # ---------------------------------------------------------------------------
