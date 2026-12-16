@@ -27,9 +27,14 @@ def _render_sample(program: int, midi: int) -> bytes:
     sys.path.insert(0, str(config.REPO_ROOT))
     from engines.synthesis.fluidsynth_adapter import SynthEvent, render_events_to_wav
 
-    sf2 = Path.home() / "violinsense/assets/soundfonts/GeneralUser-GS.sf2"
+    import os
+
+    # 可配置路径(P0.5): 交大服务器经环境变量注入, 不写死在业务代码
+    sf2 = Path(os.environ.get(
+        "VIOLINSENSE_SOUNDFONT_PATH",
+        str(Path.home() / "violinsense/assets/soundfonts/GeneralUser-GS.sf2")))
     if not sf2.exists():
-        raise HTTPException(503, "SoundFont 未就绪(服务器本地资产)")
+        raise HTTPException(503, "SoundFont 未就绪(设 VIOLINSENSE_SOUNDFONT_PATH)")
     dur = 1.6 if program == 40 else 1.2     # 小提琴持续音更长的 MVP 处理
     events = [SynthEvent(0.0, "program", 0, value=program),
               SynthEvent(0.0, "noteon", 0, midi, 96),

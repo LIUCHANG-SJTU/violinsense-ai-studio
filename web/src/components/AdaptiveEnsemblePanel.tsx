@@ -1,10 +1,14 @@
 /**
- * Adaptive Ensemble 产品模式(V0.5-E Task 3/4)。
+ * Adaptive Ensemble 产品模式 V2(V0.5-E Round 2)。
  *
- * 真实链路: 原创 demo 曲(MusicIR parts) → POST sessions → WS v1
- * (ready/observe/tick/stop) → Align committed 输出 → 采样音频引擎。
- * 所有显示数据来自实际会话帧 — 无 Mock(评审硬性要求)。
- * 输入方式 v1: 确定性回放(评审优先级 A); Web MIDI/麦克风为后续。
+ * 修复(评审 P0.2/P0.3/P0.4):
+ *  - 演奏时钟: 不可变 onset 时间(observation_time = onset_beats×60/BPM,
+ *    谱面休止/长音天然正确), 每事件捕获自己的常量 — 不再共用可变 now
+ *  - tick 由 performance.now() 实际经过时间推导(禁止人工累加共享变量)
+ *  - 精确音频排程: 服务端 when_sec(会话单调时)→ AudioContext 时间
+ *    (首帧建立 origin 映射), 采样预取 + noteOn(when)
+ *  - event_id 去重; 重复消息不重复发声
+ *  - 停止/重置: engine.newGeneration() 作废在途异步 + 关闭旧 WS
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { InstrumentAudioEngine } from '../lib/instrumentAudio'
@@ -17,7 +21,6 @@ interface StateFrame {
   committed_beats: number
   committed_epoch: number
   committed_tempo_ratio: number
-  tempo_ratio: number
   confidence: number
   uncertainty: number
   state: string
@@ -29,7 +32,7 @@ interface StateFrame {
                  program: number }>
 }
 
-// 原创 demo 曲(与 backend/tests/fixtures/ensemble_demo_piece.json 同源)
+// 原创 demo(与 backend/tests/fixtures/ensemble_demo_piece.json 同源, 19 音符)
 const DEMO_PARTS: Part[] = [
   { part_id: 'violin', program: 40, chan: 0, events: [
     { midi: 72, onset_beats: 0 }, { midi: 74, onset_beats: 1 },
@@ -53,7 +56,8 @@ const DEMO_PARTS: Part[] = [
   ] },
 ]
 
-const STEP_SEC = 0.625   // 96 BPM 单拍
+const BPM = 96
+const SPB = 60 / BPM
 
 export function AdaptiveEnsemblePanel() {
   const [wsState, setWsState] = useState<'idle' | 'connecting' | 'ready' | 'error'>('idle')
@@ -64,121 +68,147 @@ export function AdaptiveEnsemblePanel() {
   const engineRef = useRef<InstrumentAudioEngine | null>(null)
   const wsRef = useRef<WebSocket | null>(null)
   const timersRef = useRef<number[]>([])
-  const soloIdx = useRef(0)
+  const seenEvents = useRef<Set<number>>(new Set())
+  const originRef = useRef<{ session: number; ctx: number } | null>(null)
 
-  const clearTimers = () => {
-    timersRef.current.forEach((t) => window.clearTimeout(t))
+  const clearTimers = useCallback(() => {
+    timersRef.current.forEach((id) => window.clearTimeout(id))
     timersRef.current = []
-  }
+  }, [])
 
-  const stop = useCallback(() => {
+  const hardStop = useCallback(() => {
     clearTimers()
-    wsRef.current?.send(JSON.stringify({ v: 1, type: 'stop' }))
+    engineRef.current?.newGeneration()
     engineRef.current?.allNotesOff()
+    try { wsRef.current?.close() } catch { /* already closed */ }
+    wsRef.current = null
     setRunning(false)
   }, [])
 
   useEffect(() => () => {
     clearTimers()
-    wsRef.current?.close()
     engineRef.current?.dispose()
+    try { wsRef.current?.close() } catch { /* closed */ }
   }, [])
 
   const handleFrame = useCallback((f: StateFrame) => {
     setFrame(f)
     const engine = engineRef.current
     if (!engine) return
-    // 伴奏事件 → 采样引擎(按 (epoch, event_id) 去重, 评审要求)
+    if (!originRef.current && f.events.length > 0) {
+      originRef.current = { session: f.events[0].when_sec, ctx: engine.audioContextTime }
+    }
+    const origin = originRef.current
     for (const e of f.events) {
+      if (seenEvents.current.has(e.event_id)) continue   // event_id 去重(P0.3)
+      seenEvents.current.add(e.event_id)
       if (e.kind === 'noteon') {
+        // P0.4: when_sec(会话单调时)→ AudioContext 时间(首帧原点映射)
+        const whenCtx = origin
+          ? origin.ctx + Math.max(0, e.when_sec - origin.session) : undefined
         void engine.noteOn(e.epoch, e.note_id, e.channel, e.program,
-                           e.key, e.velocity).catch(() => undefined)
-      } else if (e.kind === 'alloff' || e.kind === 'pedal_off') {
-        engine.cancelEpoch(e.epoch)
+                           e.key, e.velocity, whenCtx).catch(() => undefined)
       } else if (e.kind === 'noteoff') {
-        engine.noteOff(e.epoch * 1_000_000 + e.note_id)   // 近似 voice 定位
+        engine.noteOff(e.epoch, e.note_id)               // (epoch, note_id) 精确对应
+      } else if (e.kind === 'alloff') {
+        engine.allNotesOff()
+      } else if (e.kind === 'pedal_off') {
+        engine.cancelEpoch(e.epoch)
       }
     }
   }, [])
 
   const start = useCallback(async () => {
+    hardStop()                       // 重复开始前关闭旧 WS/旧代(评审要求)
+    seenEvents.current = new Set()
+    originRef.current = null
     setEngineState('loading')
     const engine = engineRef.current ?? new InstrumentAudioEngine()
     engineRef.current = engine
-    await engine.initialize()          // 需用户手势 — 按钮点击内调用
+    try {
+      await engine.initialize()      // 用户手势内解锁 AudioContext
+    } catch (e) {
+      setEngineState('error')
+      engine.lastError = String(e)
+      return
+    }
+    if (engine.audioContextState !== 'running') {
+      setEngineState('error')
+      engine.lastError = `AudioContext state=${engine.audioContextState}`
+      return
+    }
     setEngineState('ready')
     setWsState('connecting')
     const r = await fetch('/api/v1/ensemble/sessions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ parts: DEMO_PARTS, solo_part: voice, bpm: 96 }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ parts: DEMO_PARTS, solo_part: voice, bpm: BPM }),
     })
-    if (!r.ok) {
-      setWsState('error')
-      return
-    }
+    if (!r.ok) { setWsState('error'); return }
     const { session_id } = await r.json()
     const ws = new WebSocket(
-      `${location.protocol === 'https:' ? 'wss' : 'ws'}//${location.host}`.replace('//', '://') +
+      `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}` +
       `/api/v1/ensemble/sessions/${session_id}/stream`)
     wsRef.current = ws
+    const perfStart = performance.now()
+    let lastTickSent = 0.0
     ws.onmessage = (m) => {
       const f = JSON.parse(m.data) as StateFrame
       if (f.type === 'ready') {
         setWsState('ready')
         setRunning(true)
-        // 确定性回放(输入方式 A): 小提琴声部逐音observe + 周期 tick
-        const parts = DEMO_PARTS.find((p) => p.part_id === voice) as Part
-        soloIdx.current = 0
-        let now = 0.1
-        parts.events.forEach((ev, i) => {
+        // P0.2: 不可变 onset 时间 — 每事件捕获自己的常量
+        // observation_time = onset_beats × 60 / BPM(休止/长音天然正确)
+        const part = DEMO_PARTS.find((p) => p.part_id === voice) as Part
+        let tickTimer = 0
+        part.events.forEach((ev, i) => {
+          const obsAt = ev.onset_beats * SPB
+          const midiVal = ev.midi
+          const obsTime = obsAt + 0.1
           timersRef.current.push(window.setTimeout(() => {
-            ws.send(JSON.stringify({ v: 1, type: 'observe', t: now, midi: ev.midi }))
-            soloIdx.current = i + 1
-          }, now * 1000))
-          now += (ev.dur_beats ?? 1) * STEP_SEC
+            ws.send(JSON.stringify({ v: 1, type: 'observe', t: obsTime, midi: midiVal }))
+            void i
+          }, obsAt * 1000))
         })
-        // 独立 tick(服务端时钟推进 — 无观测期间伴奏照常执行)
-        const tickInterval = window.setInterval(() => {
-          if (ws.readyState === WebSocket.OPEN && running2.current) {
-            ws.send(JSON.stringify({ v: 1, type: 'tick', t: now + 0.5 }))
-            now += 0.25
+        // tick 由 performance.now() 实际经过时间推导(禁止共享变量累加)
+        tickTimer = window.setInterval(() => {
+          const elapsed = (performance.now() - perfStart) / 1000
+          if (elapsed - lastTickSent >= 0.25) {
+            lastTickSent = elapsed
+            ws.send(JSON.stringify({ v: 1, type: 'tick', t: 0.1 + elapsed }))
           }
-        }, 250)
-        timersRef.current.push(tickInterval as unknown as number)
-        // 谱尾 + 停止
+        }, 100)
+        timersRef.current.push(tickTimer as unknown as number)
+        // 谱尾: 最后 onset + 3s(含尾音)后 DRAINING 自然收尽 → stop 关闭
+        const tailSec = (part.events[part.events.length - 1].onset_beats + 3) * 1000
         timersRef.current.push(window.setTimeout(() => {
-          ws.send(JSON.stringify({ v: 1, type: 'tick', t: now + 2 }))
-          timersRef.current.push(window.setTimeout(() => stop(), 500))
-        }, now * 1000 + 500))
+          window.clearInterval(tickTimer)
+          window.setTimeout(() => stop(), 400)
+        }, tailSec))
       } else if (f.type === 'state' || f.type === 'tick') {
         handleFrame(f as StateFrame)
       } else if (f.type === 'error') {
         setWsState('error')
       }
     }
-    ws.onerror = () => setWsState('error')
+    ws.onerror = () => { setWsState('error'); clearTimers() }
     ws.onclose = () => {
       setWsState((prev) => (prev === 'error' ? 'error' : 'idle'))
+      clearTimers()
       engineRef.current?.allNotesOff()
       setRunning(false)
     }
-  }, [voice, handleFrame, stop])
-
-  // running 状态的 ref(闭包内读取)
-  const running2 = useRef(false)
-  useEffect(() => { running2.current = running }, [running])
+  }, [voice, handleFrame, hardStop])
 
   const st = frame?.state ?? (wsState === 'ready' ? 'READY' : wsState.toUpperCase())
   const committed = frame?.committed_index ?? -1
-  const bpm = frame ? Math.round(96 * (frame.committed_tempo_ratio || 1)) : 96
+  const bpm = frame ? Math.round(BPM * (frame.committed_tempo_ratio || 1)) : BPM
 
   return (
     <section data-testid="adaptive-ensemble-panel"
              className="mt-8 rounded-xl border border-[color:var(--border-color)] p-4">
       <h2 className="text-lg font-semibold">Adaptive Ensemble · 真实模式</h2>
       <p className="mt-1 text-sm text-[color:var(--text-secondary)]">
-        原创 Demo(小提琴 10 / 钢琴 6 / 吉他 3)· 演奏声部:
+        原创 Demo(19 音符: 小提琴 10 / 钢琴 6 / 吉他 3)· 演奏声部
         <select data-testid="ae-voice" value={voice} disabled={running}
                 onChange={(e) => setVoice(e.target.value as typeof voice)}
                 className="ml-2 rounded bg-[color:var(--bg-secondary)] px-1">
@@ -186,7 +216,7 @@ export function AdaptiveEnsemblePanel() {
           <option value="piano">钢琴</option>
           <option value="guitar">吉他</option>
         </select>
-        <span className="ml-2 opacity-70">(其余声部自动伴奏 · 输入方式 v1 = 确定性回放)</span>
+        <span className="ml-2 opacity-70">输入 v1 = 确定性回放 · 其余声部自适应伴奏</span>
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button data-testid="ae-start" disabled={running || wsState === 'connecting'}
@@ -194,12 +224,16 @@ export function AdaptiveEnsemblePanel() {
                 className="rounded-lg bg-[color:var(--accent-color)] px-4 py-1.5 font-medium text-white disabled:opacity-40">
           ▶ 开始自适应合奏
         </button>
-        <button data-testid="ae-stop" disabled={!running} onClick={stop}
+        <button data-testid="ae-stop" disabled={!running} onClick={() => { stop() }}
                 className="rounded-lg border px-4 py-1.5 disabled:opacity-40">
           ■ 停止
         </button>
         <span data-testid="ae-ws-state">WS: {wsState}</span>
-        <span data-testid="ae-engine-state">音频引擎: {engineState}</span>
+        <span data-testid="ae-engine-state">
+          音频引擎: {engineState}
+          {engineRef.current && engineState === 'ready'
+            ? ` (${engineRef.current.audioContextState})` : ''}
+        </span>
         {engineState === 'error' && engineRef.current?.lastError && (
           <span className="text-red-500">{engineRef.current.lastError}</span>
         )}
@@ -217,7 +251,7 @@ export function AdaptiveEnsemblePanel() {
       </dl>
       {wsState === 'error' && (
         <p className="mt-2 text-sm text-red-500">
-          后端不可用或连接异常 — 可切回轻量模式(下方), 本次错误非模拟。
+          后端不可用或连接异常(非模拟)— 可切回下方轻量模式。
         </p>
       )}
     </section>

@@ -202,3 +202,32 @@ def test_instrument_sample_endpoint():
         assert r.content[:4] == b"RIFF" and len(r.content) > 8000
     assert client.get("/api/v1/ensemble/instruments/99/60.wav").status_code == 404
     assert client.get("/api/v1/ensemble/instruments/0/200.wav").status_code == 404
+
+
+def test_instrument_sample_pcm_quality():
+    """P0.5: 实际解码 PCM — 采样率/时长/RMS/Peak 非静音/program 间内容不同。"""
+    import math
+    import struct
+    import wave as _wave
+
+    def pcm(program: int, key: int):
+        r = client.get(f"/api/v1/ensemble/instruments/{program}/{key}.wav")
+        assert r.status_code == 200
+        with _wave.open(__import__("io").BytesIO(r.content)) as w:
+            rate, n, ch = w.getframerate(), w.getnframes(), w.getnchannels()
+            data = w.readframes(n)
+        vals = struct.unpack(f"<{len(data) // 2}h", data)
+        mono = vals[::2]
+        rms = math.sqrt(sum(v * v for v in mono) / max(1, len(mono)))
+        peak = max(abs(v) for v in mono)
+        return rate, ch, n / rate, rms, peak
+
+    pcm_piano = pcm(0, 60)
+    pcm_violin = pcm(40, 67)
+    assert pcm_piano[0] == 22050 and pcm_piano[1] == 2
+    assert 0.8 <= pcm_piano[2] <= 2.5
+    assert pcm_piano[3] > 50 and pcm_piano[4] > 500, "钢琴近静音"
+    assert pcm_violin[3] > 50, "小提琴近静音"
+    # 不同 program 的音频内容确实不同(归一化 RMS 差异显著)
+    assert abs(pcm_piano[3] - pcm_violin[3]) > 5 or \
+        pcm_piano[4] != pcm_violin[4]
