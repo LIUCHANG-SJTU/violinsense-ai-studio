@@ -74,3 +74,8 @@ public/assets/aistudio/
 
 /runs/
 backend/tests/fixtures/__pycache__/
+
+# 逐作业 E2E 隔离构建产物(见 VIOLINSENSE_DIST_DIR)
+# Per-job E2E isolated build outputs (VIOLINSENSE_DIST_DIR)
+web/dist_ss_*/
+web/dist_ws_*/
