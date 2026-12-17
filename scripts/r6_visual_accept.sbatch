@@ -95,6 +95,10 @@ R6_GARBAGE="$R6_TMP/garbage.wav"
 
 echo "== 1) frontend build(每次验收强制构建当前源码, 禁复用旧 dist) =="
 export VITE_API_BASE_URL="$BASE"
+# 离线验收契约: 关闭字体 CDN 尝试(fetch 的浏览器级失败日志会污染 0 console.error)
+# Offline contract: disable font CDN attempts (browser-level fetch failure
+# logs would pollute the "0 console.error" assertion).
+export VITE_FONT_CDN=off
 (cd web && "$NPM" run build -- --outDir "dist_r6_$SLURM_JOB_ID" --emptyOutDir) \
   > logs/r6_fe_$SLURM_JOB_ID.log 2>&1
 FE_RC=$?

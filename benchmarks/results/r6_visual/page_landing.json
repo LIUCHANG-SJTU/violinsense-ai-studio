@@ -1,0 +1,84 @@
+{
+ "page": "landing",
+ "route": "/",
+ "pass": false,
+ "testids_checked": [
+  "landing-hero",
+  "landing-cta-workstation",
+  "landing-track-play"
+ ],
+ "interactions": [
+  {
+   "name": "hero_testid",
+   "pass": true,
+   "detail": "Precision acoustics, artistic tone."
+  },
+  {
+   "name": "nav_to_practice",
+   "pass": true,
+   "detail": "http://127.0.0.1:8918/practice"
+  },
+  {
+   "name": "lang_toggle_zh_en",
+   "pass": true,
+   "detail": "en -> zh"
+  },
+  {
+   "name": "themes_dark_light",
+   "pass": true,
+   "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}"
+  },
+  {
+   "name": "empty_library_honest",
+   "pass": true,
+   "detail": "fresh IndexedDB -> honest empty state"
+  }
+ ],
+ "tri_state": {
+  "loading": false,
+  "empty": true,
+  "error": false,
+  "note": "landing 为静态品牌页, loading/error 态以渲染完成与诚实空态代替; track-play 按钮在 /studio 曲库流验证",
+  "evidence": [
+   "empty_library_honest"
+  ]
+ },
+ "console_errors": [
+  "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+  "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+  "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+  "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+  "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+  "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+  "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+  "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID"
+ ],
+ "api_http_errors": [],
+ "theme": {
+  "switched": true,
+  "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}"
+ },
+ "responsive": {
+  "1024": {
+   "clientWidth": 1024,
+   "scrollWidth": 1024,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 2
+  },
+  "1280": {
+   "clientWidth": 1280,
+   "scrollWidth": 1280,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 2
+  }
+ },
+ "screenshots": [
+  "landing_dark_1280.png",
+  "landing_1280.png",
+  "landing_1024.png"
+ ],
+ "fail_count": 0,
+ "elapsed_ms": 8023
+}

@@ -373,7 +373,7 @@ async function suiteStudioWorkspace(ctx) {
 
   await step(page, 'studio', results, 'gpu_submit_honest_fail', async () => {
     // 无 GPU worker → GPU 生成的诚实失败/排队提示, 不允许 Ready/伪造成功
-    const btn = page.locator('button', { hasText: /GPU|ACE-Step/ }).first()
+    const btn = page.getByTestId('studio-submit-gpu')
     await btn.scrollIntoViewIfNeeded()
     await btn.click()
     await page.waitForFunction(
@@ -632,16 +632,19 @@ async function suiteExam(ctx) {
     }
     await page.waitForTimeout(400)
     const total = await textOf(page.getByTestId('exam-total'))
-    const num = Number(total.replace(/[^\d.]/g, ''))
+    // 读数三件套 = 数值 + 单位("/150") — 只取首个数字段(单位不参与解析)
+    // Readout trio = value + unit ("/150") — parse the FIRST number only.
+    const num = Number((total.match(/\d+/) ?? ['NaN'])[0])
     const sum = MARKS.reduce((a, b) => a + b, 0)
-    if (num !== sum) throw new Error(`total ${num} != exact sum ${sum}`)
+    if (num !== sum) throw new Error(`total ${num} != exact sum ${sum} (raw="${total}")`)
     return `total=${num} == ${MARKS.join('+')}=${sum}`
   })
   await step(page, 'exam', results, 'total_updates_live', async () => {
     await page.getByTestId('exam-aural').fill('17')
     await page.waitForTimeout(300)
-    const t = Number((await textOf(page.getByTestId('exam-total'))).replace(/[^\d.]/g, ''))
-    if (t !== 129) throw new Error(`live update wrong: ${t} != 129`)
+    const raw = await textOf(page.getByTestId('exam-total'))
+    const t = Number((raw.match(/\d+/) ?? ['NaN'])[0])
+    if (t !== 129) throw new Error(`live update wrong: ${t} != 129 (raw="${raw}")`)
     await page.getByTestId('exam-aural').fill('12')
     return '124 -> 129 live, restored to 124'
   })
@@ -950,7 +953,7 @@ async function main() {
 
   const SUITES = [    ['landing', '/', suiteLanding, ['landing-hero', 'landing-cta-workstation', 'landing-track-play']],
     ['scores', '/scores', suiteScoreStudio, ['audio-to-score-panel', 'audio-file-input', 'transcribe-submit', 'tx-status', 'ss-note-table', 'piano-roll', 'ss-play-all', 'ss-undo', 'piano-roll-empty']],
-    ['studio', '/studio', suiteStudioWorkspace, ['transport-bar', 'transport-clock', 'transport-playpause', 'transport-stop', 'waveform-canvas', 'studio-render-local']],
+    ['studio', '/studio', suiteStudioWorkspace, ['transport-bar', 'transport-clock', 'transport-playpause', 'transport-stop', 'waveform-canvas', 'studio-render-local', 'studio-submit-gpu']],
     ['ensemble', '/ensemble', suiteEnsemble, ['adaptive-ensemble-panel', 'ae-start', 'ae-stop', 'ae-state', 'ae-ws-state', 'ae-engine-state', 'ae-voice']],
     ['performance', '/performance', suitePerformance, ['pp-record-start', 'pp-record-stop', 'pp-analyze', 'pp-analysis-summary', 'pp-history-empty', 'pp-frame-count', 'pp-analyze-error']],
     ['studio-music', '/studio-music', suiteMusicStudio, ['ms-page', 'ms-prompt', 'ms-submit', 'ms-job-list', 'ms-job-empty', 'ms-refresh-jobs', 'ms-last-notice']],

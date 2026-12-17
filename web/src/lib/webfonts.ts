@@ -116,6 +116,19 @@ let started = false
 export function initWebFonts(): void {
   if (started) return
   started = true
+  // 部署开关 VITE_FONT_CDN=off: 完全跳过 CDN 尝试(零网络请求, 零控制台
+  // 噪音)。必须走这个开关的原因: fetch() 的网络失败本身会以浏览器级
+  // "Failed to load resource" console.error 记录(pilot 51497162 实证),
+  // FontFace 的 JS 层 catch 拦不掉它; 离线验收要 0 console.error, 就必须
+  // 不发起请求。默认(未设置)仍尝试 CDN — 在线部署的字体体验不变。
+  // Deployment switch VITE_FONT_CDN=off: skip all CDN attempts (zero
+  // network requests, zero console noise). The switch is required because a
+  // failed fetch logs a browser-level resource error that JS-level catches
+  // cannot suppress; offline acceptance needs "0 console.error", so it must
+  // not attempt at all. Default (unset) still tries the CDN — online
+  // deployments keep identical typography.
+  const cdn = import.meta.env.VITE_FONT_CDN
+  if (cdn === 'off') return
   void (async () => {
     for (const url of FONT_CSS_URLS) await loadCssFaces(url)
   })()

@@ -598,6 +598,7 @@ export function Studio() {
             onClick={handleSubmitGpuJob}
             disabled={Boolean(busyMsg)}
             className="btn-secondary w-full justify-center text-xs"
+            data-testid="studio-submit-gpu"
           >
             <Icon name="memory" className="text-[16px]" />
             <span>

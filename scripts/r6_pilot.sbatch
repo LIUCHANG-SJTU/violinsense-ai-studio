@@ -44,6 +44,7 @@ trap cleanup EXIT INT TERM
 
 echo "== pilot 1) build =="
 export VITE_API_BASE_URL="$BASE"
+export VITE_FONT_CDN=off
 (cd web && "$NPM" run build -- --outDir "dist_pilot_$SLURM_JOB_ID" --emptyOutDir) \
   > logs/r6_pilot_fe_$SLURM_JOB_ID.log 2>&1
 FE_RC=$?
