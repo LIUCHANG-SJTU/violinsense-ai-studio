@@ -8,7 +8,19 @@ soundfile>=0.12
 librosa>=0.10        # optional at runtime; engine falls back to pure-numpy YIN without it
 httpx>=0.27          # TestClient
 pytest>=8
-# Optional V0.3 PostgreSQL + pgvector queue support:
-# sqlalchemy>=2.0
-# psycopg[binary]>=3.1
+# PostgreSQL 自托管路径不再可选(R6 修复交付缺口): DATABASE_URL 一旦设置,
+# 队列(backend/app/database/job_queue.py)用 psycopg 直连, 迁移用
+# alembic -c backend/alembic.ini upgrade head(docs/DEPLOYMENT.md §2.2)。
+# 无 PG 时三者不 import、零环境变量启动不受影响(AGENTS.md #1)。
+# 下限约束与 environments.lock/vsai.txt 的 pin 一致
+# (SQLAlchemy==2.1.10 / psycopg==3.3.6 / alembic==1.20.1, 2026-12-14 冻结)。
+# The self-hosted PostgreSQL path is no longer optional (R6 delivery-gap
+# fix): with DATABASE_URL set, the job queue talks straight psycopg and
+# migrations run via `alembic -c backend/alembic.ini upgrade head`
+# (docs/DEPLOYMENT.md §2.2). Without PG none of these three imports, so the
+# zero-mandatory-env rule (AGENTS.md #1) still holds. Floor constraints
+# match the environments.lock/vsai.txt pins.
+SQLAlchemy>=2.0
+psycopg[binary]>=3.1
+alembic>=1.13
 
