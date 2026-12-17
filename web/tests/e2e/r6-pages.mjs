@@ -65,8 +65,9 @@ function attachCollectors(page) {
 async function step(page, pageName, results, name, fn) {
   try {
     const detail = await fn()
-    results.interactions.push({ name, pass: true, detail: detail ?? '' })
-    console.log(`  OK   ${pageName} :: ${name}${detail ? ' — ' + detail : ''}`)
+    const text = typeof detail === 'string' ? detail : JSON.stringify(detail)
+    results.interactions.push({ name, pass: true, detail: text ?? '' })
+    console.log(`  OK   ${pageName} :: ${name}${text ? ' — ' + text : ''}`)
     return true
   } catch (e) {
     const shot = path.join(SHOT, `FAIL_${pageName}_${name}.png`)
@@ -620,11 +621,15 @@ async function suiteExam(ctx) {
   })
   results.states.empty = true
   const MARKS = [28, 25, 26, 18, 15, 12] // = 124
+  const SECTION_IDS = ['exam-piece-a', 'exam-piece-b', 'exam-piece-c', 'exam-scales-arpeggios', 'exam-sight-reading', 'exam-aural']
+  await step(page, 'exam', results, 'section_inputs_present', async () => {
+    for (const tid of SECTION_IDS) await page.getByTestId(tid).waitFor({ timeout: 8000 })
+    return `${SECTION_IDS.length} section inputs by testid`
+  })
   await step(page, 'exam', results, 'marks_total_exact', async () => {
-    const inputs = page.locator('[data-testid="exam-academy"] input[type="number"]')
-    const n = await inputs.count()
-    if (n < 6) throw new Error(`expected >=6 section inputs, got ${n}`)
-    for (let i = 0; i < 6; i++) await inputs.nth(i).fill(String(MARKS[i]))
+    for (let i = 0; i < SECTION_IDS.length; i++) {
+      await page.getByTestId(SECTION_IDS[i]).fill(String(MARKS[i]))
+    }
     await page.waitForTimeout(400)
     const total = await textOf(page.getByTestId('exam-total'))
     const num = Number(total.replace(/[^\d.]/g, ''))
@@ -633,12 +638,11 @@ async function suiteExam(ctx) {
     return `total=${num} == ${MARKS.join('+')}=${sum}`
   })
   await step(page, 'exam', results, 'total_updates_live', async () => {
-    const inputs = page.locator('[data-testid="exam-academy"] input[type="number"]')
-    await inputs.nth(5).fill('17')
+    await page.getByTestId('exam-aural').fill('17')
     await page.waitForTimeout(300)
     const t = Number((await textOf(page.getByTestId('exam-total'))).replace(/[^\d.]/g, ''))
     if (t !== 129) throw new Error(`live update wrong: ${t} != 129`)
-    await inputs.nth(5).fill('12')
+    await page.getByTestId('exam-aural').fill('12')
     return '124 -> 129 live, restored to 124'
   })
   await step(page, 'exam', results, 'cap_check_displayed', async () => {
@@ -1012,6 +1016,13 @@ async function main() {
     report.push(v)
     fs.writeFileSync(path.join(JSONDIR, `page_${name}.json`), JSON.stringify(v, null, 1))
     console.log(`>>> ${name}: ${v.pass ? 'PASS' : 'FAIL'} (${v.elapsed_ms}ms, fails=${v.fail_count}, consoleErr=${v.console_errors.length})`)
+    if (!v.pass) {
+      // 失败页把诊断直接打到 stdout(slurm .out 自足, 不依赖计算节点 /tmp)
+      // Failed pages dump diagnostics to stdout (slurm .out self-sufficient).
+      v.console_errors.slice(0, 8).forEach((e) => console.log(`  CONSOLE ${e}`))
+      v.interactions.filter((i) => !i.pass).forEach((i) =>
+        console.log(`  STEP-FAIL ${i.name}: ${i.detail.slice(0, 200)}`))
+    }
   }
 
   const summary = {

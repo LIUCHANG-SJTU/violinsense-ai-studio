@@ -5,7 +5,12 @@ import App from './App'
 import { LanguageProvider } from './i18n'
 import { StudioProvider } from './lib/studioStore'
 import { ThemeProvider } from './lib/theme'
+import { initWebFonts } from './lib/webfonts'
 import './index.css'
+
+// 字体静默加载(fire-and-forget, 不阻塞首帧; 离线零控制台噪音)。
+// Silent font loading (fire-and-forget; zero console noise offline).
+initWebFonts()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

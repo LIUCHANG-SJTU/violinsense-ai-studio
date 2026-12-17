@@ -100,7 +100,9 @@ export E2E_WAV="$SLURM_SUBMIT_DIR/backend/tests/fixtures/a4_440_sine.wav"
 head -c 4096 /dev/urandom > /tmp/r6_pilot_garbage_$SLURM_JOB_ID.wav
 export R6_GARBAGE="/tmp/r6_pilot_garbage_$SLURM_JOB_ID.wav"
 export R6_SHOT="$HOME/violinsense/r6c/pilot_shots_$SLURM_JOB_ID"
-export R6_JSON="/tmp/r6_pilot_json_$SLURM_JOB_ID"
+# JSON 落 GPFS 工作树(登录节点可读, 便于诊断)
+# JSON to the GPFS worktree (readable from the login node for diagnosis).
+export R6_JSON="$SLURM_SUBMIT_DIR/benchmarks/results/r6_visual"
 export R6_PAGES="landing,exam"
 mkdir -p "$R6_SHOT" "$R6_JSON"
 (cd web && node tests/e2e/r6-pages.mjs) 2>&1 | tail -40

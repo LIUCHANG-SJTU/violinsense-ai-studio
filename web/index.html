@@ -14,16 +14,12 @@
     />
     <title>ViolinSense AI Studio — Precision Music Intelligence</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Noto+Serif+SC:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap"
-      rel="stylesheet"
-    />
+    <!--
+      字体改为 web/src/lib/webfonts.ts 的 FontFace 静默加载器(AGENTS.md #1
+      零云服务: 离线环境 <link> 资源失败会打 console.error, 破坏 0 错误验收)。
+      Fonts now load via the silent FontFace loader in web/src/lib/webfonts.ts
+      (AGENTS.md #1 zero-cloud: a dead CDN <link> logs console errors offline).
+    -->
   </head>
   <body>
     <div id="root"></div>
