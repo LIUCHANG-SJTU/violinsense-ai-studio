@@ -79,3 +79,9 @@ backend/tests/fixtures/__pycache__/
 # Per-job E2E isolated build outputs (VIOLINSENSE_DIST_DIR)
 web/dist_ss_*/
 web/dist_ws_*/
+
+# 逐作业构建产物(R6)与依赖符号链接
+# Per-job build outputs (R6) and dependency symlink
+web/dist_pilot_*/
+web/dist_r6_*/
+node_modules

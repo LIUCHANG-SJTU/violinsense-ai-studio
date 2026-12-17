@@ -132,7 +132,7 @@ export function Research() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-testid="research-page">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <span className="vs-eyebrow mb-1 block">
@@ -174,21 +174,21 @@ export function Research() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={runBenchmarkSuite} className="btn-primary text-xs">
+          <button type="button" onClick={runBenchmarkSuite} className="btn-primary text-xs" data-testid="research-run">
             <Icon name="science" className="text-[16px]" />
             <span>{lang === 'zh' ? '立即运行可复现基准' : 'Run Reproducible Benchmark'}</span>
           </button>
-          <button type="button" disabled={!rows.length} onClick={exportCsv} className="btn-secondary text-xs disabled:opacity-45">
+          <button type="button" disabled={!rows.length} onClick={exportCsv} className="btn-secondary text-xs disabled:opacity-45" data-testid="research-export-csv">
             CSV
           </button>
-          <button type="button" disabled={!rows.length} onClick={exportJson} className="btn-secondary text-xs disabled:opacity-45">
+          <button type="button" disabled={!rows.length} onClick={exportJson} className="btn-secondary text-xs disabled:opacity-45" data-testid="research-export-json">
             JSON
           </button>
         </div>
       </div>
 
       {/* Results Table */}
-      <div className="vs-panel">
+      <div className="vs-panel" data-testid="research-results">
         <div className="vs-panel-head">
           <span>
             {lang === 'zh' ? '实测对比结果' : 'Live Benchmark Results'}
