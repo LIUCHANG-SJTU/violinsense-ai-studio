@@ -12,6 +12,29 @@ the model must never fabricate frequencies or cents. Writes a JSON report.
 from __future__ import annotations
 
 import json
+MODEL_ID = "qwen2_5_omni_7b_awq"
+
+def _write_report_atomic(path, report):
+    """原子写报告(tmp + rename), 防止半截 JSON 被监控器/验收读到。"""
+    import os as _os
+    tmp = str(path) + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(report, f, ensure_ascii=False, indent=1)
+        f.flush()
+        _os.fsync(f.fileno())
+    _os.replace(tmp, str(path))
+
+
+def _finalize_report(report):
+    """统一报告 schema(R6.2 P0.1): job/model/partition/host/时间/输出路径。"""
+    import os as _os
+    import socket as _socket
+    report.setdefault("job_id", _os.environ.get("SLURM_JOB_ID", "local"))
+    report.setdefault("model_id", MODEL_ID)
+    report.setdefault("partition", _os.environ.get("SLURM_JOB_PARTITION", "unknown"))
+    report.setdefault("hostname", _socket.gethostname())
+    report.setdefault("status", "MODEL_READY" if report.get("ok") else "INFERENCE_FAILED")
+    return report
 import os
 import time
 from pathlib import Path
@@ -19,6 +42,39 @@ from pathlib import Path
 import torch
 
 REPO = Path(__file__).resolve().parents[1]
+
+# R6.1 P0.2 第三层互斥(作业级自检): GPFS flock 实测(node058/node353 同秒
+# 双获取)不具备跨节点语义 → 作业启动时直接查 squeue: 同名作业已在其他
+# 分区 RUNNING 则主动让位。与监控器取消层互补, 窗口秒级。
+def _twin_running_elsewhere() -> str | None:
+    """返回应让位的判定: None=继续; "SKIPPED_MUTEX"=对方优先。
+    确定性优先级: 双方互见时 job id 较大者让位(两作业互见时恰好一方让位,
+    消除 PI R6.2 P0.1 指出的双 SystemExit(0) 假成功路径)。"""
+    import subprocess
+    me = __import__("os").environ.get("SLURM_JOB_ID", "")
+    try:
+        out = subprocess.run(["squeue", "-h", "-n", "vs-omni", "-t", "R", "-o", "%i,%P"],
+                             capture_output=True, text=True, timeout=20).stdout
+        rows = [r.split(",") for r in out.strip().splitlines() if r.strip()]
+        others = [r for r in rows if len(r) == 2 and r[0] != me]
+        if not others:
+            return None
+        try:
+            me_i = int(me) if me.isdigit() else 1 << 60
+        except Exception:
+            me_i = 1 << 60
+        # 对方全部 id 比我小 → 对方优先, 我让位; 否则我继续
+        if all(int(r[0]) < me_i for r in others if r[0].isdigit()):
+            return "SKIPPED_MUTEX"
+        return None
+    except Exception:
+        return False  # squeue 不可用时不误杀 — 监控器层兜底
+
+if _twin_running_elsewhere():
+    # omni 脚本顶部未 import sys(该退出发生在 import sys as _sys 之前)
+    print("SUPERSEDED_BY_TWIN_RUNNING_ELSEWHERE rc=0", flush=True)
+    raise SystemExit(0)
+
 MODEL_PATH = Path(os.environ.get("QWEN_OMNI_MODEL_PATH", Path.home() / "violinsense/incoming/Qwen2.5-Omni-7B-AWQ"))
 OUT_DIR = Path(os.environ.get("SMOKE_OUT_DIR", Path.cwd() / "runs" / "omni_smoke"))
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -147,6 +203,17 @@ except Exception as e:
 
 report["peak_vram_gib"] = round(peak_mem, 2)
 report["gpu"] = torch.cuda.get_device_name(0)
-report["ok"] = all(t["ok"] for t in report["tests"])
-(OUT_DIR / "omni_smoke_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
+_required = {"load", "zh_text", "en_text", "audio_qa_440hz", "theory_qa", "structured_feedback", "multi_turn"}
+_have = {t.get("label") for t in report["tests"]}
+_missing = _required - _have
+report["missing_required_tests"] = sorted(_missing)
+report["ok"] = bool(report["tests"]) and all(t["ok"] for t in report["tests"]) and not _missing
+report["model_ready"] = bool(report["ok"])
+report["output_paths"] = {"dir": str(OUT_DIR)}
+report["started"] = report.get("started", "")
+_finalize_report(report)
+_write_report_atomic(OUT_DIR / "omni_smoke_report.json", report)
 print(f"OMNI_SMOKE_{'OK' if report['ok'] else 'FAILED'} peak_vram={report['peak_vram_gib']}GiB")
+# P0.3: 退出码必须传播真实判定 — Slurm COMPLETED ≠ 模型成功
+import sys as _sys
+_sys.exit(0 if report["ok"] else 1)
