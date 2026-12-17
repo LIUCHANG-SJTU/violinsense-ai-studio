@@ -97,7 +97,8 @@ async function loadCssFaces(cssUrl: string): Promise<void> {
         style: spec.style ?? 'normal',
         stretch: spec.stretch ?? 'normal',
         unicodeRange: spec.unicodeRange,
-        display: (spec.display as FontFaceDisplay) ?? 'swap',
+        display: spec.display === 'block' || spec.display === 'fallback'
+          || spec.display === 'optional' ? spec.display : 'swap',
       })
       const loaded = await face.load().catch(() => null)
       if (loaded) document.fonts.add(loaded)

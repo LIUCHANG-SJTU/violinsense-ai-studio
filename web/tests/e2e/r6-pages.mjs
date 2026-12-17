@@ -841,9 +841,12 @@ async function suiteWorkspace(ctx) {
   results.states.empty = true
   await step(page, 'workspace', results, 'upload_real_pg_write', async () => {
     await page.setInputFiles('[data-testid="mw-upload-input"]', WAV)
-    await page.getByTestId('mw-card').first().waitFor({ timeout: 60000 })
+    // 真实用户路径: 选择文件 → 「分析并保存」(后端 /api/v1/analysis 先行, 再入库)
+    // Real user path: pick file -> "Analyze & save" (backend analysis, then PG).
+    await page.getByTestId('mw-create-recording').click()
+    await page.getByTestId('mw-card').first().waitFor({ timeout: 90000 })
     const cards = await page.locator('[data-testid="mw-card"]').count()
-    return `cards=${cards} after upload (server persistence)`
+    return `cards=${cards} after analyze+save (server persistence)`
   })
   await page.screenshot({ path: path.join(SHOT, 'workspace_dark_1280.png'), fullPage: true })
   results.shots.push('workspace_dark_1280.png')
