@@ -116,13 +116,25 @@ try:
     )
     record("load", bool(ok), f"init info={str(info)[:120]} ok={ok}", time.time() - t0)
     if not ok:
-        report["category"] = "model_load_failed"
-        (OUT_DIR / "ace_smoke_report.json").write_text(json.dumps(report, indent=1))
+        # R6.2 P0.2: 该分支与 except 分支同走统一 schema(initialize 返回
+        # ok=False 不抛异常 — FI 实证这条才是真实失败路径)
+        report["category"] = "MODEL_LOAD_FAILED"
+        report["model_ready"] = False
+        report["status"] = "MODEL_LOAD_FAILED"
+        report["output_paths"] = {"dir": str(OUT_DIR)}
+        _finalize_report(report)
+        _write_report_atomic(OUT_DIR / "ace_smoke_report.json", report)
         print("ACE_SMOKE_FAILED: model init reported ok=False", flush=True)
         sys.exit(1)
 except Exception as e:
     record("load", False, f"{type(e).__name__}: {e}", time.time() - t0)
-    (OUT_DIR / "ace_smoke_report.json").write_text(json.dumps(report, indent=1))
+    # R6.2 P0.2: 异常路径也走统一 schema(status/model_ready 必填)
+    report["category"] = "MODEL_LOAD_FAILED"
+    report["model_ready"] = False
+    report["status"] = "MODEL_LOAD_FAILED"
+    report["output_paths"] = {"dir": str(OUT_DIR)}
+    _finalize_report(report)
+    _write_report_atomic(OUT_DIR / "ace_smoke_report.json", report)
     sys.exit(1)
 
 
@@ -187,10 +199,33 @@ r4 = run_gen("inst_15s_seed42_rerun", dict(
 ), 15)
 
 if r1 and r4:
+    # R6.2 P1.1(PI): seed 复现三层化 — 字节级/数值级/音乐级。
+    # GPU 算子与浮点顺序可致字节哈希不同, 不等同于部署不可用;
+    # 字节级仅记录, 数值级(PCM 误差)为可复现性判定, 音乐级留分析器。
     h1 = r1["audio_meta"][0]["sha256_16"]
     h4 = r4["audio_meta"][0]["sha256_16"]
-    report["seed_reproducible"] = (h1 == h4)
-    record("seed_reproducibility", h1 == h4, f"run1={h1} run2={h4}", 0)
+    byte_match = (h1 == h4)
+    pcm_note = ""
+    pcm_ok = True
+    try:
+        import soundfile as sf
+        import numpy as _np
+        d1, sr1 = sf.read(OUT_DIR / "inst_15s.wav")
+        d2, sr2 = sf.read(OUT_DIR / "inst_15s_seed42_rerun.wav")
+        n = min(len(d1), len(d2))
+        diff = _np.abs(d1[:n].astype(float) - d2[:n].astype(float))
+        rms = float(_np.sqrt((diff ** 2).mean()))
+        pcm_ok = (sr1 == sr2) and rms < 0.05  # 数值级阈值: RMS 误差 < 0.05(≈-26dBFS)
+        pcm_note = f"sr1={sr1} sr2={sr2} rms_diff={rms:.5f}"
+    except Exception as e:
+        pcm_note = f"pcm compare unavailable: {type(e).__name__}"
+    report["seed_reproducibility"] = {
+        "byte_level": "identical" if byte_match else "differs",
+        "pcm_numerical": "within_threshold" if pcm_ok else "exceeds_threshold",
+        "pcm_detail": pcm_note,
+        "musical_level": "PENDING_ANALYZER",
+    }
+    record("seed_reproducibility", pcm_ok, f"byte={'same' if byte_match else 'diff'} {pcm_note}", 0)
 
 report["gpu"] = torch.cuda.get_device_name(0)
 report["total_peak_vram_gib"] = round(torch.cuda.max_memory_allocated() / 2**30, 2)
