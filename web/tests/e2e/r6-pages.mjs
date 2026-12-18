@@ -163,9 +163,9 @@ async function acceptDialogs(page) {
 /** 1) Landing — 首页: 双语切换/主题/CTA 导航/诚实空态。 */
 async function suiteLanding(ctx) {
   const page = await ctx.newPage()
+  const results = blankResults()
   const col = attachCollectors(page)
   results.col = col // step() 错误归属依赖实时采集器 / step() needs the live collector
-  const results = blankResults()
   await page.goto(`${BASE}/`, { waitUntil: 'load', timeout: 30000 })
   await page.getByTestId('landing-hero').waitFor({ timeout: 15000 })
   await step(page, 'landing', results, 'hero_testid', async () =>
@@ -205,9 +205,9 @@ async function suiteLanding(ctx) {
 /** 2a) Smart Score Studio 管线面(/scores): 真实转录→Piano Roll 音符矩形→走带。 */
 async function suiteScoreStudio(ctx) {
   const page = await ctx.newPage()
+  const results = blankResults()
   const col = attachCollectors(page)
   results.col = col // step() 错误归属依赖实时采集器 / step() needs the live collector
-  const results = blankResults()
   await page.goto(`${BASE}/scores`, { waitUntil: 'load', timeout: 30000 })
   await page.getByTestId('audio-to-score-panel').waitFor({ timeout: 15000 })
   await waitForProbe(page)
@@ -334,9 +334,9 @@ async function suiteScoreStudio(ctx) {
 /** 2b) Smart Score Studio 工作站面(/studio): 真实波形+走带时钟。 */
 async function suiteStudioWorkspace(ctx) {
   const page = await ctx.newPage()
+  const results = blankResults()
   const col = attachCollectors(page)
   results.col = col // step() 错误归属依赖实时采集器 / step() needs the live collector
-  const results = blankResults()
   await page.goto(`${BASE}/studio`, { waitUntil: 'load', timeout: 30000 })
   await page.getByTestId('transport-bar').waitFor({ timeout: 15000 })
 
@@ -425,9 +425,9 @@ async function suiteStudioWorkspace(ctx) {
 /** 3) Adaptive Ensemble: 真实 WS 会话 start/stop 状态机。 */
 async function suiteEnsemble(ctx) {
   const page = await ctx.newPage()
+  const results = blankResults()
   const col = attachCollectors(page)
   results.col = col // step() 错误归属依赖实时采集器 / step() needs the live collector
-  const results = blankResults()
   await page.goto(`${BASE}/ensemble`, { waitUntil: 'load', timeout: 30000 })
   await page.getByTestId('adaptive-ensemble-panel').waitFor({ timeout: 15000 })
   await step(page, 'ensemble', results, 'panel_testids', async () => {
@@ -474,9 +474,9 @@ async function suiteEnsemble(ctx) {
 /** 4) Performance Studio: 真实录音帧计数 + 后端分析 + 错误态。 */
 async function suitePerformance(ctx) {
   const page = await ctx.newPage()
+  const results = blankResults()
   const col = attachCollectors(page)
   results.col = col // step() 错误归属依赖实时采集器 / step() needs the live collector
-  const results = blankResults()
   await page.goto(`${BASE}/performance`, { waitUntil: 'load', timeout: 30000 })
   await page.getByTestId('pp-record-start').waitFor({ timeout: 15000 })
   await step(page, 'performance', results, 'empty_history', async () => {
@@ -543,9 +543,9 @@ async function suitePerformance(ctx) {
  *  observed probe; a Ready claim contradicting reality is a hard failure. */
 async function suiteMusicStudio(ctx) {
   const page = await ctx.newPage()
+  const results = blankResults()
   const col = attachCollectors(page)
   results.col = col // step() 错误归属依赖实时采集器 / step() needs the live collector
-  const results = blankResults()
   await page.goto(`${BASE}/studio-music`, { waitUntil: 'load', timeout: 30000 })
   await page.getByTestId('ms-page').waitFor({ timeout: 15000 })
   let observed = 'unknown'
@@ -650,9 +650,9 @@ async function suiteMusicStudio(ctx) {
 /** 6) AI Maestro: 规则式模式诚实横幅 + 真实编排。 */
 async function suiteMaestro(ctx) {
   const page = await ctx.newPage()
+  const results = blankResults()
   const col = attachCollectors(page)
   results.col = col // step() 错误归属依赖实时采集器 / step() needs the live collector
-  const results = blankResults()
   await page.goto(`${BASE}/maestro`, { waitUntil: 'load', timeout: 30000 })
   await page.getByTestId('maestro-studio').waitFor({ timeout: 15000 })
   await step(page, 'maestro', results, 'honest_mode_banner', async () => {
@@ -721,9 +721,9 @@ async function suiteMaestro(ctx) {
 /** 7) Exam Academy: 150 分制精确算术 + 存档三态。 */
 async function suiteExam(ctx) {
   const page = await ctx.newPage()
+  const results = blankResults()
   const col = attachCollectors(page)
   results.col = col // step() 错误归属依赖实时采集器 / step() needs the live collector
-  const results = blankResults()
   await page.goto(`${BASE}/exam`, { waitUntil: 'load', timeout: 30000 })
   await page.getByTestId('exam-academy').waitFor({ timeout: 15000 })
   await step(page, 'exam', results, 'scope_notice_honest', async () => {
@@ -791,9 +791,9 @@ async function suiteExam(ctx) {
 /** 8) Motion Tracking: mediapipe 缺失 → BLOCKED 诚实降级, 无伪造。 */
 async function suiteMotion(ctx) {
   const page = await ctx.newPage()
+  const results = blankResults()
   const col = attachCollectors(page)
   results.col = col // step() 错误归属依赖实时采集器 / step() needs the live collector
-  const results = blankResults()
   await page.goto(`${BASE}/motion`, { waitUntil: 'load', timeout: 30000 })
   await page.getByTestId('motion-stage').waitFor({ timeout: 15000 })
   await step(page, 'motion', results, 'honest_capability_state', async () => {
@@ -840,9 +840,9 @@ async function suiteMotion(ctx) {
 /** 9) Instrument Doctor: 真实 DSP 分析 + 波形 + 调音读数。 */
 async function suiteDoctor(ctx) {
   const page = await ctx.newPage()
+  const results = blankResults()
   const col = attachCollectors(page)
   results.col = col // step() 错误归属依赖实时采集器 / step() needs the live collector
-  const results = blankResults()
   await page.goto(`${BASE}/instrument-doctor`, { waitUntil: 'load', timeout: 30000 })
   // 文件输入是隐藏型(label 包裹) — 等待 attached 而非 visible
   // The file input is visually hidden (label-wrapped) — wait for attached.
@@ -893,9 +893,9 @@ async function suiteDoctor(ctx) {
 /** 10) Research Lab: 可复现基准 + CSV/JSON 真实导出。 */
 async function suiteResearch(ctx) {
   const page = await ctx.newPage()
+  const results = blankResults()
   const col = attachCollectors(page)
   results.col = col // step() 错误归属依赖实时采集器 / step() needs the live collector
-  const results = blankResults()
   await page.goto(`${BASE}/research`, { waitUntil: 'load', timeout: 30000 })
   await page.getByTestId('research-page').waitFor({ timeout: 15000 })
   await step(page, 'research', results, 'exports_disabled_before_run', async () => {
@@ -949,9 +949,9 @@ async function suiteResearch(ctx) {
 async function suiteWorkspace(ctx) {
   const page = await ctx.newPage()
   acceptDialogs(page)
+  const results = blankResults()
   const col = attachCollectors(page)
   results.col = col // step() 错误归属依赖实时采集器 / step() needs the live collector
-  const results = blankResults()
   await page.goto(`${BASE}/workspace`, { waitUntil: 'load', timeout: 30000 })
   // 真实初态: 新库 → mw-empty(空态组件), 有资产 → mw-list; 两者都是合法态
   // Fresh DB renders mw-empty (not mw-list); branch on whichever appears.
