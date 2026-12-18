@@ -94,7 +94,9 @@ try {
   const ansRes = await fetch(`${BASE}/api/v1/omni/answer/${jobId}`)
   assert.ok(ansRes.ok, `answer fetch http_${ansRes.status}`)
   const answer = await ansRes.text()
-  assert.ok(answer.trim().length > 10, `answer too short: ${JSON.stringify(answer.slice(0, 100))}`)
+  // 简短事实型回答是正当形态(实测 "440.0 Hz" 8 字符) — 非空即可,
+  // 客观判据交给 440 频率断言
+  assert.ok(answer.trim().length >= 4, `answer too short: ${JSON.stringify(answer.slice(0, 100))}`)
   assert.ok(/440/.test(answer), `answer does not mention 440: ${answer.slice(0, 200)}`)
   console.log(`OM2 ANSWER_REAL_OK chars=${answer.length}`)
 
