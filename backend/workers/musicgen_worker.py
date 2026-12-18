@@ -53,6 +53,8 @@ from backend.app.services.ace_capability import detect_capability  # noqa: E402
 HEARTBEAT_SEC = int(os.environ.get("VSAI_MG_HEARTBEAT_SEC", "30"))
 LEASE_SEC = int(os.environ.get("VSAI_MG_LEASE_SEC", "300"))
 POLL_IDLE_SEC = int(os.environ.get("VSAI_MG_POLL_IDLE_SEC", "5"))
+# R7.0 A6: 常驻服务缓存(按设备键) — 首个任务加载, 后续任务直接复用。
+_SERVICES: Dict[str, Any] = {"key": None, "dit": None, "llm": None}
 
 DATA_DIR = Path(os.environ.get("VIOLINSENSE_DATA_DIR", REPO / "data"))
 # 产物仅写入受控目录(API 下载端点按同一边界校验)。
@@ -114,27 +116,41 @@ def _run_inference(payload: Dict[str, Any], attempt_dir: Path) -> Path:
     if not model_root.is_dir():
         raise RuntimeError(f"ACE weights missing: {model_root}")
 
-    _sys.path.insert(0, ace_repo)
-    from acestep.handler import AceStepHandler
-    from acestep.llm_inference import LLMHandler
+    device = _os.environ.get("MUSICGEN_DEVICE", "cuda")
+
+    # R7.0 A6: 常驻服务缓存 — Dit/LLM 按设备只加载一次, 多任务复用。
+    # 此前每任务重建 AceStepHandler+LLMHandler(CPU 冷载 ~2min 全部重复)。
+    # EN: resident service cache — heavy ACE services load once per device
+    # and are reused across jobs (previously rebuilt every single task).
+    if _SERVICES["key"] != device:
+        _sys.path.insert(0, ace_repo)
+        from acestep.handler import AceStepHandler
+        from acestep.llm_inference import LLMHandler
+
+        _SERVICES.clear()
+        t_load = _time.time()
+        dit = AceStepHandler()
+        info, ok = dit.initialize_service(
+            project_root=str(ace_repo),
+            config_path=str(model_root / "acestep-v15-turbo"),
+            vae_checkpoint=str(model_root / "vae"),
+            device=device,
+            offload_to_cpu=(device == "cpu"),
+        )
+        if not ok:
+            raise RuntimeError(f"ACE init ok=False: {str(info)[:300]}")
+        llm = LLMHandler()
+        llm.initialize(checkpoint_dir=str(model_root),
+                       lm_model_path="acestep-5Hz-lm-1.7B",
+                       backend="pt", device=device)
+        _SERVICES.update(key=device, dit=dit, llm=llm)
+        print(f"[musicgen] services resident-loaded for device={device} "
+              f"in {_time.time()-t_load:.0f}s (reused across jobs)", flush=True)
+    dit, llm = _SERVICES["dit"], _SERVICES["llm"]
+
     from acestep.inference import GenerationConfig, GenerationParams, generate_music
 
-    device = _os.environ.get("MUSICGEN_DEVICE", "cuda")
     t0 = _time.time()
-    dit = AceStepHandler()
-    info, ok = dit.initialize_service(
-        project_root=str(ace_repo),
-        config_path=str(model_root / "acestep-v15-turbo"),
-        vae_checkpoint=str(model_root / "vae"),
-        device=device,
-        offload_to_cpu=(device == "cpu"),
-    )
-    if not ok:
-        raise RuntimeError(f"ACE init ok=False: {str(info)[:300]}")
-    llm = LLMHandler()
-    llm.initialize(checkpoint_dir=str(model_root),
-                   lm_model_path="acestep-5Hz-lm-1.7B",
-                   backend="pt", device=device)
 
     caption = payload["prompt"]
     if payload.get("style"):
