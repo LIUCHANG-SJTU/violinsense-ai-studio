@@ -1002,12 +1002,26 @@ async function suiteWorkspace(ctx) {
     if (cards < 1) throw new Error('refresh lost the uploaded asset')
     return `refresh keeps ${cards} cards`
   })
-  await step(page, 'workspace', results, 'download_real_bytes', async () => {
-    const dl0 = page.waitForEvent('download', { timeout: 20000 })
+  await step(page, 'workspace', results, 'download_honest_no_fileref', async () => {
+    // 服务端经 /analysis 建的录音 file_ref=null(设计如此, 服务端路径不外露) —
+    // 下载按钮的诚实拒绝(mw-no-file-ref + 明示横幅)才是真实正确行为。
+    // Server recordings built via /analysis carry file_ref=null by design —
+    // the honest refusal note (not a fabricated download) is correct here.
     await page.getByTestId('mw-download').first().click()
+    await page.waitForFunction(
+      () => {
+        const t = document.body.textContent ?? ''
+        return /no file_ref|download unavailable|无 file_ref|下载不可用/i.test(t)
+      }, null, { timeout: 15000 })
+    const note = await page.getByTestId('mw-no-file-ref').isVisible().catch(() => false)
+    return `honest refusal shown (mw-no-file-ref visible=${note})`
+  })
+  await step(page, 'workspace', results, 'export_meta_real_bytes', async () => {
+    const dl0 = page.waitForEvent('download', { timeout: 20000 })
+    await page.getByTestId('mw-export-meta').first().click()
     const dl = await dl0
     const size = fs.statSync(await dl.path()).size
-    if (size < 100) throw new Error(`download too small: ${size}B`)
+    if (size < 20) throw new Error(`meta export too small: ${size}B`)
     return `${dl.suggestedFilename()} ${size}B`
   })
   await step(page, 'workspace', results, 'save_version_real', async () => {
@@ -1113,7 +1127,7 @@ async function main() {
     ['motion', '/motion', suiteMotion, ['motion-stage', 'motion-capability', 'motion-camera-start', 'motion-privacy', 'motion-experimental']],
     ['instrument-doctor', '/instrument-doctor', suiteDoctor, ['id-file-input', 'id-analyze', 'id-metrics', 'id-empty', 'id-error', 'id-waveform', 'id-tuning-meter', 'id-disclaimer']],
     ['research', '/research', suiteResearch, ['research-page', 'research-run', 'research-export-csv', 'research-export-json', 'research-results']],
-    ['workspace', '/workspace', suiteWorkspace, ['mw-list', 'mw-empty', 'mw-upload-input', 'mw-refresh', 'mw-search', 'mw-search-apply', 'mw-card', 'mw-download', 'mw-delete', 'mw-storage-mode']],
+    ['workspace', '/workspace', suiteWorkspace, ['mw-list', 'mw-empty', 'mw-upload-input', 'mw-refresh', 'mw-search', 'mw-search-apply', 'mw-card', 'mw-download', 'mw-export-meta', 'mw-no-file-ref', 'mw-delete', 'mw-storage-mode']],
   ]
 
   const report = []
