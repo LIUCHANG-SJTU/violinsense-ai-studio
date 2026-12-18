@@ -1076,7 +1076,10 @@ async function main() {
       // 响应式: 每档独立上下文(无交互, 仅布局断言 + 截图)
       // Responsive: separate context per width (layout assert + screenshot).
       for (const w of RESPONSIVE) {
-        const ctx = await browser.newContext({ viewport: { width: w, height: Math.round(w * 0.625) } })
+        // 每档真实设备比例: 1280x800 / 1024x640 / 390x844(手机竖屏)
+        // Real device proportions per tier: desktop / small desktop / phone.
+        const h = w === 390 ? 844 : Math.round(w * 0.625)
+        const ctx = await browser.newContext({ viewport: { width: w, height: h } })
         try {
           const page = await ctx.newPage()
           const col2 = attachCollectors(page)
