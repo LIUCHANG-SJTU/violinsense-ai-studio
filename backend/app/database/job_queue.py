@@ -271,7 +271,11 @@ class PostgresJobQueue:
         try:
             import psycopg  # type: ignore
 
-            return psycopg.connect(self.dsn)
+            # R6.5: statement_timeout 30s — 挂死的 claim 语句转为异常并
+            # 由轮询重试穿透(E2E 实证 claim 第 4 次起静默挂死, 根因
+            # 待节点内诊断; 此设置对长推理无影响 — 推理不持有 DB 连接)
+            return psycopg.connect(
+                self.dsn, options="-c statement_timeout=30000")
         except ImportError:
             import psycopg2  # type: ignore
 
