@@ -34,8 +34,9 @@ RMS), 不含主观听感评分。
 ## 常驻复用(R7.0 A6)
 
 - 改造前: 每任务重建 AceStepHandler+LLMHandler(CPU 冷载每次重复)
-- 改造后: `_SERVICES` 按设备缓存一次; 实证 = job 51556460(双任务恰 1 次
-  resident-loaded)
+- 改造后: `_SERVICES` 按设备缓存一次 — **实证 job 51556460 PASS**:
+  服务加载恰 1 次(68s), 双任务复用直推(10s 音乐 45.9s rtf=4.59 →
+  39.6s rtf=3.96), COMPLETED/4:00
 - omni_worker 出生即常驻(模型仅载一次)
 
 ## CPU 耗时优化边界(A7 诚实声明)
