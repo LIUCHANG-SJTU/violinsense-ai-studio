@@ -1,0 +1,68 @@
+{
+ "per_page": {
+  "home": {
+   "browser_local_label": true,
+   "false_capability_claims": false,
+   "pageErrors": 0
+  },
+  "performance": {
+   "browser_local_label": true,
+   "false_capability_claims": false,
+   "pageErrors": 0
+  },
+  "score-studio": {
+   "browser_local_label": true,
+   "false_capability_claims": false,
+   "pageErrors": 0
+  },
+  "ensemble": {
+   "browser_local_label": true,
+   "false_capability_claims": false,
+   "pageErrors": 0
+  },
+  "music-studio": {
+   "browser_local_label": true,
+   "false_capability_claims": false,
+   "pageErrors": 0
+  },
+  "maestro": {
+   "browser_local_label": true,
+   "false_capability_claims": false,
+   "pageErrors": 0
+  },
+  "motion": {
+   "browser_local_label": true,
+   "false_capability_claims": false,
+   "pageErrors": 0
+  },
+  "exam": {
+   "browser_local_label": true,
+   "false_capability_claims": false,
+   "pageErrors": 0
+  },
+  "instrument-doctor": {
+   "browser_local_label": true,
+   "false_capability_claims": false,
+   "pageErrors": 0
+  },
+  "audio-tools": {
+   "browser_local_label": true,
+   "false_capability_claims": false,
+   "pageErrors": 0
+  },
+  "workspace": {
+   "browser_local_label": true,
+   "false_capability_claims": false,
+   "pageErrors": 0
+  },
+  "research": {
+   "browser_local_label": true,
+   "false_capability_claims": false,
+   "pageErrors": 0
+  }
+ },
+ "studio_music": {
+  "ms_banner_local": false,
+  "submit_disabled": true
+ }
+}
