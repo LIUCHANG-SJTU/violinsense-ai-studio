@@ -299,7 +299,7 @@ def probe_capability() -> AudiverisCapability:
         install_hint=(
             "Install JDK >= 25 (or official Audiveris binary bundle with bundled JRE), "
             "build with ./gradlew, then set VIOLINSENSE_AUDIVERIS_JAR to the jar path. "
-            "AGPL-3.0: keep the CLI isolated as a subprocess per THIRD_PARTY_LICENSES.md."
+            "AGPL-3.0: keep the CLI isolated as a subprocess per docs/THIRD_PARTY.md."
         ),
     )
 
