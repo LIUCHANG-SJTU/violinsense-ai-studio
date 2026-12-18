@@ -1,5 +1,10 @@
 # Release Notes — ViolinSense AI Studio v1.0.0-rc1
 
+> **SUPERSEDED / 已被取代(R7.0-C)**: 本文件为 rc1 阶段历史记录,保留不删
+> (证据链)。当前权威版本 = [`RELEASE_NOTES_v1.0.md`](./RELEASE_NOTES_v1.0.md)
+> (补齐 R6.4–R6.6 增量与本线交付工程)。文中 `docs/screenshots/` 已迁移至
+> [`docs/assets/`](./assets/)。
+
 - 日期 / Date: 2026-12-17
 - 基线 / Tree: `integration/v04-verified` @ **`3213567`**(R5 终验定版)+ R6 发布工程
   分支增量;发布提交 SHA 以仓库分支 `r6-agent-d-p3p5` 为准,由主代理合入时绑定。
