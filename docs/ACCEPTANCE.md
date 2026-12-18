@@ -182,8 +182,22 @@ sbatch scripts/preview_verify.sbatch                             # R6 发布双�
   0 项失败伪装;独立复跑 job 51496843 stage E: 471 passed / 25 skipped @
   `3213567`)。
 
-### 12.5 待主代理后补 / Pending (main agent)
+### 12.5 R6.4 双模型能力矩阵(F/G 线输入, 如实写入)
 
-- GPU 51365401/51365402(omni/ace)冒烟结果与验收行。
-- P0/P2 收尾线结果。
+| Provider | 路径 | 状态 | 证据 |
+| --- | --- | --- | --- |
+| ACE-Step 1.5 | GPU(A100) | **Functional** — RTF 0.35–0.43, 峰值 10.5 GiB | GPU smoke job **51499198** |
+| ACE-Step 1.5 | CPU | **Functional-async** — RTF 3.15–5.30 | CPU pilot job **51539503** |
+| Qwen2.5-Omni | CPU | **Functional** — 音频理解中文输出实证;Thinker 路径;Talker 暂禁 | R6.4 F 线 |
+| Qwen2.5-Omni | GPU(AWQ) | **Blocked** — AWQ 加载断言失败 | R6.4 |
+
+- 全链接线: `415ce40`(musicgen worker 真实 ACE 推理;env 契约
+  `VIOLINSENSE_ACE_REPO` + `ACE_STEP_MODEL_PATH` + `MUSICGEN_DEVICE`;
+  缺失即诚实 RuntimeError;输出验收 = 有限值 + 非静音)。
+- 该 commit 当前在 F/G 线分支(合入 integration 由主代理执行);本文件基线
+  仍绑 `3213567`,能力事实按 R6.4 实证写入,不受合入顺序影响。
+
+### 12.6 待主代理后补 / Pending (main agent)
+
+- ACE 真实 E2E(GPU 作业排到后)与 P0/P2 收尾线结果。
 - 最终合入 SHA 绑定(本文件 §12.1 的分支 → 主线 SHA)。

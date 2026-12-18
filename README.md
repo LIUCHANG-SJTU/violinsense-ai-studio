@@ -107,9 +107,13 @@ docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.gpu.yml \
 ```
 
 Unconfigured providers show `unavailable` in `/api/v1/models` and in the Model Hub —
-the rest of the stack keeps working (zero-env rule). Details, env-var table, backups:
-[`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md); Cloudflare Pages static deployment:
-[`docs/DEPLOY.md`](./docs/DEPLOY.md).
+the rest of the stack keeps working (zero-env rule). Verified generation status
+(v1.0.0-rc1): **ACE-Step 1.5 works for real on GPU** (A100, RTF 0.35–0.43, 10.5 GiB
+peak) and on CPU as an async queue job (RTF ≈ 3–5); **Qwen2.5-Omni** currently runs
+its Thinker (audio-understanding) path on CPU with the Talker path disabled — GPU
+(AWQ) loading is blocked upstream and reported honestly. Details, env-var table,
+backups: [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md); Cloudflare Pages static
+deployment: [`docs/DEPLOY.md`](./docs/DEPLOY.md).
 
 ## Verification & testing
 

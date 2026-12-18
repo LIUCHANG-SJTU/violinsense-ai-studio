@@ -74,7 +74,7 @@ acceptance criteria, verified status. Update in place; no duplicate lists.
 | 25-skip 逐项台账(P5) | DONE | `docs/TESTING.md §6`:23× workspace PG(环境依赖, L2 真 PG 32/32 全覆盖)+ 2× OMR opt-in(专项作业覆盖);归类: 环境依赖 25 / 上层覆盖 23 / 硬件缺席 0;**0 项失败伪装**;独立复跑 job 51496843 stage E(rc=0, 471/25 @ `3213567`) |
 | 仓库卫生(AGENTS.md) | WIP | `scripts/cleanup_workspace.sh` dry-run 先行 → sacct 终态核对 → --apply;清单见 R6 报告 |
 | TODO/ACCEPTANCE 定版(P5) | DONE | 本节 + ACCEPTANCE.md R6 发布验收段(SHA 绑定, GPU/P0/P2 结果留主代理后补) |
-| GPU 51365401/02(omni/ace) | BLOCKED(排队) | a100 Priority 持续 PENDING;不重复提交;结果由主代理后补 |
+| GPU 双模型线(R6.4 F/G) | WIP(ACE 全链就绪, 真实 E2E 等 GPU 排到) | ACE-Step GPU smoke job **51499198**: RTF 0.35–0.43 / 10.5 GiB(A100)→ **Functional**;CPU pilot job **51539503**: RTF 3.15–5.30 → Functional-async;**接线 `415ce40`** musicgen worker(AceStepHandler+LLMHandler+generate_music→attempt_dir/out.wav; env 契约 VIOLINSENSE_ACE_REPO+ACE_STEP_MODEL_PATH+MUSICGEN_DEVICE, 缺失即诚实 RuntimeError; 输出=有限值+非静音);Qwen2.5-Omni CPU **Functional**(音频理解中文输出实证, Thinker 路径; Talker 暂禁);Omni GPU **Blocked**(AWQ 断言) — 最终验收行由主代理绑定 |
 
 ## P2 — 自研训练
 

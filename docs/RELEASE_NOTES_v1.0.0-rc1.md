@@ -55,6 +55,21 @@
 - Song Structure 块、浏览器 DSP(降噪/归一/裁剪)、WAV/LRC/SRT/WebM 导出;
   Browser Procedural Synth 与 ACE-Step GPU 生成严格区分标注,GPU 队列
   提交失败/未配置时给出自托管要求文案。
+- **R6.4 全链接线**(F/G 线, `415ce40`):浏览器 → POST generate → PG 队列 →
+  GPU/CPU worker(**真实 ACE-Step 推理**)→ WAV → 试听/下载/Workspace;
+  缺环境即诚实 RuntimeError(lease 失败路径), 输出验收 = 有限值 + 非静音。
+
+### 双模型能力矩阵(R6.4 实证, 如实)
+
+| Provider | 路径 | 状态 | 证据 |
+| --- | --- | --- | --- |
+| ACE-Step 1.5 | GPU(A100) | **Functional** — RTF 0.35–0.43, 峰值 10.5 GiB | GPU smoke job **51499198** |
+| ACE-Step 1.5 | CPU | **Functional-async** — RTF 3.15–5.30(队列异步语义, 非实时) | CPU pilot job **51539503** |
+| Qwen2.5-Omni | CPU | **Functional** — 音频理解中文输出实证;Thinker 路径;**Talker 暂禁** | R6.4 F 线 |
+| Qwen2.5-Omni | GPU(AWQ) | **Blocked** — AWQ 加载断言失败 | R6.4(GPU 线待解) |
+
+生成产物均为真实推理输出(有限值 + 非静音验收契约), 与 Browser Procedural
+Synth 严格区分标注。
 
 ### Design III
 - 11 页 + AudioToolsPanel 仪器面板化 + shell 组件(命令面板/走带条/可调面板/
@@ -109,9 +124,11 @@
 2. **实体 MIDI 硬件在环未验证** — WebMIDI 仅 UI 冒烟;集群无 MIDI 设备。
 3. **真实麦克风采集在环未验证** — E2E 用合成音频;getUserMedia→AudioWorklet
    真链路需用户实机验证。
-4. **GPU 推理路径排队中** — ACE-Step / Qwen2.5-Omni GPU 冒烟作业
-   51365401/51365402 a100 分区 PENDING(不重复提交纪律);对应能力在本集群
-   未出真实输出,产品侧如实 unavailable。
+4. **GPU 线如实状态(R6.4)** — ACE-Step GPU 冒烟已过(job 51499198, RTF
+   0.35–0.43 / 10.5 GiB,A100),CPU 路径 Functional-async(RTF 3.15–5.30);
+   Qwen2.5-Omni CPU 音频理解 Functional(Thinker 路径,中文输出实证),
+   **Omni GPU(AWQ)加载断言失败 → Blocked**,Talker 暂禁;ACE 真实 E2E
+   等待 GPU 作业排到后执行。GPU 不可达时产品侧如实 unavailable,不降级冒充。
 5. **生产 PG 长运行形态未验证** — L2 用作业私有 PG 实例验证语义与迁移链,
    compose postgres 服务的长期运行属 §4.1 docker 阻塞。
 6. **公开 Web 无后端** — 转录/OMR/GPU 生成/Maestro 多模态在 pages.dev 上
