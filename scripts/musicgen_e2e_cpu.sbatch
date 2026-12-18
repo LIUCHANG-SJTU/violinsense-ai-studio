@@ -23,6 +23,10 @@ NPM="$HOME/.local/node/bin/npm"
 CHROME=$(ls -d ~/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome 2>/dev/null | head -1)
 PORT=8908
 BASE="http://127.0.0.1:${PORT}"
+# 前端 apiBase 解析: localStorage > VITE_API_BASE_URL > ''(空=浏览器本地
+# 模式, probeBackendHealth 对空 base 直接 null — 51544661 实证)。同源
+# E2E 必须在构建期注入 base, 否则页面永远 browser_local。
+export VITE_API_BASE_URL="$BASE"
 UVPID=""; WGPID=""; PGDATA=""; PG_RUNNING=0; FINAL_RC=1
 
 export LD_LIBRARY_PATH="$HOME/.local/lib64:${LD_LIBRARY_PATH:-}"
@@ -31,6 +35,11 @@ export VIOLINSENSE_SF2="$HOME/violinsense/assets/soundfonts/GeneralUser-GS.sf2"
 export PYTHONPATH="$SLURM_SUBMIT_DIR"
 export VIOLINSENSE_ACE_REPO="$HOME/violinsense/external/extracted/ACE-Step-1.5-main/ACE-Step-1.5-main"
 export ACE_STEP_MODEL_PATH="$HOME/violinsense/incoming/Ace-Step1.5"
+# capability 探针(ace_capability.py)读取的变量名 — 51544472 实证缺失即
+# unavailable → submit 禁用 → E2E click 超时
+export VIOLINSENSE_ACE_STEP_PATH="$HOME/violinsense/incoming/Ace-Step1.5"
+export VIOLINSENSE_ACE_STEP_PYTHON="/dssg/home/acct-lyannan/cyrus.liu/venvs/vsace/bin/python"
+
 export MUSICGEN_DEVICE="cpu"
 export HF_HUB_OFFLINE=1
 export TRANSFORMERS_OFFLINE=1
@@ -64,8 +73,10 @@ PG_RUNNING=1
 "$HOME/miniconda3/envs/excn-pg/bin/createdb" -h 127.0.0.1 -p 54333 -U violinsense_test violinsense_mg 2>/dev/null
 export DATABASE_URL="postgresql://violinsense_test:$PW@127.0.0.1:54333/violinsense_mg"
 cd "$SLURM_SUBMIT_DIR"
-"$HOME/miniconda3/envs/excn-backend/bin/alembic" upgrade head >/dev/null 2>&1
-echo "ALEMBIC_RC=$?"
+/dssg/home/acct-lyannan/cyrus.liu/venvs/vsai/bin/alembic -c backend/alembic.ini upgrade head >/dev/null 2>&1
+ALEMBIC_RC=$?
+echo "ALEMBIC_RC=$ALEMBIC_RC"
+[ "$ALEMBIC_RC" -ne 0 ] && { echo "ALEMBIC_FAIL — 迁移失败禁止继续(缺表即 500)"; exit 1; }
 
 echo "== 3) uvicorn(loopback) =="
 "$PY" -m uvicorn backend.app.main:app --host 127.0.0.1 --port $PORT --log-level warning \
@@ -75,8 +86,9 @@ for i in $(seq 1 30); do curl -s "$BASE/api/v1/health" >/dev/null 2>&1 && break;
 curl -s "$BASE/api/v1/health" >/dev/null || { echo "UVICORN_FAIL"; exit 1; }
 echo "UVICORN_OK"
 
-echo "== 4) musicgen worker(真实 ACE, CUDA) =="
-"$PY" backend/workers/musicgen_worker.py > logs/mg_worker_$SLURM_JOB_ID.log 2>&1 &
+echo "== 4) musicgen worker(真实 ACE, MUSICGEN_DEVICE=$MUSICGEN_DEVICE) =="
+# worker 需 acestep(vsace)+ psycopg(vsace 已补装) — 用 vsace 解释器
+/dssg/home/acct-lyannan/cyrus.liu/venvs/vsace/bin/python backend/workers/musicgen_worker.py > logs/mg_worker_$SLURM_JOB_ID.log 2>&1 &
 WGPID=$!
 sleep 3
 kill -0 "$WGPID" 2>/dev/null || { echo "WORKER_START_FAIL"; exit 1; }
