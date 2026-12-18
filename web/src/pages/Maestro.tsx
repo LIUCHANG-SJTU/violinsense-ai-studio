@@ -751,6 +751,7 @@ export function Maestro() {
 
       {/* 教学会话工作台(V1.0 工作流 L): 会话/导入/编排反馈/练习计划 */}
       <MaestroStudioSection />
+      <OmniPanel />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Evidence Panel */}
@@ -982,5 +983,127 @@ export function Maestro() {
         kbdHint="Ctrl K"
       />
     </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Omni 音频理解面板(R6.6 P0): 上传演奏音频 + 提问 → Qwen2.5-Omni Thinker。
+// 数据链路全部真实: POST /api/v1/omni/analyze 入队 job_type="omni", 常驻
+// CPU worker(反量化 BF16 副本)消费; 回答仅来自真实推理输出 — 权重不在位
+// 时后端 503, 面板如实提示, 绝不伪造教学文本。Thinker-only(Talker 按
+// R6.3 授权暂禁), CPU 推理分钟级 — 界面如实标注, 不承诺实时。
+// EN: real Omni audio-understanding loop — upload + question → queue →
+// resident CPU worker → real Thinker text. 503 with honest notice when the
+// dequantized weights are absent; no fabricated teaching text, ever.
+// ---------------------------------------------------------------------------
+interface OmniJobView {
+  status: string
+  answer_url: string | null
+  error: string | null
+  answer_meta: { chars?: number | null; device?: string | null; model?: string | null } | null
+}
+
+const OMNI_POLL_TIMEOUT_MS = 900000
+
+function OmniPanel() {
+  const { lang } = useI18n()
+  const apiBase = getConfiguredApiBase()
+  const [question, setQuestion] = useState(
+    lang === 'zh' ? '请分析这段音频的音乐特征(音高、节奏、音色、演奏技法)。' : 'Analyze the musical features of this audio (pitch, rhythm, timbre, technique).')
+  const [file, setFile] = useState<File | null>(null)
+  const [phase, setPhase] = useState<'idle' | 'uploading' | 'queued' | 'running' | 'done' | 'error'>('idle')
+  const [statusText, setStatusText] = useState('')
+  const [answer, setAnswer] = useState('')
+  const [error, setError] = useState<string | null>(null)
+
+  async function submit() {
+    if (!file || phase === 'uploading' || phase === 'queued' || phase === 'running') return
+    setPhase('uploading')
+    setError(null)
+    setAnswer('')
+    setStatusText(lang === 'zh' ? '上传音频…' : 'Uploading audio…')
+    const fd = new FormData()
+    fd.append('audio', file)
+    fd.append('question', question)
+    try {
+      const res = await fetch(`${apiBase}/api/v1/omni/analyze`, { method: 'POST', body: fd })
+      if (!res.ok) {
+        const body = await res.json().catch(() => null)
+        throw new Error(body?.detail?.detail ?? body?.detail ?? `HTTP ${res.status}`)
+      }
+      const accepted = await res.json()
+      setPhase('queued')
+      setStatusText(lang === 'zh'
+        ? `已入队 ${accepted.job_id.slice(0, 8)}…(CPU 推理分钟级, 如实等待)`
+        : `Queued ${accepted.job_id.slice(0, 8)}… (CPU inference takes minutes)`)
+      const t0 = Date.now()
+      for (;;) {
+        if (Date.now() - t0 > OMNI_POLL_TIMEOUT_MS) throw new Error(lang === 'zh' ? '等待超时(15 分钟)' : 'Timed out after 15 minutes')
+        await new Promise((r) => setTimeout(r, 3000))
+        const jr = await fetch(`${apiBase}/api/v1/omni/jobs/${accepted.job_id}`)
+        if (!jr.ok) continue
+        const jv: OmniJobView = await jr.json()
+        setPhase(jv.status === 'succeeded' ? 'done' : (jv.status === 'failed' || jv.status === 'dead_letter') ? 'error' : jv.status === 'running' ? 'running' : 'queued')
+        if (jv.status === 'failed' || jv.status === 'dead_letter') throw new Error(jv.error ?? 'worker reported failure')
+        if (jv.status !== 'succeeded') continue
+        setStatusText(lang === 'zh' ? '生成完成' : 'Answer ready')
+        const ar = await fetch(`${apiBase}${jv.answer_url}`)
+        setAnswer(await ar.text())
+        return
+      }
+    } catch (e) {
+      setPhase('error')
+      setError(String(e))
+    }
+  }
+
+  const busy = phase === 'uploading' || phase === 'queued' || phase === 'running'
+  return (
+    <section className="vs-panel space-y-3" data-testid="maestro-omni">
+      <div className="flex items-center gap-2">
+        <Icon name="school" className="text-primary" />
+        <h3 className="text-sm font-semibold text-on-surface">
+          {lang === 'zh' ? 'Omni 听奏问答(Qwen2.5-Omni · Thinker · CPU)' : 'Omni Audio Q&A (Qwen2.5-Omni · Thinker · CPU)'}
+        </h3>
+      </div>
+      <p className="text-xs text-silver-meta">
+        {lang === 'zh'
+          ? '上传一段真实演奏录音并提问; 回答由本地自托管 Omni 模型真实推理生成(CPU 分钟级)。Talker 语音输出暂禁(R6.3 授权), 仅文本。'
+          : 'Upload a real performance recording and ask; answers come from the self-hosted Omni model (CPU, minutes-level). Talker voice output is disabled (per R6.3); text only.'}
+      </p>
+      <input
+        type="file"
+        accept="audio/*"
+        data-testid="maestro-omni-file"
+        onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+        className="block w-full text-xs text-on-surface file:mr-3 file:rounded file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:text-on-primary"
+      />
+      <input
+        value={question}
+        data-testid="maestro-omni-question"
+        onChange={(e) => setQuestion(e.target.value)}
+        placeholder={lang === 'zh' ? '想问 Omni 什么?' : 'Ask Omni…'}
+        className="studio-input mt-1 w-full rounded-lg px-3 py-2 text-xs"
+      />
+      <button
+        data-testid="maestro-omni-submit"
+        onClick={() => { void submit() }}
+        disabled={!file || busy}
+        className="btn-primary text-xs"
+      >
+        {busy ? (lang === 'zh' ? '推理中…' : 'Running…') : (lang === 'zh' ? '提交音频理解' : 'Analyze audio')}
+      </button>
+      {statusText && (
+        <p className="text-xs text-silver-meta" data-testid="maestro-omni-status">{statusText}</p>
+      )}
+      {error && (
+        <p className="text-xs text-error" data-testid="maestro-omni-error">{error}</p>
+      )}
+      {answer && (
+        <div className="vs-well p-3 text-xs whitespace-pre-wrap text-on-surface" data-testid="maestro-omni-answer">
+          {answer}
+        </div>
+      )}
+    </section>
   )
 }

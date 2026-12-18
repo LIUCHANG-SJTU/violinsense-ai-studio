@@ -14,7 +14,7 @@ from fastapi.responses import RedirectResponse
 from . import config
 from pathlib import Path
 
-from .api import academy, analysis, arrange, audiotools, expression, health, musicgen, omr, transcribe, jobs, maestro, research, scores, ensemble, ensemble_instruments, score_studio, score_studio_ext, workspace
+from .api import academy, analysis, arrange, audiotools, expression, health, musicgen, omni, omr, transcribe, jobs, maestro, research, scores, ensemble, ensemble_instruments, score_studio, score_studio_ext, workspace
 
 config.ensure_dirs()
 
@@ -50,6 +50,7 @@ app.include_router(ensemble_instruments.router, prefix=config.API_PREFIX)
 app.include_router(score_studio.router, prefix=config.API_PREFIX)
 app.include_router(omr.router, prefix=config.API_PREFIX)
 app.include_router(musicgen.router, prefix=config.API_PREFIX)
+app.include_router(omni.router, prefix=config.API_PREFIX)
 app.include_router(workspace.router, prefix=config.API_PREFIX)
 app.include_router(arrange.router, prefix=config.API_PREFIX)
 app.include_router(audiotools.router, prefix=config.API_PREFIX)
