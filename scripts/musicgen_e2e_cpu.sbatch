@@ -1,0 +1,95 @@
+#!/bin/bash
+#SBATCH -J musicgen-cpu-e2e
+#SBATCH -p 64c512g
+#SBATCH -t 00:40:00
+#SBATCH -c 8
+#SBATCH --mem=64G
+#SBATCH -o logs/mg_e2e_%j.out
+#SBATCH -e logs/mg_e2e_%j.err
+
+# R6.5 Task 1: AI Music Studio 真实模型产品闭环 E2E — CPU 异步模式。
+# ACE-Step CPU Functional 六轮验证(rtf 3.15-5.30)→ 15s 音乐 ≈ 50s 生成,
+# 异步队列 + 轮询 E2E 全链在 CPU 分区即可完成(PI R6.5 Task 1)。
+# EN: CPU-async variant of the Music Studio product E2E — no GPU queue wait.
+# 浏览器 → POST /musicgen/generate → PG 队列 → musicgen worker(真实
+# ACE-Step, CUDA)→ WAV → 试听/字节校验 → 任务列表。作业私有 PG,
+# loopback, trap 清理 — 不碰正式库/不公开暴露。
+set -uo pipefail
+cd "$SLURM_SUBMIT_DIR"
+mkdir -p logs
+
+PY=/dssg/home/acct-lyannan/cyrus.liu/venvs/vsai/bin/python
+NPM="$HOME/.local/node/bin/npm"
+CHROME=$(ls -d ~/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome 2>/dev/null | head -1)
+PORT=8908
+BASE="http://127.0.0.1:${PORT}"
+UVPID=""; WGPID=""; PGDATA=""; PG_RUNNING=0; FINAL_RC=1
+
+export LD_LIBRARY_PATH="$HOME/.local/lib64:${LD_LIBRARY_PATH:-}"
+export VIOLINSENSE_SOUNDFONT_PATH="$HOME/violinsense/assets/soundfonts/GeneralUser-GS.sf2"
+export VIOLINSENSE_SF2="$HOME/violinsense/assets/soundfonts/GeneralUser-GS.sf2"
+export PYTHONPATH="$SLURM_SUBMIT_DIR"
+export VIOLINSENSE_ACE_REPO="$HOME/violinsense/external/extracted/ACE-Step-1.5-main/ACE-Step-1.5-main"
+export ACE_STEP_MODEL_PATH="$HOME/violinsense/incoming/Ace-Step1.5"
+export MUSICGEN_DEVICE="cpu"
+export HF_HUB_OFFLINE=1
+export TRANSFORMERS_OFFLINE=1
+export TOKENIZERS_PARALLELISM=false
+export OMP_NUM_THREADS=8
+
+cleanup() {
+  [ -n "$WGPID" ] && kill "$WGPID" 2>/dev/null || true
+  [ -n "$UVPID" ] && kill "$UVPID" 2>/dev/null || true
+  [ "$PG_RUNNING" -eq 1 ] && "$HOME/miniconda3/envs/excn-pg/bin/pg_ctl" -D "$PGDATA" stop -m fast >/dev/null 2>&1 || true
+  rm -rf "$PGDATA"
+  echo "MUSICGEN_E2E_DONE rc=$FINAL_RC"
+  exit "$FINAL_RC"
+}
+trap cleanup EXIT
+
+echo "== 1) frontend build(强制构建当前源码) =="
+export VIOLINSENSE_DIST_DIR="$SLURM_SUBMIT_DIR/dist_mg_$SLURM_JOB_ID"
+cd web && "$NPM" run build > ../logs/mg_build_$SLURM_JOB_ID.log 2>&1
+BUILD_RC=$?
+cd "$SLURM_SUBMIT_DIR"
+[ $BUILD_RC -ne 0 ] && { echo "BUILD_FAIL"; exit 1; }
+echo "BUILD_OK"
+
+echo "== 2) job-private PostgreSQL =="
+PGDATA="$SLURM_SUBMIT_DIR/pgdata_mg_$SLURM_JOB_ID"
+PW="mg$RANDOM$RANDOM"
+"$HOME/miniconda3/envs/excn-pg/bin/initdb" -D "$PGDATA" -U violinsense_test --pwfile=<(echo "$PW") >/dev/null 2>&1
+"$HOME/miniconda3/envs/excn-pg/bin/pg_ctl" -D "$PGDATA" -o "-p 54333 -c listen_addresses=127.0.0.1" -l logs/mg_pg_$SLURM_JOB_ID.log start >/dev/null 2>&1
+PG_RUNNING=1
+"$HOME/miniconda3/envs/excn-pg/bin/createdb" -h 127.0.0.1 -p 54333 -U violinsense_test violinsense_mg 2>/dev/null
+export DATABASE_URL="postgresql://violinsense_test:$PW@127.0.0.1:54333/violinsense_mg"
+cd "$SLURM_SUBMIT_DIR"
+"$HOME/miniconda3/envs/excn-backend/bin/alembic" upgrade head >/dev/null 2>&1
+echo "ALEMBIC_RC=$?"
+
+echo "== 3) uvicorn(loopback) =="
+"$PY" -m uvicorn backend.app.main:app --host 127.0.0.1 --port $PORT --log-level warning \
+  > logs/mg_e2e_uvicorn_$SLURM_JOB_ID.log 2>&1 &
+UVPID=$!
+for i in $(seq 1 30); do curl -s "$BASE/api/v1/health" >/dev/null 2>&1 && break; sleep 2; done
+curl -s "$BASE/api/v1/health" >/dev/null || { echo "UVICORN_FAIL"; exit 1; }
+echo "UVICORN_OK"
+
+echo "== 4) musicgen worker(真实 ACE, CUDA) =="
+"$PY" backend/workers/musicgen_worker.py > logs/mg_worker_$SLURM_JOB_ID.log 2>&1 &
+WGPID=$!
+sleep 3
+kill -0 "$WGPID" 2>/dev/null || { echo "WORKER_START_FAIL"; exit 1; }
+echo "WORKER_STARTED"
+
+echo "== 5) browser E2E =="
+cd web
+CHROMIUM_PATH="$CHROME" E2E_BASE="$BASE" \
+  E2E_SHOT="/tmp/mg_failure_$SLURM_JOB_ID.png" \
+  node tests/e2e/musicgen.mjs && FINAL_RC=0 || { FINAL_RC=1; echo "MG_FAILED"; }
+cd "$SLURM_SUBMIT_DIR"
+
+echo "== 6) worker 产物核查 =="
+grep -E "\[musicgen\]" logs/mg_worker_$SLURM_JOB_ID.log | head -2
+grep -qE "rtf=" logs/mg_worker_$SLURM_JOB_ID.log && echo "WORKER_RTF_RECORDED" || echo "WORKER_RTF_MISSING"
+exit "$FINAL_RC"
