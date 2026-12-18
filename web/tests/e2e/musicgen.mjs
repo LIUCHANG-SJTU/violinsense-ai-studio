@@ -13,7 +13,8 @@ const BASE = process.env.E2E_BASE ?? 'http://127.0.0.1:8907'
 const EXEC = process.env.CHROMIUM_PATH
 const SHOT = process.env.E2E_SHOT ?? '/tmp/musicgen_e2e_failure.png'
 // 真实推理(加载 ~100s + 生成 ~30s)→ 整体超时给足
-const GEN_TIMEOUT = Number(process.env.E2E_GEN_TIMEOUT ?? 420000)
+// CPU 异步模式: 冷加载(~3-5min)+ 生成(rtf≈3.4)→ 判据 900s(PI: 不承诺实时)
+const GEN_TIMEOUT = Number(process.env.E2E_GEN_TIMEOUT ?? 900000)
 
 let browser = null
 let page = null
