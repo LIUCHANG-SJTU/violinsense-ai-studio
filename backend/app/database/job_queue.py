@@ -281,12 +281,16 @@ class PostgresJobQueue:
         try:
             import psycopg  # type: ignore
 
+            # connect_timeout=10: libpq 默认无限等待 — 连接层挂死时
+            # statement_timeout 永不触发(R6.6 诊断: worker poll#2 阻塞
+            # 而 60s 栈转储未及触发)。10s 转异常, 语义与 statement_timeout 对齐。
             conn = psycopg.connect(
-                self.dsn, options="-c statement_timeout=30000")
+                self.dsn, connect_timeout=10,
+                options="-c statement_timeout=30000")
         except ImportError:
             import psycopg2  # type: ignore
 
-            conn = psycopg2.connect(self.dsn)
+            conn = psycopg2.connect(self.dsn, connect_timeout=10)
         try:
             yield conn
             conn.commit()

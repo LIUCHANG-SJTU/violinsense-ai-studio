@@ -24,6 +24,13 @@ print("WORKER_PROCESS_STARTED", flush=True)  # R6.5: 启动可见性(0字节日�
 import faulthandler as _fh
 import sys as _sys
 _fh.dump_traceback_later(60, repeat=True, file=_sys.stderr)
+# R6.6: SIGUSR1 按需转储 — sbatch 看门狗在日志停滞 >120s 时触发,
+# 不再依赖固定周期(上次作业 34s 即终, 周期转储来不及触发)
+import signal as _signal
+try:
+    _fh.register(_signal.SIGUSR1, file=_sys.stderr)
+except (ValueError, OSError):
+    pass  # 非主线程注册场景忽略
 import hashlib
 import json
 print("WSTEP 1: stdlib ok", flush=True)
@@ -292,8 +299,16 @@ def main() -> int:
     while True:
         poll_n += 1
         print(f"WSTEP 8: poll#{poll_n}", flush=True)
-        job = queue.claim_next(worker_id, job_types=["musicgen"],
-                               lease_seconds=LEASE_SEC)
+        try:
+            job = queue.claim_next(worker_id, job_types=["musicgen"],
+                                   lease_seconds=LEASE_SEC)
+        except Exception as exc:  # noqa: BLE001 — claim 异常必须可见并存活
+            # R6.6: connect_timeout=10 后连接层挂死转异常; 打印真实错误
+            # (此前静默阻塞 19s+ 无任何输出), worker 存活继续轮询。
+            print(f"WSTEP 9: claim#{poll_n} ERROR {type(exc).__name__}: {exc}",
+                  flush=True)
+            time.sleep(5)
+            continue
         if job is None:
             time.sleep(POLL_IDLE_SEC)
             continue

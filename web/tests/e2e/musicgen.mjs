@@ -55,14 +55,41 @@ try {
   assert.ok(jobId, `no job_id in accept response: ${JSON.stringify(accepted).slice(0, 200)}`)
   console.log('MG1 SUBMITTED', jobId)
 
-  // 3) API 轮询至 succeeded(真实队列 + 加载 + 生成), 再刷新 UI
-  const poll = await page.waitForFunction(async (jid) => {
-    const r = await fetch(`/api/v1/musicgen/jobs/${jid}`)
-    if (!r.ok) return null
-    const j = await r.json()
-    return j.status === 'succeeded' || j.status === 'failed' ? j.status : null
-  }, jobId, { timeout: GEN_TIMEOUT, polling: 2000 })
-  const finalStatus = await poll.jsonValue()
+  // 3) Node 侧轮询至 succeeded(真实队列 + 加载 + 生成), 再刷新 UI。
+  // R6.6 根因修正: 浏览器侧 waitForFunction 对 async 谓词的 falsy 返回值
+  // 会提前 resolve("job ended null" 33-45s 快退实证) — 改为 Node 侧显式
+  // 轮询循环, 每次状态变化即打印, 全程可观测, 超时语义由本循环自持。
+  let finalStatus = null
+  let lastLogged = ''
+  const pollStart = Date.now()
+  const elapsedS = () => `${Math.round((Date.now() - pollStart) / 1000)}s`
+  while (Date.now() - pollStart < GEN_TIMEOUT) {
+    await new Promise((r) => setTimeout(r, 3000))
+    let j
+    try {
+      const r = await fetch(`${BASE}/api/v1/musicgen/jobs/${jobId}`)
+      if (!r.ok) {
+        if (lastLogged !== `http_${r.status}`) {
+          console.log(`MG_POLL ${elapsedS()} http_${r.status}`)
+          lastLogged = `http_${r.status}`
+        }
+        continue
+      }
+      j = await r.json()
+    } catch (err) {
+      if (lastLogged !== 'fetch_err') {
+        console.log(`MG_POLL ${elapsedS()} fetch_error ${String(err).slice(0, 120)}`)
+        lastLogged = 'fetch_err'
+      }
+      continue
+    }
+    finalStatus = j.status ?? 'no_status_field'
+    if (finalStatus !== lastLogged) {
+      console.log(`MG_POLL ${elapsedS()} status=${finalStatus}`)
+      lastLogged = finalStatus
+    }
+    if (finalStatus === 'succeeded' || finalStatus === 'failed') break
+  }
   assert.strictEqual(finalStatus, 'succeeded', `job ended ${finalStatus}`)
   await page.getByTestId('ms-refresh-jobs').click()
   console.log('MG2 JOB_SUCCEEDED')

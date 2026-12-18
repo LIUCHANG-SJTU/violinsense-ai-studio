@@ -97,6 +97,32 @@ sleep 3
 kill -0 "$WGPID" 2>/dev/null || { echo "WORKER_START_FAIL"; exit 1; }
 echo "WORKER_STARTED"
 
+echo "== 4b) worker 停滞看门狗(R6.6: 日志停滞>120s → SIGUSR1 栈转储 + pg_stat_activity) =="
+(
+  WLOG="$SLURM_SUBMIT_DIR/logs/mg_worker_$SLURM_JOB_ID.log"
+  DLOG="$SLURM_SUBMIT_DIR/logs/mg_diag_$SLURM_JOB_ID.log"
+  PSQL="$HOME/miniconda3/envs/excn-pg/bin/psql"
+  LAST=0; STALE=0; DUMPED=0
+  while kill -0 "$WGPID" 2>/dev/null; do
+    sleep 30
+    SZ=$(wc -l < "$WLOG" 2>/dev/null || echo 0)
+    if [ "$SZ" -eq "$LAST" ]; then STALE=$((STALE+30)); else STALE=0; LAST=$SZ; fi
+    if [ "$STALE" -ge 120 ] && [ "$DUMPED" -lt 4 ]; then
+      {
+        echo "=== WATCHDOG USR1 @ $(date +%T) log_stale=${STALE}s lines=$SZ ==="
+        kill -USR1 "$WGPID" 2>/dev/null && echo "USR1 sent to worker $WGPID" || echo "USR1 failed"
+        "$PSQL" -h 127.0.0.1 -p 54333 -U violinsense_test -d violinsense_mg \
+          -c "SELECT pid, state, wait_event_type, wait_event, backend_start, left(query,60) AS q FROM pg_stat_activity WHERE datname IS NOT NULL;" 2>&1
+        "$PSQL" -h 127.0.0.1 -p 54333 -U violinsense_test -d violinsense_mg \
+          -c "SELECT count(*) AS conns, state FROM pg_stat_activity WHERE datname='violinsense_mg' GROUP BY state;" 2>&1
+      } >> "$DLOG"
+      DUMPED=$((DUMPED+1)); STALE=0
+    fi
+  done
+  echo "=== WATCHDOG EXIT: worker $WGPID no longer running @ $(date +%T) ===" >> "$DLOG"
+) &
+WDOG=$!
+
 echo "== 5) browser E2E =="
 cd web
 CHROMIUM_PATH="$CHROME" E2E_BASE="$BASE" \
