@@ -19,6 +19,7 @@ Database URL 必须指向 postgres; 驱动缺失时 get_job_queue 显式抛错(�
 """
 from __future__ import annotations
 
+print("WORKER_PROCESS_STARTED", flush=True)  # R6.5: 启动可见性(0字节日志排障)
 import hashlib
 import json
 import os

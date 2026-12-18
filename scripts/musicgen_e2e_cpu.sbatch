@@ -91,7 +91,7 @@ echo "UVICORN_OK"
 
 echo "== 4) musicgen worker(真实 ACE, MUSICGEN_DEVICE=$MUSICGEN_DEVICE) =="
 # worker 需 acestep(vsace)+ psycopg(vsace 已补装) — 用 vsace 解释器
-/dssg/home/acct-lyannan/cyrus.liu/venvs/vsace/bin/python backend/workers/musicgen_worker.py > logs/mg_worker_$SLURM_JOB_ID.log 2>&1 &
+/dssg/home/acct-lyannan/cyrus.liu/venvs/vsace/bin/python -u backend/workers/musicgen_worker.py > logs/mg_worker_$SLURM_JOB_ID.log 2>&1 &
 WGPID=$!
 sleep 3
 kill -0 "$WGPID" 2>/dev/null || { echo "WORKER_START_FAIL"; exit 1; }
