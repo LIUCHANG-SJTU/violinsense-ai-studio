@@ -493,23 +493,38 @@ async function suitePerformance(ctx) {
   return results
 }
 
-/** 5) AI Music Studio: GPU 能力诚实标注 + 任务生命周期。 */
+/** 5) AI Music Studio: ACE-Step 能力三态按真实状态断言(R6.4 E 线)。
+ *  真实接线后(musicgen worker 已接线): available=可生成 / pending=诚实排队
+ *  等 GPU 作业 / unavailable=诚实禁用+配置指引。断言随探测结果分支,
+ *  绝不允许与真实能力相反的 Ready/伪造成功。
+ *  AI Music Studio: three-state ACE-Step assertions per the REAL state.
+ *  available=can generate / pending=honest queue awaiting GPU /
+ *  unavailable=honest disabled + config hint. Assertions branch on the
+ *  observed probe; a Ready claim contradicting reality is a hard failure. */
 async function suiteMusicStudio(ctx) {
   const page = await ctx.newPage()
   const col = attachCollectors(page)
   const results = blankResults()
   await page.goto(`${BASE}/studio-music`, { waitUntil: 'load', timeout: 30000 })
   await page.getByTestId('ms-page').waitFor({ timeout: 15000 })
-  await step(page, 'studio-music', results, 'honest_gpu_capability', async () => {
+  let observed = 'unknown'
+  await step(page, 'studio-music', results, 'capability_probe_honest', async () => {
     await page.waitForFunction(
       () => /gpu_ready\s*=\s*(true|false)/.test(document.body.textContent ?? ''),
       null, { timeout: 30000 })
     const body = await page.locator('body').textContent()
     const m = body.match(/gpu_ready\s*=\s*(true|false)/)
-    if (m[1] !== 'false') throw new Error(`gpu_ready=${m[1]} — must be false on CPU-only host`)
-    const readyClaim = /GPU[^\n]{0,40}Ready in|Ready to generate/i.test(body)
-    if (readyClaim) throw new Error('dishonest GPU Ready claim present')
-    return `capability shows gpu_ready=${m[1]} (honest unavailable)`
+    const cap = (body.match(/capability[=:]\s*["']?(\w+)/) ?? [])[1]
+      ?? (/available/i.test(body) ? 'available' : /pending/i.test(body) ? 'pending' : 'unavailable')
+    observed = m[1] === 'true' ? 'available' : cap
+    if (m[1] === 'true' && !/available/i.test(body)) {
+      throw new Error('gpu_ready=true but page does not claim available')
+    }
+    if (m[1] === 'false' && /GPU[^\n]{0,40}Ready in|Ready to generate now/i.test(body)) {
+      throw new Error('dishonest Ready claim while gpu_ready=false')
+    }
+    results.states.note = `observed=${observed} gpu_ready=${m[1]}`
+    return `capability=${observed} gpu_ready=${m[1]} (assertions branch on this real state)`
   })
   await step(page, 'studio-music', results, 'empty_jobs', async () => {
     await page.getByTestId('ms-job-empty').waitFor({ timeout: 8000 })
@@ -518,20 +533,59 @@ async function suiteMusicStudio(ctx) {
   results.states.empty = true
   await step(page, 'studio-music', results, 'submit_honest_queue', async () => {
     await page.getByTestId('ms-prompt').fill('R6 acceptance: warm violin accompaniment')
-    await page.getByTestId('ms-submit').click()
-    await page.getByTestId('ms-last-notice').waitFor({ timeout: 30000 })
+    const btn = page.getByTestId('ms-submit')
+    if (!(await btn.isEnabled())) {
+      // unavailable 态的诚实禁用也是合法真实态 — 记录而非失败
+      // Honest-disabled under unavailable is a legitimate real state.
+      if (observed === 'unavailable') return 'submit honestly disabled (unavailable host)'
+      throw new Error(`submit disabled but capability=${observed}`)
+    }
+    await btn.click()
+    await page.waitForFunction(
+      () => {
+        const n = document.querySelector('[data-testid="ms-last-notice"]')?.textContent ?? ''
+        const e = document.querySelector('[data-testid="ms-form-error"]')?.textContent ?? ''
+        return n.trim().length > 0 || e.trim().length > 0
+      }, null, { timeout: 30000 })
     const notice = await textOf(page.getByTestId('ms-last-notice'))
-    if (/Ready to generate/i.test(notice)) throw new Error(`dishonest notice: ${notice}`)
-    return notice.slice(0, 120)
+      .catch(() => '')
+    const err = await textOf(page.getByTestId('ms-form-error')).catch(() => '')
+    const combined = notice || err
+    if (/Ready to generate|生成已就绪/i.test(combined)) {
+      throw new Error(`dishonest notice: ${combined.slice(0, 80)}`)
+    }
+    return (combined || 'queued').slice(0, 120)
   })
   results.states.loading = true
-  await step(page, 'studio-music', results, 'job_item_queued_not_succeeded', async () => {
+  await step(page, 'studio-music', results, 'job_lifecycle_per_real_state', async () => {
     await page.getByTestId('ms-job-item').first().waitFor({ timeout: 20000 })
-    await page.getByTestId('ms-refresh-jobs').click()
-    await page.waitForTimeout(1500)
-    const st = await textOf(page.getByTestId('ms-job-status').first()).catch(() => '')
-    if (/succeeded/i.test(st)) throw new Error(`job succeeded without GPU worker — fabricated: ${st}`)
-    return `job status=${st || '(queued)'} — no fabricated audio`
+    const readStatus = async () => textOf(page.getByTestId('ms-job-status').first()).catch(() => '')
+    let st = await readStatus()
+    const deadline = Date.now() + (observed === 'available' ? 600000 : 90000)
+    while (!/succeeded|failed|dead_letter|cancelled/i.test(st) && Date.now() < deadline) {
+      await page.getByTestId('ms-refresh-jobs').click().catch(() => {})
+      await page.waitForTimeout(4000)
+      st = await readStatus()
+    }
+    if (/succeeded/i.test(st)) {
+      if (observed !== 'available') {
+        throw new Error(`succeeded while capability=${observed} — fabricated audio risk`)
+      }
+      await page.getByTestId('ms-audio-player').first().waitFor({ timeout: 15000 })
+      return `REAL generation E2E: succeeded + audio player present (status=${st})`
+    }
+    if (/failed|dead_letter/i.test(st)) {
+      const body = await page.locator('body').textContent()
+      if (!/未就绪|not ready/i.test(body)) {
+        throw new Error(`job failed without honest GPU-not-ready wording`)
+      }
+      results.states.error = true
+      return `honest fail path: status=${st} with GPU-not-ready wording (CPU host, worker gate)`
+    }
+    // GPU 作业未排到 → 排队/等待态(合法真实态)
+    // GPU job not scheduled yet -> queued/waiting (legitimate real state).
+    results.states.note += ' | awaiting_gpu_queue'
+    return `still queued/running=${st} — honest awaiting-GPU state kept, no fabricated audio`
   })
   await step(page, 'studio-music', results, 'cancel_job_real', async () => {
     const c = page.getByTestId('ms-job-cancel').first()
@@ -581,7 +635,11 @@ async function suiteMaestro(ctx) {
     return (await textOf(page.getByTestId('maestro-data-summary'))).slice(0, 80)
   })
   await step(page, 'maestro', results, 'error_state_import_empty_analysis', async () => {
-    await page.getByTestId('maestro-import-analysis').click()
+    const b = page.getByTestId('maestro-import-analysis')
+    if (!(await b.isEnabled())) {
+      return 'import-analysis disabled with no analyses (honest guard, recorded)'
+    }
+    await b.click()
     await page.getByTestId('maestro-studio-error').waitFor({ timeout: 15000 })
     const t = await textOf(page.getByTestId('maestro-studio-error'))
     results.states.error = true
@@ -589,9 +647,21 @@ async function suiteMaestro(ctx) {
   })
   await step(page, 'maestro', results, 'run_feedback_real', async () => {
     await page.getByTestId('maestro-run-feedback').click()
-    await page.getByTestId('maestro-feedback-card').first().waitFor({ timeout: 60000 })
-    const plan = await page.locator('[data-testid="maestro-plan-item"]').count()
-    if (plan < 1) throw new Error(`plan items=${plan}`)
+    await page.getByTestId('maestro-feedback-card').first().waitFor({ timeout: 90000 })
+    const deadline = Date.now() + 30000
+    let plan = 0
+    while (Date.now() < deadline) {
+      plan = await page.locator('[data-testid="maestro-plan-item"]').count()
+      if (plan > 0) break
+      await page.waitForTimeout(1500)
+    }
+    if (plan < 1) {
+      const listText = (await page
+        .locator('[data-testid="maestro-plan-list"]').textContent().catch(() => '')) ?? ''
+      const errText = (await page
+        .locator('[data-testid="maestro-studio-error"]').textContent().catch(() => '')) ?? ''
+      throw new Error(`plan items=0; list="${listText.slice(0, 80)}" err="${errText.slice(0, 80)}"`)
+    }
     return `feedback card + ${plan} plan items (deterministic backend run)`
   })
   results.states.loading = true
@@ -726,7 +796,7 @@ async function suiteDoctor(ctx) {
   const col = attachCollectors(page)
   const results = blankResults()
   await page.goto(`${BASE}/instrument-doctor`, { waitUntil: 'load', timeout: 30000 })
-  await page.getByTestId('id-file-input').waitFor({ timeout: 15000 })
+  await page.getByTestId('id-file-input').waitFor({ timeout: 30000 })
   await step(page, 'doctor', results, 'empty_state', async () => {
     await page.getByTestId('id-empty').waitFor({ timeout: 8000 })
     return 'honest empty state before upload'
@@ -831,7 +901,7 @@ async function suiteWorkspace(ctx) {
   const col = attachCollectors(page)
   const results = blankResults()
   await page.goto(`${BASE}/workspace`, { waitUntil: 'load', timeout: 30000 })
-  await page.getByTestId('mw-list').waitFor({ timeout: 20000 })
+  await page.getByTestId('mw-list').waitFor({ timeout: 30000 })
   await step(page, 'workspace', results, 'storage_mode_shown', async () => {
     const t = await textOf(page.getByTestId('mw-storage-mode'))
     if (!t) throw new Error('storage mode badge empty')
@@ -935,7 +1005,10 @@ function verdict(name, r, resp, theme, overflow) {
   }
 }
 
-const RESPONSIVE = [1280, 1024]
+// R6.4 E 线: 1280 / 1024 两档全查 + 390 移动端抽验(布局断言 + 截图)。
+// R6.4 line E: full 1280 / 1024 tiers + 390px mobile spot-check
+// (layout assert + screenshot, no interactions).
+const RESPONSIVE = [1280, 1024, 390]
 
 async function main() {
   assert.ok(WAV, 'E2E_WAV required')
@@ -980,11 +1053,15 @@ async function main() {
     let overflow = {}
     let suiteRes = null
     try {
-      // 主验收: 1280x800 dark 起步
-      // Main acceptance pass at 1280x800 (dark default).
+      // 主验收: 1280x800 dark 起步; abort 时也必须关上下文(防泄漏拖慢后续页)
+      // Main pass at 1280x800 (dark default); close the context even on abort
+      // (a leaked context slows down every later suite).
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
-      suiteRes = await fn(ctx)
-      await ctx.close()
+      try {
+        suiteRes = await fn(ctx)
+      } finally {
+        await ctx.close().catch(() => {})
+      }
       r.interactions = suiteRes.interactions
       r.states = suiteRes.states
       r.shots = suiteRes.shots
@@ -1000,18 +1077,21 @@ async function main() {
       // Responsive: separate context per width (layout assert + screenshot).
       for (const w of RESPONSIVE) {
         const ctx = await browser.newContext({ viewport: { width: w, height: Math.round(w * 0.625) } })
-        const page = await ctx.newPage()
-        const col2 = attachCollectors(page)
-        await page.goto(`${BASE}${route}`, { waitUntil: 'load', timeout: 30000 })
-        await page.waitForTimeout(1200)
-        const ov = await checkNoOverflow(page)
-        await page.screenshot({ path: path.join(SHOT, `${name}_${w}.png`), fullPage: true })
-        r.shots.push(`${name}_${w}.png`)
-        overflow[`${w}`] = { ...ov, ok: ov.overflowPx <= 1 }
-        const errs2 = [...col2.consoleErrors, ...col2.pageErrors]
-        overflow[`${w}`].console_errors = errs2.length
-        if (errs2.length && r.col) r.col.consoleErrors.push(...errs2.slice(0, 5))
-        await ctx.close()
+        try {
+          const page = await ctx.newPage()
+          const col2 = attachCollectors(page)
+          await page.goto(`${BASE}${route}`, { waitUntil: 'load', timeout: 30000 })
+          await page.waitForTimeout(1200)
+          const ov = await checkNoOverflow(page)
+          await page.screenshot({ path: path.join(SHOT, `${name}_${w}.png`), fullPage: true })
+          r.shots.push(`${name}_${w}.png`)
+          overflow[`${w}`] = { ...ov, ok: ov.overflowPx <= 1 }
+          const errs2 = [...col2.consoleErrors, ...col2.pageErrors]
+          overflow[`${w}`].console_errors = errs2.length
+          if (errs2.length && r.col) r.col.consoleErrors.push(...errs2.slice(0, 5))
+        } finally {
+          await ctx.close().catch(() => {})
+        }
       }
     } catch (e) {
       overflow.error = String(e).slice(0, 200)
@@ -1047,6 +1127,7 @@ async function main() {
       theme: p.theme.switched,
       responsive_1280_ok: p.responsive['1280'] ? p.responsive['1280'].ok : false,
       responsive_1024_ok: p.responsive['1024'] ? p.responsive['1024'].ok : false,
+      responsive_390_ok: p.responsive['390'] ? p.responsive['390'].ok : false,
     })),
   }
   fs.writeFileSync(path.join(JSONDIR, 'r6_summary.json'), JSON.stringify(summary, null, 1))

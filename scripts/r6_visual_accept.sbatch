@@ -41,7 +41,7 @@ PGBIN="$HOME/miniconda3/envs/excn-pg/bin"
 CHROME=$(ls -d ~/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome 2>/dev/null | head -1)
 PORT=8919
 BASE="http://127.0.0.1:${PORT}"
-UVPID=""; TXPID=""; PG_RUNNING=0; FINAL_RC=1
+UVPID=""; TXPID=""; MGPID=""; PG_RUNNING=0; FINAL_RC=1
 
 # 引擎资产环境(与 R5 score_studio_e2e 同配方)
 export LD_LIBRARY_PATH="$HOME/.local/lib64:${LD_LIBRARY_PATH:-}"
@@ -58,6 +58,7 @@ cleanup() {
   # exit, only then stop PG (the predecessor killed PG under in-flight
   # requests → psycopg.errors.AdminShutdown).
   [ -n "$TXPID" ] && kill "$TXPID" 2>/dev/null || true
+  [ -n "$MGPID" ] && kill "$MGPID" 2>/dev/null || true
   if [ -n "$UVPID" ]; then
     kill "$UVPID" 2>/dev/null || true
     for _ in $(seq 1 40); do
@@ -155,13 +156,23 @@ done
 [ "$UP" = "1" ] || { echo "BACKEND_NOT_UP"; tail -20 logs/r6_uvicorn_$SLURM_JOB_ID.log; exit 1; }
 echo "BACKEND_UP $BASE"
 
-echo "== 5) 真实转录 worker(Basic Pitch, /scores 页真实转录用) =="
+echo "== 5) 真实 worker(Basic Pitch 转录 + musicgen 能力闸门) =="
 (cd "$SLURM_SUBMIT_DIR" && "$PY" backend/workers/transcribe_worker.py) \
   > logs/r6_txworker_$SLURM_JOB_ID.log 2>&1 &
 TXPID=$!
+# ACE-Step 已接线(R6.4 P0, 415ce40): 权重已在本机 staging → capability=pending
+# (缺 CUDA)→ /studio-music 显示诚实 pending; worker 领取任务后按闸门 honest
+# fail("ACE-Step GPU 未就绪") — 断言按当前真实状态(pending/排队→诚实失败)。
+# ACE-Step wired (R6.4 P0): weights staged on this host -> capability=pending
+# (no CUDA) -> page shows honest pending; the worker honest-fails claimed
+# jobs through the gate. Assertions follow this real state.
+export VIOLINSENSE_ACE_STEP_PATH="$HOME/violinsense/incoming/Ace-Step1.5"
+(cd "$SLURM_SUBMIT_DIR" && "$PY" backend/workers/musicgen_worker.py) \
+  > logs/r6_mgworker_$SLURM_JOB_ID.log 2>&1 &
+MGPID=$!
 sleep 3
 kill -0 "$TXPID" 2>/dev/null || { echo "TX_WORKER_DEAD_EARLY"; tail -10 logs/r6_txworker_$SLURM_JOB_ID.log; exit 1; }
-echo "WORKER_UP pid=$TXPID"
+echo "WORKER_UP tx=$TXPID mg=$MGPID"
 
 echo "== 6) 11 页逐页真实验收(截图入 GPFS 仓库外, JSON 入库) =="
 R6_SHOT="$HOME/violinsense/r6c/shots_$SLURM_JOB_ID"
