@@ -1,5 +1,43 @@
 # Changelog — ViolinSense AI Studio
 
+## [1.0.0] — 2026-12-18 · 功能面定版(R5 基线 + R6.1–R6.6 + R7.0-C 交付工程)
+
+Full notes: [`docs/RELEASE_NOTES_v1.0.md`](./docs/RELEASE_NOTES_v1.0.md)
+(取代 v1.0.0-rc1 notes;rc1 基线以下历史保留于下节)。
+
+### R6.1–R6.3(GPU 工程 / Omni CPU 路径)
+- GPU smoke 验收加固(退出码传播/报告 schema/三层互斥自检)+ 工具链入库
+  (`scripts/r6_gpu/`)。
+- Qwen2.5-Omni **GPU AWQ 加载 Blocked = 已知限制**;手动反量化 BF16 副本
+  (~21GB, SHA256 在案)打通 CPU Thinker 音频理解;Talker 暂禁,如实标注。
+
+### R6.4(真实生成接线)
+- musicgen worker 接**真实 ACE-Step 推理**:PG 队列 → GPU/CPU → WAV 全链接;
+  生成验收 = 有限值 + 非静音;缺环境诚实 RuntimeError。
+- 双模型能力矩阵如实入档(ACE GPU RTF 0.35–0.43 / CPU async 3.15–5.30;
+  Omni CPU Functional / GPU Blocked);alembic 0006(musicgen)。
+
+### R6.5(队列稳定性 / E2E)
+- musicgen E2E GPU/CPU 双变体;CPU 异步如实计时(420s→900s);
+  `MUSICGEN_DEVICE=cpu` 设备感知闸门。
+- **DB 连接泄漏根因修复**(psycopg3 `with conn` 不关闭)+ 队列
+  `statement_timeout=30s`。
+
+### R6.6(Omni 产品闭环)
+- Qwen2.5-Omni 接入 AI Maestro 前端(真实音频理解闭环, alembic 0007);
+  Omni E2E 判据标定修正(简短事实型回答是正当形态)。
+
+### R7.0-C(交付工程)
+- README 双语(中文 + `README_EN.md`);截图入 `docs/assets/`(8 张,
+  来源/收录规则入档);`docs/POSTGRES.md`(迁移链 0001→0007/备份恢复);
+  `docs/api.md`(openapi 生成, 68 端点);`docs/THIRD_PARTY.md`(许可证
+  审计, 核验状态列);`.env.example` 逐变量注释;DEPLOYMENT.md UNVERIFIED
+  显式标注 + 模型获取方式 + worker 表;四算法复现入口。
+
+### 已知限制(如实, 全文见 RELEASE_NOTES_v1.0 §5)
+docker compose 实机 UNVERIFIED;Omni GPU AWQ Blocked(走 CPU 反量化);
+MIDI 硬件/真实麦克风在环未验证;生产 PG 长运行未验证;pages.dev 待重部署。
+
 ## [1.0.0-rc1] — 2026-12-17 · Public Release Candidate
 
 Full notes: [`docs/RELEASE_NOTES_v1.0.0-rc1.md`](./docs/RELEASE_NOTES_v1.0.0-rc1.md).
