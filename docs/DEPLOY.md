@@ -4,14 +4,19 @@
 > Mode)在 Cloudflare Pages 的构建配置与 SPA 路由约定。自托管(backend + PostgreSQL
 > + GPU)的部署见 [`DEPLOYMENT.md`](./DEPLOYMENT.md) — 两份文档不互相替代。
 >
-> **部署状态如实标注 / Deployment status (honest):** `PENDING_PI`。
-> 本仓库内**没有** Cloudflare API 凭证、wrangler 配置或部署流水线;生产站点
-> <https://violinsense-ai-studio.pages.dev> 绑定在 PI 的 Cloudflare 账号上,由 PI
-> 操作部署。本文档交付的是**可部署产物 + 准确配置说明**,不伪造部署成功。
-> The repo intentionally contains no Cloudflare credentials or wrangler config; the
-> production Pages project is operated from the PI's Cloudflare account. What ships
-> here is the deployable artifact plus this exact configuration — no fabricated
-> "deployment succeeded" claim.
+> **部署状态如实标注 / Deployment status (honest):** `PENDING_PI(重部署)`.
+> 生产站点 <https://violinsense-ai-studio.pages.dev> **在线**(2026-12-18 实测:
+> `/` 与 `/ensemble` 均 200 text/html, `_redirects` SPA 回退生效), 但其服务的是
+> **旧 V0 构建**(首页 title `ViolinSense AI — Precision Acoustic Analysis`,
+> 资产 `assets/index-zuUgfDkf.js`, 字体含 Geist — 均为 V0 时代特征, 与本仓
+> `web/index.html` 的现版 title `ViolinSense AI Studio — Precision Music
+> Intelligence` 不符)。即: Pages 项目已存在且可用, 但**需要按本文档从当前树
+> 重新部署**才能呈现 v1.0.0-rc1。本仓库内**没有** Cloudflare API 凭证、
+> wrangler 配置或部署流水线; 由 PI 在 Cloudflare 侧操作。
+> The production Pages project is live but serves a stale V0-era build (verified
+> 2026-12-18); it must be redeployed from the current tree per this document.
+> No Cloudflare credentials ship in this repo — no fabricated "deployment
+> succeeded" claim.
 
 ---
 
@@ -84,12 +89,16 @@ npx wrangler pages deploy dist --project-name=violinsense-ai-studio
    环境变量, 无 PostgreSQL)挂同一 dist:`/api/v1/workspace/assets` 返回
    `503` + 机读 `detail.reason=database_unavailable`;浏览器端 Workspace 页
    如实显示"降级为浏览器本地存储"且不白屏。
-4. **Pages 实机部署 / Real Pages deployment** — `PENDING_PI`:需要 PI 在
-   Cloudflare 侧执行(Git 集成或 wrangler)。验收清单:
+4. **Pages 实机部署 / Real Pages deployment** — `PENDING_PI(重部署)`:
+   站点在线但服务旧 V0 构建(见文档头部实测), 需 PI 在 Cloudflare 侧按本配置
+   重新部署(Git 集成或 wrangler)。验收清单:
    - [ ] Pages 构建日志 rc=0,输出目录 `web/dist`
+   - [ ] 首页 HTML title = `ViolinSense AI Studio — Precision Music Intelligence`
+         (当前构建特征; 旧构建为 `ViolinSense AI — Precision Acoustic Analysis`)
    - [ ] `https://violinsense-ai-studio.pages.dev/` 200 且进入 Browser Local Mode
    - [ ] 深链抽样(至少 `/ensemble`、`/workspace`、`/scores`)刷新后正常渲染
-   - [ ] `/_redirects` 生效(`curl -I https://violinsense-ai-studio.pages.dev/ensemble` 返回 200 HTML)
+   - [ ] `/_redirects` 生效(`curl -I https://violinsense-ai-studio.pages.dev/ensemble` 返回 200 HTML — 2026-12-18 已实测生效, 旧构建同样命中此约定)
    - [ ] Model Hub 未配置后端时显示本地模式(无报错弹窗)
 
-以上 4 层不得互相冒充;第 4 层完成前,发布物状态 = **可部署产物 + 配置就绪**。
+以上 4 层不得互相冒充;第 4 层完成前,发布物状态 = **可部署产物 + 配置就绪 +
+线上旧构建待重部署**。

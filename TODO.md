@@ -66,7 +66,7 @@ acceptance criteria, verified status. Update in place; no duplicate lists.
 
 | 任务 | 状态 | 证据 / 验收标准 |
 | --- | --- | --- |
-| Pages 配置与产物(P3) | DONE(产物+配置; 实机部署 PENDING_PI) | `docs/DEPLOY.md`(构建命令/输出目录/NODE_VERSION/VITE_API_BASE_URL 语义/部署验收清单);`web/public/_redirects` SPA 回退(`/*  /index.html  200`)实测进 dist;dist 完整性: 13 files + index 引用全解析 + 产物零敏感串(job **51496843** stage B);本仓库无 Cloudflare 凭证, 不伪造部署成功 |
+| Pages 配置与产物(P3) | DONE(产物+配置; 实机重部署 PENDING_PI) | `docs/DEPLOY.md`(构建命令/输出目录/NODE_VERSION/VITE_API_BASE_URL 语义/部署验收清单);`web/public/_redirects` SPA 回退(`/*  /index.html  200`)实测进 dist;dist 完整性: 13 files + index 引用全解析 + 产物零敏感串(job **51496843** stage B);**线上实测 2026-12-18**: pages.dev 在线且 `/ensemble` 深链 200, 但服务旧 V0 构建(title/资产哈希为 V0 特征)→ 需按 DEPLOY.md 重部署;本仓库无 Cloudflare 凭证, 不伪造部署成功 |
 | Preview 可用性验证(P3) | DONE | job **51496843** @ `3213567` **overall_rc=0**:vite preview(纯静态=Pages 形态)九路由 chromium 全过 — 首页 Browser Local Mode、零 pageerror、Maestro/Studio-music/Upload/Scores 自托管文案在位;loopback uvicorn(零环境, 无 PG):`/api/v1/workspace/assets` 503 + `database_unavailable` 机读原因,浏览器端 Workspace 页如实显示 503 降级本地存储(degraded503=true)、不白屏 |
 | 安全边界审计(P3) | DONE | 运行时代码(web/src, web/public, dist 产物)与文档(/dssg、pi.sjtu、.ssh、password 样式串、nodeNNN 主机)零命中;`benchmarks/` 历史 9 处集群绝对路径脱敏为 home 相对(4 个证据 JSON + align_benchmark_v3_real.py 默认数据目录改 `$HOME` 约定布局 + VIOLINSENSE_MM_DATA 覆盖, 语义不变);scripts/*.sbatch 集群运维路径按既有 release-check 扫描约定豁免(非运行时/非文档) |
 | README 四形态重写(P5) | DONE | 三/四形态定位表(Web 公开体验版/Studio 自托管完整版/Research 科研线/Academy 教学线)+ 三档安装(浏览器即用/自托管 CPU/自托管 GPU)+ mermaid 架构图(零新依赖)+ 诚实降级契约说明 |

@@ -13,7 +13,7 @@
 
 | 形态 | 内容 | 状态 |
 | --- | --- | --- |
-| **ViolinSense Web**(公开体验版) | 纯静态 SPA,Cloudflare Pages 托管,Browser Local Mode 全功能;服务端专属能力如实显示自托管要求 | 产物+配置就绪,部署 `PENDING_PI` |
+| **ViolinSense Web**(公开体验版) | 纯静态 SPA,Cloudflare Pages 托管,Browser Local Mode 全功能;服务端专属能力如实显示自托管要求 | 产物+配置就绪;线上站点在线但服务**旧 V0 构建**(2026-12-18 实测),需按 [`DEPLOY.md`](./DEPLOY.md) 重部署 → `PENDING_PI(重部署)` |
 | **ViolinSense Studio**(自托管完整版) | SPA + FastAPI + PostgreSQL(+可选 GPU):持久工作区/转录队列/合奏渲染/OMR/编配/Academy | 自托管 compose 配置验收 L6 层 14/14;docker 实机未验(§4.1) |
 | **ViolinSense Research**(科研线) | `engines/` + `benchmarks/`:VS-Align V3 / VAGI / VS-Arrange / VS-Expression / Transcribe V1.2 | 正负结果并报(§3) |
 | **ViolinSense Academy**(教学线) | 证据闸门练习系统:无测量不出任务;ABRSM 自测显式标注"非官方" | 40 测试 + E2E 全绿 |

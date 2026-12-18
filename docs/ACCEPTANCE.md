@@ -159,9 +159,13 @@ sbatch scripts/preview_verify.sbatch                             # R6 发布双�
 
 - 配置文档 `docs/DEPLOY.md`;构建命令 `cd web && npm ci && npm run build`,
   输出目录 `web/dist`,NODE_VERSION=20,`VITE_API_BASE_URL` 公开版留空。
-- **实机部署 `PENDING_PI`**:仓库内无 Cloudflare 凭证/wrangler 配置, 生产站点
-  violinsense-ai-studio.pages.dev 由 PI 侧操作;验收清单见 DEPLOY.md §4
-  (四层, 配置校验/产物/SPA 行为已过, 第 4 层实机部署未冒充通过)。
+- **线上实测(2026-12-18, 登录节点 curl)**:violinsense-ai-studio.pages.dev
+  在线,`/` 与 `/ensemble` 均 200 text/html(`_redirects` SPA 回退生效),
+  但服务的是**旧 V0 构建**(title `ViolinSense AI — Precision Acoustic
+  Analysis`, 资产 `index-zuUgfDkf.js`)→ 状态 **`PENDING_PI(重部署)`**:
+  需 PI 按配置从当前树重新部署;验收清单见 DEPLOY.md §4。
+- 仓库内无 Cloudflare 凭证/wrangler 配置;配置校验/产物/SPA 行为三层已过,
+  第 4 层(实机重部署)未冒充通过。
 
 ### 12.3 安全边界审计(P3)
 
