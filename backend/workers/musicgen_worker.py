@@ -57,7 +57,11 @@ def _fail_honest(job_id: str, reason: str, token: str) -> None:
 
     Non-retryable failure: GPU unavailability is a provisioning state, not a
     transient fault — retrying would churn the queue without new information.
+    R6.5 可观测性修正: 失败原因必须落 worker 日志(51547116 实证静默
+    闸门失败导致排障盲区)。
     """
+    print(f"[musicgen-worker] job {job_id} GATE_FAIL (non-retryable): {reason}",
+          flush=True)
     queue.fail(job_id, reason, retryable=False, lease_token=token)
 
 
@@ -167,7 +171,7 @@ def run_job(job, token: str) -> None:
     payload = job.payload
 
     # --- 1. 能力闸门: GPU 未就绪 → honest fail(不可重试, 消息单一来源) ---
-    cap = detect_capability()
+    cap = detect_capability(device=os.environ.get("MUSICGEN_DEVICE", "cuda"))
     if cap.capability != "available":
         _fail_honest(
             job.id,

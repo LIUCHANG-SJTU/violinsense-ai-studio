@@ -118,14 +118,20 @@ class AceCapability:
         }
 
 
-def detect_capability() -> AceCapability:
+def detect_capability(device: str | None = None) -> AceCapability:
     """Probe ACE-Step readiness honestly; never guess or overstate.
 
     如实探测 ACE-Step 就绪状态, 绝不猜测或夸大。判定矩阵:
       未配置 PATH_ENV            → unavailable(缺 configuration)
       已配置 + 权重/解释器齐全    → available
       已配置但缺任一前提         → pending(missing 明确列出缺什么)
+
+    R6.5 设备感知(PI Task 1): device="cpu" 时 cuda 不再是必要前提 —
+    ACE-Step CPU 路径已经六轮真实生成验证(rtf 3.15-5.30, jobs
+    51539503/51545490 等), 异步批量生成在 CPU 上是真实可用能力。
+    device 缺省仍按 cuda 判定(GPU 作业的诚实闸门)。
     """
+    device = (device or os.environ.get("MUSICGEN_DEVICE", "cuda")).lower()
     adapter = AceStepAdapter()  # reads PATH_ENV at construct time
     pf = adapter.preflight()
     gpu_ready = _cuda_available()
@@ -149,7 +155,7 @@ def detect_capability() -> AceCapability:
     missing: List[str] = []
     if not pf.weights_present or pf.checkpoint_files <= 0:
         missing.append("weights")
-    if not gpu_ready:
+    if device != "cpu" and not gpu_ready:
         missing.append("cuda")
     if not interpreter_ready:
         missing.append("interpreter")
