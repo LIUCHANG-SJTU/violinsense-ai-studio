@@ -1,17 +1,17 @@
 {
  "task": "audiveris real OMR recognition (V1.0 workflow P, best effort)",
- "sample": "/dssg/home/acct-lyannan/cyrus.liu/violinsense/external/extracted/audiveris-master/audiveris-master/data/examples/cucaracha.png",
+ "sample": "~/violinsense/external/extracted/audiveris-master/audiveris-master/data/examples/cucaracha.png",
  "job_id": "51473917",
  "capability": {
   "java": "openjdk version \"25.0.5.1-condaforge\" 2026-11-17",
   "java_major": 25,
-  "jar": "/dssg/home/acct-lyannan/cyrus.liu/violinsense/external/extracted/audiveris-master/audiveris-master/app/build/install/app/lib/audiveris.jar",
+  "jar": "~/violinsense/external/extracted/audiveris-master/audiveris-master/app/build/install/app/lib/audiveris.jar",
   "available": true,
   "missing": []
  },
  "status": "OK",
  "duration_sec": 12.147,
- "xml_path": "/dssg/home/acct-lyannan/cyrus.liu/violinsense/violinsense-ai-studio-main/.claude/worktrees/agent-a3f773c30a47df73f/runs/omr_audiveris/out/cucaracha.mxl",
+ "xml_path": "~/violinsense/violinsense-ai-studio-main/.claude/worktrees/agent-a3f773c30a47df73f/runs/omr_audiveris/out/cucaracha.mxl",
  "n_parts": 1,
  "n_events": 161,
  "n_notes": 156,

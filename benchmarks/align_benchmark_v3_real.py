@@ -52,7 +52,12 @@ from engines.score_following.online_align import (  # noqa: E402
 OUT = _bench_out("align_benchmark_v3_real")
 OUT.mkdir(parents=True, exist_ok=True)
 
-DEFAULT_DATA_DIR = "/dssg/home/acct-lyannan/cyrus.liu/violinsense/data_public/matchmaker_valid_subset"
+# 数据目录默认值 = $HOME 下约定布局(AGENTS.md #3: 禁止把私有绝对路径提交进 Git;
+# 集群 sbatch 可用 VIOLINSENSE_MM_DATA 显式覆盖, 运行时语义不变)。
+# Default data dir = conventional layout under $HOME (AGENTS.md #3: no private
+# absolute paths in Git; cluster sbatch can override via VIOLINSENSE_MM_DATA —
+# runtime semantics unchanged).
+DEFAULT_DATA_DIR = str(Path.home() / "violinsense" / "data_public" / "matchmaker_valid_subset")
 LICENSE_NOTE = ("Matchmaker benchmark data/resources under CC BY-NC-SA 4.0 "
                 "(research evaluation only, no redistribution)")
 

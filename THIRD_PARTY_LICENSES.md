@@ -19,5 +19,6 @@ ViolinSense AI Studio builds upon and interoperates with open-source music intel
 | Audiveris | `Audiveris/audiveris` | AGPL-3.0 | External optional OMR CLI (not linked in-process) |
 | MediaPipe | `google-ai-edge/mediapipe` | Apache-2.0 | Optional pose/hand landmark integration |
 | FluidSynth & GeneralUser-GS | GitHub | LGPL-2.1 / Permissive | Optional offline SoundFont synthesis |
+| Google Fonts (Playfair Display, Plus Jakarta Sans, Noto Serif SC / Noto Sans SC, JetBrains Mono) + Material Symbols | fonts.google.com | SIL OFL 1.1 / Apache-2.0 (Material Symbols) | Loaded at runtime from the Google Fonts CDN (`web/index.html`); no font files are committed or redistributed |
 
 All built-in sample scores (`web/src/lib/musicir.ts`) are CC0-1.0 or Public Domain.

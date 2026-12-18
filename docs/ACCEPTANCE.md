@@ -131,8 +131,59 @@ sbatch scripts/qa_matrix.sbatch                                  # 正式全矩�
 VIOLINSENSE_QA_LAYERS=L1 sbatch scripts/qa_matrix.sbatch         # 开发 pilot(单层)
 VIOLINSENSE_QA_PG_DSN=postgres://user:pw@host/scratch_db \
   sbatch scripts/qa_matrix.sbatch                                # 外部 scratch PG 跑 L2
+sbatch scripts/preview_verify.sbatch                             # R6 发布双形态核验
 ```
 
 证据回收: 作业结束后读 `logs/qa_matrix_<JOB>/summary.json`(仓库内)或
-`$VIOLINSENSE_QA_OUT/<JOB>/summary.json`(若在同节点)。
+`$VIOLINSENSE_QA_OUT/<JOB>/summary.json`(若在同节点);preview 核验读
+`logs/preview_verify_<JOB>/summary.json`。
 验收判据: `overall_rc=0` 且八层 enabled 全过(允许 L2 在无 PG 环境如实 SKIPPED)。
+
+## 12. R6 发布验收(2026-12-17, Agent D: P3 网站产物 + P5 文档定版)
+
+- 绑定 / Bound tree: 基线 `integration/v04-verified` @ **`3213567`**,
+  发布分支 `r6-agent-d-p3p5`(最终合入 SHA 由主代理绑定)。
+
+### 12.1 发布双形态核验(P3)
+
+| | |
+| --- | --- |
+| 入口 | `sbatch scripts/preview_verify.sbatch`(构建 → dist 完整性/安全扫描 → vite preview 形态 → uvicorn 形态 → skip 审计, 单作业) |
+| 证据 | job **51496843** @ `3213567`: **overall_rc=0** |
+| 形态 A(vite preview = Cloudflare Pages 同构纯静态) | 九路由(`/` `/ensemble` `/workspace` `/scores` `/maestro` `/models` `/practice` `/studio-music` `/upload`)curl 全 200 `text/html` + chromium 全渲染非空(1396–3654 字符)、**零 pageerror**;首页如实 **Browser Local Mode**;服务端专属页自托管文案在位(Maestro/Studio-music/Upload/Scores;Ensemble/Practice 本就纯本地, 无需文案) |
+| 形态 B(loopback uvicorn, 零环境变量, 无 PG) | `/api/v1/workspace/assets` 返回 **503** + 机读 `detail.reason=database_unavailable`;同源 SPA 深链 200;chromium Workspace 页如实显示 "503 database_unavailable → 降级为浏览器本地存储"(degraded503=true)、零 pageerror、不白屏 |
+| dist 完整性 | 13 files;`index.html` 资源引用全部解析;`web/public/_redirects` 进入 dist(`/* /index.html 200`);产物内集群路径/凭证样式串零命中 |
+| 发现(如实) | vite preview 的 SPA 回退对 `/api/v1/health`(非 HTML Accept)同样回 index.html 200 — 与 Pages `_redirects` 行为一致;前端探测契约(非 JSON → null → 本地模式)实测成立 |
+
+### 12.2 Pages 部署状态(如实)
+
+- 配置文档 `docs/DEPLOY.md`;构建命令 `cd web && npm ci && npm run build`,
+  输出目录 `web/dist`,NODE_VERSION=20,`VITE_API_BASE_URL` 公开版留空。
+- **实机部署 `PENDING_PI`**:仓库内无 Cloudflare 凭证/wrangler 配置, 生产站点
+  violinsense-ai-studio.pages.dev 由 PI 侧操作;验收清单见 DEPLOY.md §4
+  (四层, 配置校验/产物/SPA 行为已过, 第 4 层实机部署未冒充通过)。
+
+### 12.3 安全边界审计(P3)
+
+- 范围: 运行时代码(web/src, web/public, 构建产物)+ 全部文档。
+- 模式: `/dssg`、`cyrus.liu`、`pi.sjtu`、`sjtu.edu`、`nodeNNN` 主机、`.ssh`/
+  私钥头、password 样式串。运行时与文档**零命中**。
+- 修复(命中即修): `benchmarks/` 历史 9 处集群绝对路径 → home 相对形式脱敏
+  (4 个证据 JSON;`align_benchmark_v3_real.py` 默认数据目录改 `$HOME` 约定
+  布局, `VIOLINSENSE_MM_DATA` 覆盖语义不变;JSON 逐一 jq 校验通过)。
+- 豁免(如实): `scripts/*.sbatch` 内 venv/工具绝对路径属集群运维配置,
+  按既有 release-check 硬编码扫描约定(web/src + backend/app + engines +
+  deploy + docs)不属运行时暴露面;`test_transcribe_api.py` 的 `/dssg` 为
+  禁出字符串断言本体(安全测试), 保留。
+
+### 12.4 Skip 台账与测试定版(P5)
+
+- 25 项 skip 逐条归类: `docs/TESTING.md §6`(23 PG 环境依赖 + 2 OMR opt-in;
+  0 项失败伪装;独立复跑 job 51496843 stage E: 471 passed / 25 skipped @
+  `3213567`)。
+
+### 12.5 待主代理后补 / Pending (main agent)
+
+- GPU 51365401/51365402(omni/ace)冒烟结果与验收行。
+- P0/P2 收尾线结果。
+- 最终合入 SHA 绑定(本文件 §12.1 的分支 → 主线 SHA)。

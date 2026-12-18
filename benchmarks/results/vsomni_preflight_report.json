@@ -37,7 +37,7 @@
   {
    "name": "autoawq_import",
    "ok": false,
-   "detail": "ImportError: cannot import name 'BucketNotFoundError' from 'huggingface_hub.errors' (/dssg/home/acct-lyannan/cyrus.liu/venvs/vsomni/l — transformers 4.57 加载 AWQ 权重时如需该内核, GPU 冒烟将给出真实错误, 届时按官方版本范围修复"
+   "detail": "ImportError: cannot import name 'BucketNotFoundError' from 'huggingface_hub.errors' (~/venvs/vsomni/l — transformers 4.57 加载 AWQ 权重时如需该内核, GPU 冒烟将给出真实错误, 届时按官方版本范围修复"
   }
  ],
  "ok": true,

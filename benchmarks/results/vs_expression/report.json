@@ -149,7 +149,7 @@
   "real": {
     "status": "ok",
     "license": "AGPL-v3 (Zenodo 1016050, MTG Vibrato Dataset)",
-    "data_root": "/dssg/home/acct-lyannan/cyrus.liu/violinsense/data_public/vibrato/extracted/Vibrato Dataset",
+    "data_root": "~/violinsense/data_public/vibrato/extracted/Vibrato Dataset",
     "split_note": "DEV=Carlos Vaquero single notes / TEST=MTG-Violin renders (source-grouped; only 2 groups \u2014 limitation disclosed)",
     "groups": {
       "dev_carlos_violin": {

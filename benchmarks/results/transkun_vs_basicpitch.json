@@ -22,17 +22,17 @@
  ],
  "job_id": "51473908",
  "audio": {
-  "wav": "/dssg/home/acct-lyannan/cyrus.liu/violinsense/violinsense-ai-studio-main/.claude/worktrees/agent-a3f773c30a47df73f/runs/transkun_vs_basicpitch/arpeggio.wav",
+  "wav": "~/violinsense/violinsense-ai-studio-main/.claude/worktrees/agent-a3f773c30a47df73f/runs/transkun_vs_basicpitch/arpeggio.wav",
   "bytes": 423404
  },
  "transkun": {
   "status": "OK",
-  "engine_python": "/dssg/home/acct-lyannan/cyrus.liu/venvs/vsomr/bin/python",
+  "engine_python": "~/venvs/vsomr/bin/python",
   "torch": "2.11.0+cpu",
   "device": "cpu",
   "wall_sec_incl_transcode": 12.11,
   "upstream_sec": 10.695,
-  "midi_path": "/dssg/home/acct-lyannan/cyrus.liu/violinsense/violinsense-ai-studio-main/.claude/worktrees/agent-a3f773c30a47df73f/runs/transkun_vs_basicpitch/transkun.mid",
+  "midi_path": "~/violinsense/violinsense-ai-studio-main/.claude/worktrees/agent-a3f773c30a47df73f/runs/transkun_vs_basicpitch/transkun.mid",
   "n_notes_est": 2,
   "precision": 1.0,
   "recall": 0.6667,

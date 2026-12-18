@@ -62,6 +62,20 @@ acceptance criteria, verified status. Update in place; no duplicate lists.
 | Workspace 资产互通(Z) | DONE | 七类资产/版本链/来源模块/项目归属/统一搜索/consent;0005 迁移;双模式;后端+前端+32 项 PG 测试+10 项浏览器冒烟 ALL_OK;集成侧终验裁定:环防御采 ancestor_ids 上行 CTE,拒收其幂等软删测试语义改动(改测试凑实现),实现动态复查(引用仍在→soft,解除→升级 hard),与 FK SET NULL 自洽(51481307 32/0);E2E 51481526 rc=0 |
 | GPU 51365401/02(omni/ace) | BLOCKED(排队) | a100 Priority 持续 PENDING;不重复提交 |
 
+### V1.0 Round 6 发布工程(2026-12-17, 基线 `3213567`; Agent D = P3 网站/产物 + P5 文档定版)
+
+| 任务 | 状态 | 证据 / 验收标准 |
+| --- | --- | --- |
+| Pages 配置与产物(P3) | DONE(产物+配置; 实机部署 PENDING_PI) | `docs/DEPLOY.md`(构建命令/输出目录/NODE_VERSION/VITE_API_BASE_URL 语义/部署验收清单);`web/public/_redirects` SPA 回退(`/*  /index.html  200`)实测进 dist;dist 完整性: 13 files + index 引用全解析 + 产物零敏感串(job **51496843** stage B);本仓库无 Cloudflare 凭证, 不伪造部署成功 |
+| Preview 可用性验证(P3) | DONE | job **51496843** @ `3213567` **overall_rc=0**:vite preview(纯静态=Pages 形态)九路由 chromium 全过 — 首页 Browser Local Mode、零 pageerror、Maestro/Studio-music/Upload/Scores 自托管文案在位;loopback uvicorn(零环境, 无 PG):`/api/v1/workspace/assets` 503 + `database_unavailable` 机读原因,浏览器端 Workspace 页如实显示 503 降级本地存储(degraded503=true)、不白屏 |
+| 安全边界审计(P3) | DONE | 运行时代码(web/src, web/public, dist 产物)与文档(/dssg、pi.sjtu、.ssh、password 样式串、nodeNNN 主机)零命中;`benchmarks/` 历史 9 处集群绝对路径脱敏为 home 相对(4 个证据 JSON + align_benchmark_v3_real.py 默认数据目录改 `$HOME` 约定布局 + VIOLINSENSE_MM_DATA 覆盖, 语义不变);scripts/*.sbatch 集群运维路径按既有 release-check 扫描约定豁免(非运行时/非文档) |
+| README 四形态重写(P5) | DONE | 三/四形态定位表(Web 公开体验版/Studio 自托管完整版/Research 科研线/Academy 教学线)+ 三档安装(浏览器即用/自托管 CPU/自托管 GPU)+ mermaid 架构图(零新依赖)+ 诚实降级契约说明 |
+| Release Notes v1.0.0-rc1(P5) | DONE | `docs/RELEASE_NOTES_v1.0.0-rc1.md`:能力按工作流如实列、科研正负并报(VAGI TEST 负结果、VS-Align Mozart 负结果保留)、已知限制 7 项(GPU 排队/docker/麦克风/MIDI 等)、证据索引、截图 6 张(来源 job 51482472 真实页面, `docs/screenshots/`) |
+| 25-skip 逐项台账(P5) | DONE | `docs/TESTING.md §6`:23× workspace PG(环境依赖, L2 真 PG 32/32 全覆盖)+ 2× OMR opt-in(专项作业覆盖);归类: 环境依赖 25 / 上层覆盖 23 / 硬件缺席 0;**0 项失败伪装**;独立复跑 job 51496843 stage E(rc=0, 471/25 @ `3213567`) |
+| 仓库卫生(AGENTS.md) | WIP | `scripts/cleanup_workspace.sh` dry-run 先行 → sacct 终态核对 → --apply;清单见 R6 报告 |
+| TODO/ACCEPTANCE 定版(P5) | DONE | 本节 + ACCEPTANCE.md R6 发布验收段(SHA 绑定, GPU/P0/P2 结果留主代理后补) |
+| GPU 51365401/02(omni/ace) | BLOCKED(排队) | a100 Priority 持续 PENDING;不重复提交;结果由主代理后补 |
+
 ## P2 — 自研训练
 
 | 任务 | 状态 | 验收标准 |

@@ -1,5 +1,23 @@
 # Changelog — ViolinSense AI Studio
 
+## [1.0.0-rc1] — 2026-12-17 · Public Release Candidate
+
+Full notes: [`docs/RELEASE_NOTES_v1.0.0-rc1.md`](./docs/RELEASE_NOTES_v1.0.0-rc1.md).
+
+- **Four product forms**: ViolinSense Web (public static build on Cloudflare Pages,
+  Browser Local Mode) / Studio (self-hosted FastAPI + PostgreSQL + optional GPU) /
+  Research (engines + benchmarks) / Academy (evidence-gated practice).
+- **R5-R6 workflows shipped**: Smart Score Studio (real Transkun/OMR/FluidSynth
+  chains), Workspace asset interop (7 kinds, version chains, dual persistence with
+  honest 503 degradation), Adaptive Ensemble (9-note closed-loop E2E), Design III
+  shell, Academy service, AI Maestro (evidence-grounded, zero fabricated metrics),
+  multi-objective Arranger, VS-Align V3 / VAGI / VS-Expression research line with
+  **negative results preserved**.
+- **Release engineering**: Cloudflare Pages config + SPA `_redirects`; dual-form
+  release verification (`scripts/preview_verify.sbatch`: vite preview + loopback
+  uvicorn); security boundary audit (cluster paths redacted from `benchmarks/`
+  evidence); 25-skip test ledger (`docs/TESTING.md §6`); alembic chain 0001→0005.
+
 ## [0.4.0] — Final Engineering & Commercial Workstation Upgrade
 
 ### Critical Fixes
