@@ -1,0 +1,2581 @@
+{
+ "engine": "engines.arrange.multi_objective.v1",
+ "git_sha": "db51a6c82edb483d6fff87f7a78dd42798b08b4a",
+ "slurm_job_id": "51477287",
+ "ablations": [
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 17.087055,
+   "difficulty_score_heuristic": 0.3287,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.888889,
+   "voice_crossings": 0,
+   "playability_cost": 14.1,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "violin",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 16.237055,
+   "difficulty_score_heuristic": 0.3287,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.888889,
+   "voice_crossings": 0,
+   "playability_cost": 14.1,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "violin",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 0.885747,
+   "difficulty_score_heuristic": 3.0447,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.888889,
+   "voice_crossings": 0,
+   "playability_cost": 47.1,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "violin",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 14.95,
+   "difficulty_score_heuristic": 0.3287,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.888889,
+   "voice_crossings": 0,
+   "playability_cost": 14.1,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "violin",
+   "target": "violin"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 4.028571,
+   "difficulty_score_heuristic": 0.0893,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.888889,
+   "voice_crossings": 0,
+   "playability_cost": 0.85,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "violin",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 3.178571,
+   "difficulty_score_heuristic": 0.0893,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.888889,
+   "voice_crossings": 0,
+   "playability_cost": 0.85,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "violin",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 3.078571,
+   "difficulty_score_heuristic": 0.2143,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.888889,
+   "voice_crossings": 0,
+   "playability_cost": 3.35,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "violin",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 1.7,
+   "difficulty_score_heuristic": 0.0893,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.888889,
+   "voice_crossings": 0,
+   "playability_cost": 0.85,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "violin",
+   "target": "piano"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 53.689429,
+   "difficulty_score_heuristic": 4.5493,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.888889,
+   "voice_crossings": 0,
+   "playability_cost": 51.6,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "violin",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 52.839429,
+   "difficulty_score_heuristic": 4.5493,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.888889,
+   "voice_crossings": 0,
+   "playability_cost": 51.6,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "violin",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 2.089429,
+   "difficulty_score_heuristic": 4.5493,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.888889,
+   "voice_crossings": 0,
+   "playability_cost": 51.6,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "violin",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 52.45,
+   "difficulty_score_heuristic": 4.5493,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.888889,
+   "voice_crossings": 0,
+   "playability_cost": 51.6,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "violin",
+   "target": "guitar"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 34.460583,
+   "difficulty_score_heuristic": 2.7993,
+   "melody_fidelity": 0.666667,
+   "harmony_fidelity": 0.666667,
+   "continuity_semitones": 6.0,
+   "voice_crossings": 1,
+   "playability_cost": 28.1,
+   "n_violations": 2,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "piano",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 33.260583,
+   "difficulty_score_heuristic": 2.7993,
+   "melody_fidelity": 0.666667,
+   "harmony_fidelity": 0.666667,
+   "continuity_semitones": 6.0,
+   "voice_crossings": 1,
+   "playability_cost": 28.1,
+   "n_violations": 2,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "piano",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 5.605846,
+   "difficulty_score_heuristic": 3.1323,
+   "melody_fidelity": 0.333333,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 7.5,
+   "voice_crossings": 0,
+   "playability_cost": 34.1,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "piano",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 34.3,
+   "difficulty_score_heuristic": 2.7993,
+   "melody_fidelity": 0.666667,
+   "harmony_fidelity": 0.666667,
+   "continuity_semitones": 6.0,
+   "voice_crossings": 1,
+   "playability_cost": 28.1,
+   "n_violations": 2,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "piano",
+   "target": "violin"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 4.312121,
+   "difficulty_score_heuristic": 0.8598,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 3.5,
+   "voice_crossings": 0,
+   "playability_cost": 1.9,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "piano",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 3.612121,
+   "difficulty_score_heuristic": 0.8598,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 3.5,
+   "voice_crossings": 0,
+   "playability_cost": 1.9,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "piano",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 2.345455,
+   "difficulty_score_heuristic": 0.9432,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 3.5,
+   "voice_crossings": 0,
+   "playability_cost": 11.95,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "piano",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 2.6,
+   "difficulty_score_heuristic": 0.8598,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 3.5,
+   "voice_crossings": 0,
+   "playability_cost": 1.9,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "piano",
+   "target": "piano"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 14.688788,
+   "difficulty_score_heuristic": 0.5765,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 3.5,
+   "voice_crossings": 0,
+   "playability_cost": 12.05,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "piano",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 13.988788,
+   "difficulty_score_heuristic": 0.5765,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 3.5,
+   "voice_crossings": 0,
+   "playability_cost": 12.05,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "piano",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 0.758788,
+   "difficulty_score_heuristic": 2.9265,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 3.5,
+   "voice_crossings": 0,
+   "playability_cost": 25.8,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "piano",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 12.75,
+   "difficulty_score_heuristic": 0.5765,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 3.5,
+   "voice_crossings": 0,
+   "playability_cost": 12.05,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "piano",
+   "target": "guitar"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 24.575,
+   "difficulty_score_heuristic": 3.0312,
+   "melody_fidelity": 0.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 7.0,
+   "voice_crossings": 0,
+   "playability_cost": 20.85,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "guitar",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 23.875,
+   "difficulty_score_heuristic": 3.0312,
+   "melody_fidelity": 0.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 7.0,
+   "voice_crossings": 0,
+   "playability_cost": 20.85,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "guitar",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 3.725,
+   "difficulty_score_heuristic": 3.0312,
+   "melody_fidelity": 0.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 7.0,
+   "voice_crossings": 0,
+   "playability_cost": 20.85,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "guitar",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 24.55,
+   "difficulty_score_heuristic": 3.0312,
+   "melody_fidelity": 0.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 7.0,
+   "voice_crossings": 0,
+   "playability_cost": 20.85,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "guitar",
+   "target": "violin"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 3.775,
+   "difficulty_score_heuristic": 0.0312,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 7.0,
+   "voice_crossings": 0,
+   "playability_cost": 0.7,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "guitar",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 3.075,
+   "difficulty_score_heuristic": 0.0312,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 7.0,
+   "voice_crossings": 0,
+   "playability_cost": 0.7,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "guitar",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 2.625,
+   "difficulty_score_heuristic": 3.0312,
+   "melody_fidelity": 0.333333,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 6.0,
+   "voice_crossings": 0,
+   "playability_cost": 12.6,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "guitar",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 1.4,
+   "difficulty_score_heuristic": 0.0312,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 7.0,
+   "voice_crossings": 0,
+   "playability_cost": 0.7,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "guitar",
+   "target": "piano"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 8.238333,
+   "difficulty_score_heuristic": 0.7646,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 7.0,
+   "voice_crossings": 0,
+   "playability_cost": 5.75,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "guitar",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 7.538333,
+   "difficulty_score_heuristic": 0.7646,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 7.0,
+   "voice_crossings": 0,
+   "playability_cost": 5.75,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "guitar",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 1.641667,
+   "difficulty_score_heuristic": 2.9479,
+   "melody_fidelity": 0.666667,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 6.0,
+   "voice_crossings": 0,
+   "playability_cost": 21.3,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "guitar",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 6.45,
+   "difficulty_score_heuristic": 0.7646,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 7.0,
+   "voice_crossings": 0,
+   "playability_cost": 5.75,
+   "n_violations": 0,
+   "piece_file": "ensemble_demo_piece.json",
+   "part": "guitar",
+   "target": "guitar"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 33.982147,
+   "difficulty_score_heuristic": 0.5223,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 2.428571,
+   "voice_crossings": 0,
+   "playability_cost": 30.3,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_folk_song.json",
+   "part": "melody",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 32.282147,
+   "difficulty_score_heuristic": 0.5223,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 2.428571,
+   "voice_crossings": 0,
+   "playability_cost": 30.3,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_folk_song.json",
+   "part": "melody",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 3.11225,
+   "difficulty_score_heuristic": 1.2347,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 2.428571,
+   "voice_crossings": 0,
+   "playability_cost": 35.9,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_folk_song.json",
+   "part": "melody",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 32.0,
+   "difficulty_score_heuristic": 0.5223,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 2.428571,
+   "voice_crossings": 0,
+   "playability_cost": 30.3,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_folk_song.json",
+   "part": "melody",
+   "target": "violin"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 5.949583,
+   "difficulty_score_heuristic": 0.1255,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 2.428571,
+   "voice_crossings": 0,
+   "playability_cost": 1.95,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_folk_song.json",
+   "part": "melody",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 4.249583,
+   "difficulty_score_heuristic": 0.1255,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 2.428571,
+   "voice_crossings": 0,
+   "playability_cost": 1.95,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_folk_song.json",
+   "part": "melody",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 3.90625,
+   "difficulty_score_heuristic": 0.2422,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 2.428571,
+   "voice_crossings": 0,
+   "playability_cost": 11.05,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_folk_song.json",
+   "part": "melody",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 3.65,
+   "difficulty_score_heuristic": 0.1255,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 2.428571,
+   "voice_crossings": 0,
+   "playability_cost": 1.95,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_folk_song.json",
+   "part": "melody",
+   "target": "piano"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 34.017583,
+   "difficulty_score_heuristic": 0.5405,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 2.428571,
+   "voice_crossings": 0,
+   "playability_cost": 30.35,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_folk_song.json",
+   "part": "melody",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 32.317583,
+   "difficulty_score_heuristic": 0.5405,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 2.428571,
+   "voice_crossings": 0,
+   "playability_cost": 30.35,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_folk_song.json",
+   "part": "melody",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 1.700417,
+   "difficulty_score_heuristic": 3.0005,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 2.428571,
+   "voice_crossings": 0,
+   "playability_cost": 66.05,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_folk_song.json",
+   "part": "melody",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 32.05,
+   "difficulty_score_heuristic": 0.5405,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 2.428571,
+   "voice_crossings": 0,
+   "playability_cost": 30.35,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_folk_song.json",
+   "part": "melody",
+   "target": "guitar"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 5.580714,
+   "difficulty_score_heuristic": 0.3991,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.333333,
+   "voice_crossings": 0,
+   "playability_cost": 3.3,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "soprano",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 5.380714,
+   "difficulty_score_heuristic": 0.3991,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.333333,
+   "voice_crossings": 0,
+   "playability_cost": 3.3,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "soprano",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 0.5175,
+   "difficulty_score_heuristic": 2.6031,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.333333,
+   "voice_crossings": 0,
+   "playability_cost": 13.7,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "soprano",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 3.5,
+   "difficulty_score_heuristic": 0.3991,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.333333,
+   "voice_crossings": 0,
+   "playability_cost": 3.3,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "soprano",
+   "target": "violin"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 2.75,
+   "difficulty_score_heuristic": 0.0625,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.333333,
+   "voice_crossings": 0,
+   "playability_cost": 0.2,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "soprano",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 2.55,
+   "difficulty_score_heuristic": 0.0625,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.333333,
+   "voice_crossings": 0,
+   "playability_cost": 0.2,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "soprano",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 2.45,
+   "difficulty_score_heuristic": 0.1875,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.333333,
+   "voice_crossings": 0,
+   "playability_cost": 1.2,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "soprano",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 0.4,
+   "difficulty_score_heuristic": 0.0625,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.333333,
+   "voice_crossings": 0,
+   "playability_cost": 0.2,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "soprano",
+   "target": "piano"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 11.38,
+   "difficulty_score_heuristic": 2.8375,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.333333,
+   "voice_crossings": 0,
+   "playability_cost": 11.05,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "soprano",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 11.18,
+   "difficulty_score_heuristic": 2.8375,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.333333,
+   "voice_crossings": 0,
+   "playability_cost": 11.05,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "soprano",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 0.33,
+   "difficulty_score_heuristic": 2.8375,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.333333,
+   "voice_crossings": 0,
+   "playability_cost": 11.05,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "soprano",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 11.25,
+   "difficulty_score_heuristic": 2.8375,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.333333,
+   "voice_crossings": 0,
+   "playability_cost": 11.05,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "soprano",
+   "target": "guitar"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 6.356209,
+   "difficulty_score_heuristic": 0.4922,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.0,
+   "voice_crossings": 0,
+   "playability_cost": 4.2,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "alto",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 6.206209,
+   "difficulty_score_heuristic": 0.4922,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.0,
+   "voice_crossings": 0,
+   "playability_cost": 4.2,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "alto",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 1.0525,
+   "difficulty_score_heuristic": 1.8719,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.0,
+   "voice_crossings": 0,
+   "playability_cost": 9.8,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "alto",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 4.35,
+   "difficulty_score_heuristic": 0.4922,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.0,
+   "voice_crossings": 0,
+   "playability_cost": 4.2,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "alto",
+   "target": "violin"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 2.65,
+   "difficulty_score_heuristic": 0.0625,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.0,
+   "voice_crossings": 0,
+   "playability_cost": 0.15,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "alto",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 2.5,
+   "difficulty_score_heuristic": 0.0625,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.0,
+   "voice_crossings": 0,
+   "playability_cost": 0.15,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "alto",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 2.4,
+   "difficulty_score_heuristic": 0.1875,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.0,
+   "voice_crossings": 0,
+   "playability_cost": 1.15,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "alto",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 0.3,
+   "difficulty_score_heuristic": 0.0625,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.0,
+   "voice_crossings": 0,
+   "playability_cost": 0.15,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "alto",
+   "target": "piano"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 7.75,
+   "difficulty_score_heuristic": 0.8125,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.0,
+   "voice_crossings": 0,
+   "playability_cost": 5.85,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "alto",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 7.6,
+   "difficulty_score_heuristic": 0.8125,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.0,
+   "voice_crossings": 0,
+   "playability_cost": 5.85,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "alto",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 0.22,
+   "difficulty_score_heuristic": 3.0875,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.0,
+   "voice_crossings": 0,
+   "playability_cost": 13.2,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "alto",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 6.0,
+   "difficulty_score_heuristic": 0.8125,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.0,
+   "voice_crossings": 0,
+   "playability_cost": 5.85,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "alto",
+   "target": "guitar"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 6.041538,
+   "difficulty_score_heuristic": 0.3856,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.666667,
+   "voice_crossings": 0,
+   "playability_cost": 3.7,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "tenor",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 5.791538,
+   "difficulty_score_heuristic": 0.3856,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.666667,
+   "voice_crossings": 0,
+   "playability_cost": 3.7,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "tenor",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 1.46,
+   "difficulty_score_heuristic": 1.4875,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.666667,
+   "voice_crossings": 0,
+   "playability_cost": 8.9,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "tenor",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 3.95,
+   "difficulty_score_heuristic": 0.3856,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.666667,
+   "voice_crossings": 0,
+   "playability_cost": 3.7,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "tenor",
+   "target": "violin"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 2.85,
+   "difficulty_score_heuristic": 0.0625,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.666667,
+   "voice_crossings": 0,
+   "playability_cost": 0.25,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "tenor",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 2.6,
+   "difficulty_score_heuristic": 0.0625,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.666667,
+   "voice_crossings": 0,
+   "playability_cost": 0.25,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "tenor",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 2.5,
+   "difficulty_score_heuristic": 0.1875,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.666667,
+   "voice_crossings": 0,
+   "playability_cost": 1.25,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "tenor",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 0.5,
+   "difficulty_score_heuristic": 0.0625,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.666667,
+   "voice_crossings": 0,
+   "playability_cost": 0.25,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "tenor",
+   "target": "piano"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 7.12,
+   "difficulty_score_heuristic": 0.2875,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.666667,
+   "voice_crossings": 0,
+   "playability_cost": 4.7,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "tenor",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 6.87,
+   "difficulty_score_heuristic": 0.2875,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.666667,
+   "voice_crossings": 0,
+   "playability_cost": 4.7,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "tenor",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 0.26,
+   "difficulty_score_heuristic": 2.9875,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.666667,
+   "voice_crossings": 0,
+   "playability_cost": 15.5,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "tenor",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 4.95,
+   "difficulty_score_heuristic": 0.2875,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.666667,
+   "voice_crossings": 0,
+   "playability_cost": 4.7,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "tenor",
+   "target": "guitar"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 36.809615,
+   "difficulty_score_heuristic": 3.262,
+   "melody_fidelity": 0.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.0,
+   "voice_crossings": 0,
+   "playability_cost": 31.85,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "bass",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 36.059615,
+   "difficulty_score_heuristic": 3.262,
+   "melody_fidelity": 0.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.0,
+   "voice_crossings": 0,
+   "playability_cost": 31.85,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "bass",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 4.959615,
+   "difficulty_score_heuristic": 3.262,
+   "melody_fidelity": 0.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.0,
+   "voice_crossings": 0,
+   "playability_cost": 31.85,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "bass",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 36.6,
+   "difficulty_score_heuristic": 3.262,
+   "melody_fidelity": 0.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.0,
+   "voice_crossings": 0,
+   "playability_cost": 31.85,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "bass",
+   "target": "violin"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 3.85,
+   "difficulty_score_heuristic": 0.0625,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.0,
+   "voice_crossings": 0,
+   "playability_cost": 0.75,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "bass",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 3.1,
+   "difficulty_score_heuristic": 0.0625,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.0,
+   "voice_crossings": 0,
+   "playability_cost": 0.75,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "bass",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 3.0,
+   "difficulty_score_heuristic": 0.1875,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.0,
+   "voice_crossings": 0,
+   "playability_cost": 1.75,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "bass",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 1.5,
+   "difficulty_score_heuristic": 0.0625,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.0,
+   "voice_crossings": 0,
+   "playability_cost": 0.75,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "bass",
+   "target": "piano"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 11.02,
+   "difficulty_score_heuristic": 0.6625,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.0,
+   "voice_crossings": 0,
+   "playability_cost": 8.4,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "bass",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 10.27,
+   "difficulty_score_heuristic": 0.6625,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.0,
+   "voice_crossings": 0,
+   "playability_cost": 8.4,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "bass",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 0.8,
+   "difficulty_score_heuristic": 2.9375,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.0,
+   "voice_crossings": 0,
+   "playability_cost": 19.7,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "bass",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 9.15,
+   "difficulty_score_heuristic": 0.6625,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.0,
+   "voice_crossings": 0,
+   "playability_cost": 8.4,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "bass",
+   "target": "guitar"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 65.162643,
+   "difficulty_score_heuristic": 0.6717,
+   "melody_fidelity": 0.958333,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 4.826087,
+   "voice_crossings": 0,
+   "playability_cost": 56.75,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_arpeggio_study.json",
+   "part": "arpeggio",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 59.612643,
+   "difficulty_score_heuristic": 0.6717,
+   "melody_fidelity": 0.958333,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 4.826087,
+   "voice_crossings": 0,
+   "playability_cost": 56.75,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_arpeggio_study.json",
+   "part": "arpeggio",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 7.336576,
+   "difficulty_score_heuristic": 2.0168,
+   "melody_fidelity": 0.958333,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 4.826087,
+   "voice_crossings": 0,
+   "playability_cost": 104.65,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_arpeggio_study.json",
+   "part": "arpeggio",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 63.3,
+   "difficulty_score_heuristic": 0.6717,
+   "melody_fidelity": 0.958333,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 4.826087,
+   "voice_crossings": 0,
+   "playability_cost": 56.75,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_arpeggio_study.json",
+   "part": "arpeggio",
+   "target": "violin"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 15.326812,
+   "difficulty_score_heuristic": 0.4665,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.347826,
+   "voice_crossings": 0,
+   "playability_cost": 7.15,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_arpeggio_study.json",
+   "part": "arpeggio",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 9.176812,
+   "difficulty_score_heuristic": 0.4665,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.347826,
+   "voice_crossings": 0,
+   "playability_cost": 7.15,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_arpeggio_study.json",
+   "part": "arpeggio",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 8.093478,
+   "difficulty_score_heuristic": 0.5707,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.347826,
+   "voice_crossings": 0,
+   "playability_cost": 30.5,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_arpeggio_study.json",
+   "part": "arpeggio",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 13.3,
+   "difficulty_score_heuristic": 0.4665,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.347826,
+   "voice_crossings": 0,
+   "playability_cost": 7.15,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_arpeggio_study.json",
+   "part": "arpeggio",
+   "target": "piano"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 80.750145,
+   "difficulty_score_heuristic": 1.6248,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.347826,
+   "voice_crossings": 0,
+   "playability_cost": 73.5,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_arpeggio_study.json",
+   "part": "arpeggio",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 74.600145,
+   "difficulty_score_heuristic": 1.6248,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.347826,
+   "voice_crossings": 0,
+   "playability_cost": 73.5,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_arpeggio_study.json",
+   "part": "arpeggio",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 6.161812,
+   "difficulty_score_heuristic": 2.9852,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.347826,
+   "voice_crossings": 0,
+   "playability_cost": 110.25,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_arpeggio_study.json",
+   "part": "arpeggio",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 79.65,
+   "difficulty_score_heuristic": 1.6248,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.347826,
+   "voice_crossings": 0,
+   "playability_cost": 73.5,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_arpeggio_study.json",
+   "part": "arpeggio",
+   "target": "guitar"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 44.717945,
+   "difficulty_score_heuristic": 1.6026,
+   "melody_fidelity": 0.909091,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 10.5,
+   "voice_crossings": 0,
+   "playability_cost": 37.35,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_romantic_leaps.json",
+   "part": "melody",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 39.467945,
+   "difficulty_score_heuristic": 1.6026,
+   "melody_fidelity": 0.909091,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 10.5,
+   "voice_crossings": 0,
+   "playability_cost": 37.35,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_romantic_leaps.json",
+   "part": "melody",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 5.883373,
+   "difficulty_score_heuristic": 3.0417,
+   "melody_fidelity": 0.818182,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.7,
+   "voice_crossings": 0,
+   "playability_cost": 76.55,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_romantic_leaps.json",
+   "part": "melody",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 43.6,
+   "difficulty_score_heuristic": 1.6026,
+   "melody_fidelity": 0.909091,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 10.5,
+   "voice_crossings": 0,
+   "playability_cost": 37.35,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_romantic_leaps.json",
+   "part": "melody",
+   "target": "violin"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 14.988485,
+   "difficulty_score_heuristic": 1.0144,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 12.9,
+   "voice_crossings": 0,
+   "playability_cost": 6.95,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_romantic_leaps.json",
+   "part": "melody",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 8.538485,
+   "difficulty_score_heuristic": 1.0144,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 12.9,
+   "voice_crossings": 0,
+   "playability_cost": 6.95,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_romantic_leaps.json",
+   "part": "melody",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 6.956667,
+   "difficulty_score_heuristic": 1.8667,
+   "melody_fidelity": 0.727273,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 4.1,
+   "voice_crossings": 0,
+   "playability_cost": 31.2,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_romantic_leaps.json",
+   "part": "melody",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 13.4,
+   "difficulty_score_heuristic": 1.0144,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 12.9,
+   "voice_crossings": 0,
+   "playability_cost": 6.95,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_romantic_leaps.json",
+   "part": "melody",
+   "target": "piano"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 64.794242,
+   "difficulty_score_heuristic": 3.3053,
+   "melody_fidelity": 0.818182,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 10.1,
+   "voice_crossings": 0,
+   "playability_cost": 57.5,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_romantic_leaps.json",
+   "part": "melody",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 59.744242,
+   "difficulty_score_heuristic": 3.3053,
+   "melody_fidelity": 0.818182,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 10.1,
+   "voice_crossings": 0,
+   "playability_cost": 57.5,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_romantic_leaps.json",
+   "part": "melody",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 6.730606,
+   "difficulty_score_heuristic": 3.3508,
+   "melody_fidelity": 0.818182,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 8.9,
+   "voice_crossings": 0,
+   "playability_cost": 67.15,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_romantic_leaps.json",
+   "part": "melody",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 64.55,
+   "difficulty_score_heuristic": 3.3053,
+   "melody_fidelity": 0.818182,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 10.1,
+   "voice_crossings": 0,
+   "playability_cost": 57.5,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_romantic_leaps.json",
+   "part": "melody",
+   "target": "guitar"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 19.157985,
+   "difficulty_score_heuristic": 0.49,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.875,
+   "voice_crossings": 0,
+   "playability_cost": 16.4,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_upper",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 18.407985,
+   "difficulty_score_heuristic": 0.49,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.875,
+   "voice_crossings": 0,
+   "playability_cost": 16.4,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_upper",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 0.836813,
+   "difficulty_score_heuristic": 2.8915,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.875,
+   "voice_crossings": 0,
+   "playability_cost": 39.8,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_upper",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 17.15,
+   "difficulty_score_heuristic": 0.49,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.875,
+   "voice_crossings": 0,
+   "playability_cost": 16.4,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_upper",
+   "target": "violin"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 3.771429,
+   "difficulty_score_heuristic": 0.1607,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.875,
+   "voice_crossings": 0,
+   "playability_cost": 0.75,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_upper",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 3.021429,
+   "difficulty_score_heuristic": 0.1607,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.875,
+   "voice_crossings": 0,
+   "playability_cost": 0.75,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_upper",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 2.921429,
+   "difficulty_score_heuristic": 0.2857,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.875,
+   "voice_crossings": 0,
+   "playability_cost": 3.0,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_upper",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 1.5,
+   "difficulty_score_heuristic": 0.1607,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.875,
+   "voice_crossings": 0,
+   "playability_cost": 0.75,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_upper",
+   "target": "piano"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 42.055238,
+   "difficulty_score_heuristic": 4.194,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.875,
+   "voice_crossings": 0,
+   "playability_cost": 40.35,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_upper",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 41.305238,
+   "difficulty_score_heuristic": 4.194,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.875,
+   "voice_crossings": 0,
+   "playability_cost": 40.35,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_upper",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 1.705238,
+   "difficulty_score_heuristic": 4.194,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.875,
+   "voice_crossings": 0,
+   "playability_cost": 40.35,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_upper",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 41.1,
+   "difficulty_score_heuristic": 4.194,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 1.875,
+   "voice_crossings": 0,
+   "playability_cost": 40.35,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_upper",
+   "target": "guitar"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 46.882761,
+   "difficulty_score_heuristic": 2.3965,
+   "melody_fidelity": 0.5,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.428571,
+   "voice_crossings": 0,
+   "playability_cost": 40.5,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_lower",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 44.982761,
+   "difficulty_score_heuristic": 2.3965,
+   "melody_fidelity": 0.5,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.428571,
+   "voice_crossings": 0,
+   "playability_cost": 40.5,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_lower",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 6.162857,
+   "difficulty_score_heuristic": 2.6714,
+   "melody_fidelity": 0.5,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.428571,
+   "voice_crossings": 0,
+   "playability_cost": 49.3,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_lower",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 46.4,
+   "difficulty_score_heuristic": 2.3965,
+   "melody_fidelity": 0.5,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 5.428571,
+   "voice_crossings": 0,
+   "playability_cost": 40.5,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_lower",
+   "target": "violin"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 5.323214,
+   "difficulty_score_heuristic": 0.1585,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 4.0,
+   "voice_crossings": 0,
+   "playability_cost": 1.65,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_lower",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 3.923214,
+   "difficulty_score_heuristic": 0.1585,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 4.0,
+   "voice_crossings": 0,
+   "playability_cost": 1.65,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_lower",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 3.585714,
+   "difficulty_score_heuristic": 0.2679,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 4.0,
+   "voice_crossings": 0,
+   "playability_cost": 8.9,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_lower",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 3.05,
+   "difficulty_score_heuristic": 0.1585,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 4.0,
+   "voice_crossings": 0,
+   "playability_cost": 1.65,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_lower",
+   "target": "piano"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 19.095714,
+   "difficulty_score_heuristic": 0.5054,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 4.0,
+   "voice_crossings": 0,
+   "playability_cost": 15.7,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_lower",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 17.695714,
+   "difficulty_score_heuristic": 0.5054,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 4.0,
+   "voice_crossings": 0,
+   "playability_cost": 15.7,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_lower",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 1.425714,
+   "difficulty_score_heuristic": 2.9679,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 4.0,
+   "voice_crossings": 0,
+   "playability_cost": 27.4,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_lower",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 17.1,
+   "difficulty_score_heuristic": 0.5054,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 4.0,
+   "voice_crossings": 0,
+   "playability_cost": 15.7,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_invention_two_voice.json",
+   "part": "voice_lower",
+   "target": "guitar"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 107.328063,
+   "difficulty_score_heuristic": 2.6524,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 0.5,
+   "continuity_semitones": 2.583333,
+   "voice_crossings": 4,
+   "playability_cost": 90.5,
+   "n_violations": 16,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "merged",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 105.778063,
+   "difficulty_score_heuristic": 2.6524,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 0.5,
+   "continuity_semitones": 2.583333,
+   "voice_crossings": 4,
+   "playability_cost": 90.5,
+   "n_violations": 16,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "merged",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 5.66375,
+   "difficulty_score_heuristic": 2.6078,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 2.25,
+   "voice_crossings": 0,
+   "playability_cost": 695.65,
+   "n_violations": 16,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "merged",
+   "target": "violin"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 107.05,
+   "difficulty_score_heuristic": 2.6524,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 0.5,
+   "continuity_semitones": 2.583333,
+   "voice_crossings": 4,
+   "playability_cost": 90.5,
+   "n_violations": 16,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "merged",
+   "target": "violin"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 16.878571,
+   "difficulty_score_heuristic": 1.0268,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 2.25,
+   "voice_crossings": 0,
+   "playability_cost": 13.95,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "merged",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 15.528571,
+   "difficulty_score_heuristic": 1.0268,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 2.25,
+   "voice_crossings": 0,
+   "playability_cost": 13.95,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "merged",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 2.669643,
+   "difficulty_score_heuristic": 1.3504,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 2.25,
+   "voice_crossings": 0,
+   "playability_cost": 28.35,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "merged",
+   "target": "piano"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 15.3,
+   "difficulty_score_heuristic": 1.0268,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 2.25,
+   "voice_crossings": 0,
+   "playability_cost": 13.95,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "merged",
+   "target": "piano"
+  },
+  {
+   "ablation": "full",
+   "disabled": [],
+   "total_objective": 76.845,
+   "difficulty_score_heuristic": 3.6188,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 2.416667,
+   "voice_crossings": 0,
+   "playability_cost": 73.9,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "merged",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_continuity",
+   "disabled": [
+    "w_smooth"
+   ],
+   "total_objective": 75.395,
+   "difficulty_score_heuristic": 3.6188,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 2.416667,
+   "voice_crossings": 0,
+   "playability_cost": 73.9,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "merged",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_fingering_cost",
+   "disabled": [
+    "w_fingering"
+   ],
+   "total_objective": 2.86,
+   "difficulty_score_heuristic": 3.5125,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 2.416667,
+   "voice_crossings": 0,
+   "playability_cost": 93.1,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "merged",
+   "target": "guitar"
+  },
+  {
+   "ablation": "no_difficulty_objective",
+   "disabled": [
+    "w_difficulty"
+   ],
+   "total_objective": 76.35,
+   "difficulty_score_heuristic": 3.6188,
+   "melody_fidelity": 1.0,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 2.416667,
+   "voice_crossings": 0,
+   "playability_cost": 73.9,
+   "n_violations": 0,
+   "piece_file": "vs_arrange_hymn_chorale.json",
+   "part": "merged",
+   "target": "guitar"
+  }
+ ]
+}

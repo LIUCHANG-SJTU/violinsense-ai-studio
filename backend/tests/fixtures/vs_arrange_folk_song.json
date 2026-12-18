@@ -1,0 +1,30 @@
+{
+ "title": "VS-Arrange Folk Song (original CC0-style test piece, diatonic narrow-range melody)",
+ "style_note": "单声部五声性民歌旋律; 窄音域 C4..A4; 用于跨乐器编配的单旋律基线 / monophonic pentatonic-style folk melody; narrow range C4..A4; single-melody baseline for cross-instrument arrangement",
+ "bpm": 100,
+ "parts": [
+  {
+   "part_id": "melody",
+   "program": 40,
+   "chan": 0,
+   "events": [
+    {"midi": 60, "onset_beats": 0.0, "dur_beats": 1.0},
+    {"midi": 62, "onset_beats": 1.0, "dur_beats": 0.5},
+    {"midi": 64, "onset_beats": 1.5, "dur_beats": 0.5},
+    {"midi": 67, "onset_beats": 2.0, "dur_beats": 1.0},
+    {"midi": 69, "onset_beats": 3.0, "dur_beats": 1.0},
+    {"midi": 67, "onset_beats": 4.0, "dur_beats": 2.0},
+    {"midi": 64, "onset_beats": 6.0, "dur_beats": 0.5},
+    {"midi": 62, "onset_beats": 6.5, "dur_beats": 0.5},
+    {"midi": 60, "onset_beats": 7.0, "dur_beats": 1.0},
+    {"midi": 62, "onset_beats": 8.0, "dur_beats": 1.0},
+    {"midi": 64, "onset_beats": 9.0, "dur_beats": 1.0},
+    {"midi": 62, "onset_beats": 10.0, "dur_beats": 2.0},
+    {"midi": 57, "onset_beats": 12.0, "dur_beats": 1.0},
+    {"midi": 60, "onset_beats": 13.0, "dur_beats": 1.0},
+    {"midi": 62, "onset_beats": 14.0, "dur_beats": 2.0}
+   ]
+  }
+ ],
+ "note_count_note": "melody 15 notes, monophonic"
+}
