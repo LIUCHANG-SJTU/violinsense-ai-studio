@@ -133,6 +133,10 @@
      系列实证: 旧阵 CompileError "section extends past end"; 构造的规范最小
      v128 模块 validate=true)。
    - 修复: 替换为按 WASM 规范构造的最小 v128.const 模块(同文件, 本分支)。
+   - 修复后闭环 (d) 全链 PASS @ Slurm 51557710: 能力检测 "Landmark engine
+     ready"; PoseLandmarker 真实推理 33 关键点(坐标域 [0,1]); 页内
+     MediaRecorder 实录 webm → 产品 motion-file-input 通道 → 引擎 VIDEO
+     模式逐帧推理 → 姿态指标面板实时出数(肘角 176.6° / 肩角 106.8°)。
 
 2. **[BLOCKED — IA 决策留 PI] 5 条路由无任何站内入口(孤儿页)**
    - `/performance`(Performance Practice)、`/studio-music`(AI Music Studio)、
