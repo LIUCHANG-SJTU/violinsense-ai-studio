@@ -116,7 +116,9 @@ export function TopNav({ onToggleSidebar, sidebarCollapsed, onToggleCollapse }: 
             className="btn-primary whitespace-nowrap px-3 py-1.5 text-xs"
           >
             <Icon name="mic" className="text-[15px]" />
-            <span>{lang === 'zh' ? '录制 / 分析' : 'Analyze'}</span>
+            {/* <sm 只留图标: 390px 移动端 TopNav 不再横向溢出(R6.4 抽验实证 80px) */}
+            {/* Icon-only below sm: kills the 390px TopNav overflow (R6.4 spot-check) */}
+            <span className="hidden sm:inline">{lang === 'zh' ? '录制 / 分析' : 'Analyze'}</span>
           </Link>
         </div>
       </div>
