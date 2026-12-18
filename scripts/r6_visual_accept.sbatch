@@ -187,11 +187,18 @@ export R6_JSON="$SLURM_SUBMIT_DIR/benchmarks/results/r6_visual"
 (cd web && node tests/e2e/r6-pages.mjs) 2>&1 | tail -70
 VIS_RC=${PIPESTATUS[0]}
 echo "VISUAL_ACCEPT_RC=$VIS_RC"
-[ "$VIS_RC" = "0" ] || FINAL_RC=1
 
 echo "== 7) uvicorn 误报审计(验收窗口内是否出现 DB 断连/未知表) =="
 UVERR=$(grep -c -E "AdminShutdown|UndefinedTable|Exception in ASGI" logs/r6_uvicorn_$SLURM_JOB_ID.log || true)
 echo "UVICORN_ERR_LINES=$UVERR"
-[ "$UVERR" = "0" ] || { echo "BACKEND_ERROR_DURING_WINDOW"; FINAL_RC=1; }
+# 终局裁决: 12 面全绿 且 后端窗口零异常 → rc=0(成功路径显式复位, 不许靠初值)
+# Final verdict: all pages green AND zero backend anomalies in-window -> rc=0
+# (explicit success reset — the initial value must never leak as the verdict).
+if [ "$VIS_RC" = "0" ] && [ "$UVERR" = "0" ]; then
+  FINAL_RC=0
+else
+  [ "$VIS_RC" != "0" ] && { echo "VISUAL_ACCEPT_FAILED"; FINAL_RC=1; }
+  [ "$UVERR" != "0" ] && { echo "BACKEND_ERROR_DURING_WINDOW"; FINAL_RC=1; }
+fi
 
 exit "$FINAL_RC"
