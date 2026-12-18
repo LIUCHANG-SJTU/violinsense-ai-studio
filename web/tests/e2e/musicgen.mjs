@@ -44,13 +44,26 @@ try {
   // 2) 填写真实 prompt 并提交
   await page.getByTestId('ms-prompt').fill('warm classical piece, expressive solo violin with soft piano accompaniment, gentle, acoustic')
   await page.getByTestId('ms-duration').fill('15')
-  await page.getByTestId('ms-submit').click()
-  console.log('MG1 SUBMITTED')
+  // 提交并捕获 job_id(UI 不自动刷新任务列表 — API 轮询为准, R6.5 修正)
+  const [resp] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/musicgen/generate') && r.status() === 200, { timeout: 30000 }),
+    page.getByTestId('ms-submit').click(),
+  ])
+  const accepted = await resp.json()
+  const jobId = accepted.job_id ?? accepted.id
+  assert.ok(jobId, `no job_id in accept response: ${JSON.stringify(accepted).slice(0, 200)}`)
+  console.log('MG1 SUBMITTED', jobId)
 
-  // 3) 等待 job succeeded(真实队列 + 加载 + 生成)
-  await page.waitForFunction(
-    () => document.body.textContent.includes('succeeded'),
-    null, { timeout: GEN_TIMEOUT })
+  // 3) API 轮询至 succeeded(真实队列 + 加载 + 生成), 再刷新 UI
+  const poll = await page.waitForFunction(async (jid) => {
+    const r = await fetch(`/api/v1/musicgen/jobs/${jid}`)
+    if (!r.ok) return null
+    const j = await r.json()
+    return j.status === 'succeeded' || j.status === 'failed' ? j.status : null
+  }, jobId, { timeout: GEN_TIMEOUT, polling: 2000 })
+  const finalStatus = await poll.jsonValue()
+  assert.strictEqual(finalStatus, 'succeeded', `job ended ${finalStatus}`)
+  await page.getByTestId('ms-refresh-jobs').click()
   console.log('MG2 JOB_SUCCEEDED')
 
   // 4) 音频块出现且 <audio> 元素带真实 src
