@@ -1,0 +1,39 @@
+{
+ "title": "VS-Arrange Arpeggio Study (original CC0-style test piece, broken-chord figuration)",
+ "style_note": "分解和弦琶音练习曲(a 小调, 半拍密度); 测试吉他弦位/换弦代价与小提琴换弦 / broken-chord arpeggio study in A minor at half-beat density; exercises guitar string/fret costs and violin string crossings",
+ "bpm": 120,
+ "parts": [
+  {
+   "part_id": "arpeggio",
+   "program": 24,
+   "chan": 0,
+   "events": [
+    {"midi": 57, "onset_beats": 0.0, "dur_beats": 0.5},
+    {"midi": 64, "onset_beats": 0.5, "dur_beats": 0.5},
+    {"midi": 69, "onset_beats": 1.0, "dur_beats": 0.5},
+    {"midi": 72, "onset_beats": 1.5, "dur_beats": 0.5},
+    {"midi": 69, "onset_beats": 2.0, "dur_beats": 0.5},
+    {"midi": 64, "onset_beats": 2.5, "dur_beats": 0.5},
+    {"midi": 60, "onset_beats": 3.0, "dur_beats": 0.5},
+    {"midi": 64, "onset_beats": 3.5, "dur_beats": 0.5},
+    {"midi": 55, "onset_beats": 4.0, "dur_beats": 0.5},
+    {"midi": 62, "onset_beats": 4.5, "dur_beats": 0.5},
+    {"midi": 67, "onset_beats": 5.0, "dur_beats": 0.5},
+    {"midi": 71, "onset_beats": 5.5, "dur_beats": 0.5},
+    {"midi": 67, "onset_beats": 6.0, "dur_beats": 0.5},
+    {"midi": 62, "onset_beats": 6.5, "dur_beats": 0.5},
+    {"midi": 53, "onset_beats": 7.0, "dur_beats": 0.5},
+    {"midi": 62, "onset_beats": 7.5, "dur_beats": 0.5},
+    {"midi": 57, "onset_beats": 8.0, "dur_beats": 0.5},
+    {"midi": 64, "onset_beats": 8.5, "dur_beats": 0.5},
+    {"midi": 69, "onset_beats": 9.0, "dur_beats": 0.5},
+    {"midi": 76, "onset_beats": 9.5, "dur_beats": 0.5},
+    {"midi": 72, "onset_beats": 10.0, "dur_beats": 0.5},
+    {"midi": 69, "onset_beats": 10.5, "dur_beats": 0.5},
+    {"midi": 64, "onset_beats": 11.0, "dur_beats": 0.5},
+    {"midi": 60, "onset_beats": 11.5, "dur_beats": 0.5}
+   ]
+  }
+ ],
+ "note_count_note": "24 notes, monophonic arpeggio, high density (2 notes/beat)"
+}

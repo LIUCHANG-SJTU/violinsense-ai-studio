@@ -1,0 +1,151 @@
+{
+ "engine": "engines.arrange.multi_objective.v1",
+ "git_sha": "db51a6c82edb483d6fff87f7a78dd42798b08b4a",
+ "slurm_job_id": "51477287",
+ "n_pieces": 13,
+ "n_runs_total": 429,
+ "solver_comparison_aggregate_by_solver": {
+  "greedy": {
+   "melody_fidelity": 0.904138,
+   "harmony_fidelity": 0.965812,
+   "pitch_ratio": 0.896659,
+   "rhythm_ratio": 1.0,
+   "continuity_semitones": 3.959257,
+   "voice_crossings": 0.25641,
+   "violations_unplayable": 0.564103,
+   "n_unplayable": 0.564103,
+   "solver_cost": 44.591026,
+   "time_ms": 0.362103,
+   "n_runs": 39
+  },
+  "dp": {
+   "melody_fidelity": 0.906469,
+   "harmony_fidelity": 0.965812,
+   "pitch_ratio": 0.9054,
+   "rhythm_ratio": 1.0,
+   "continuity_semitones": 3.883189,
+   "voice_crossings": 0.230769,
+   "violations_unplayable": 0.512821,
+   "n_unplayable": 0.512821,
+   "solver_cost": 41.066667,
+   "time_ms": 0.743154,
+   "n_runs": 39
+  },
+  "beam": {
+   "melody_fidelity": 0.893648,
+   "harmony_fidelity": 0.952991,
+   "pitch_ratio": 0.89899,
+   "rhythm_ratio": 1.0,
+   "continuity_semitones": 3.925924,
+   "voice_crossings": 0.333333,
+   "violations_unplayable": 0.512821,
+   "n_unplayable": 0.512821,
+   "solver_cost": 42.397436,
+   "time_ms": 0.609538,
+   "n_runs": 39
+  },
+  "group_beam": {
+   "melody_fidelity": 0.919289,
+   "harmony_fidelity": 0.978632,
+   "pitch_ratio": 0.907003,
+   "rhythm_ratio": 1.0,
+   "continuity_semitones": 3.827633,
+   "voice_crossings": 0.128205,
+   "playability_cost": 20.661538,
+   "difficulty_score_heuristic": 1.217833,
+   "violations_unplayable": 0.461538,
+   "n_unplayable": 0.461538,
+   "solver_cost": 24.77027,
+   "time_ms": 3.442692,
+   "n_runs": 39
+  },
+  "local_search": {
+   "melody_fidelity": 0.919289,
+   "harmony_fidelity": 0.978632,
+   "pitch_ratio": 0.907003,
+   "rhythm_ratio": 1.0,
+   "continuity_semitones": 3.827633,
+   "voice_crossings": 0.128205,
+   "playability_cost": 20.661538,
+   "difficulty_score_heuristic": 1.217833,
+   "violations_unplayable": 0.461538,
+   "n_unplayable": 0.461538,
+   "solver_cost": 24.77027,
+   "time_ms": 7.309897,
+   "n_runs": 39
+  },
+  "anneal": {
+   "melody_fidelity": 0.919289,
+   "harmony_fidelity": 0.978632,
+   "pitch_ratio": 0.907003,
+   "rhythm_ratio": 1.0,
+   "continuity_semitones": 3.827633,
+   "voice_crossings": 0.128205,
+   "playability_cost": 20.661538,
+   "difficulty_score_heuristic": 1.217833,
+   "violations_unplayable": 0.461538,
+   "n_unplayable": 0.461538,
+   "solver_cost": 24.77027,
+   "time_ms": 20.448692,
+   "n_runs": 39
+  }
+ },
+ "ablation_aggregate_by_ablation": {
+  "full": {
+   "total_objective": 24.77027,
+   "difficulty_score_heuristic": 1.217833,
+   "melody_fidelity": 0.919289,
+   "harmony_fidelity": 0.978632,
+   "continuity_semitones": 3.827633,
+   "voice_crossings": 0.128205,
+   "playability_cost": 20.661538,
+   "n_violations": 0.461538,
+   "n_runs": 39
+  },
+  "no_continuity": {
+   "total_objective": 23.172834,
+   "difficulty_score_heuristic": 1.217833,
+   "melody_fidelity": 0.919289,
+   "harmony_fidelity": 0.978632,
+   "continuity_semitones": 3.827633,
+   "voice_crossings": 0.128205,
+   "playability_cost": 20.661538,
+   "n_violations": 0.461538,
+   "n_runs": 39
+  },
+  "no_fingering_cost": {
+   "total_objective": 3.087633,
+   "difficulty_score_heuristic": 2.171885,
+   "melody_fidelity": 0.875777,
+   "harmony_fidelity": 1.0,
+   "continuity_semitones": 3.426778,
+   "voice_crossings": 0.0,
+   "playability_cost": 48.124359,
+   "n_violations": 0.410256,
+   "n_runs": 39
+  },
+  "no_difficulty_objective": {
+   "total_objective": 23.182051,
+   "difficulty_score_heuristic": 1.217833,
+   "melody_fidelity": 0.919289,
+   "harmony_fidelity": 0.978632,
+   "continuity_semitones": 3.827633,
+   "voice_crossings": 0.128205,
+   "playability_cost": 20.661538,
+   "n_violations": 0.461538,
+   "n_runs": 39
+  }
+ },
+ "pareto_distinctness_mean": {
+  "melody|playability": 0.011655,
+  "melody|difficulty": 0.53334,
+  "playability|difficulty": 0.526347
+ },
+ "pareto_all_candidates_distinct_rate": 0.051282,
+ "pareto_nondominated_rate": {
+  "melody": 1.0,
+  "playability": 1.0,
+  "difficulty": 1.0
+ },
+ "honesty_note": "difficulty_score_heuristic 为启发式估计, 未经专业演奏者验证 (difficulty is a heuristic estimate, never player-validated)"
+}

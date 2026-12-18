@@ -1,0 +1,52 @@
+{
+ "title": "VS-Arrange Hymn Chorale (original CC0-style test piece, 4-voice homophonic blocks)",
+ "style_note": "四声部圣咏式同节奏和弦块(C大调 I-IV-V-I); 测试和弦重配与音区角色保持 / four-voice homophonic hymn blocks in C major (I-IV-V-I); exercises chord revoicing and register-role preservation",
+ "bpm": 72,
+ "parts": [
+  {
+   "part_id": "soprano",
+   "program": 0,
+   "chan": 0,
+   "events": [
+    {"midi": 72, "onset_beats": 0.0, "dur_beats": 2.0},
+    {"midi": 71, "onset_beats": 2.0, "dur_beats": 2.0},
+    {"midi": 72, "onset_beats": 4.0, "dur_beats": 2.0},
+    {"midi": 74, "onset_beats": 6.0, "dur_beats": 2.0}
+   ]
+  },
+  {
+   "part_id": "alto",
+   "program": 0,
+   "chan": 1,
+   "events": [
+    {"midi": 67, "onset_beats": 0.0, "dur_beats": 2.0},
+    {"midi": 67, "onset_beats": 2.0, "dur_beats": 2.0},
+    {"midi": 67, "onset_beats": 4.0, "dur_beats": 2.0},
+    {"midi": 70, "onset_beats": 6.0, "dur_beats": 2.0}
+   ]
+  },
+  {
+   "part_id": "tenor",
+   "program": 0,
+   "chan": 2,
+   "events": [
+    {"midi": 64, "onset_beats": 0.0, "dur_beats": 2.0},
+    {"midi": 65, "onset_beats": 2.0, "dur_beats": 2.0},
+    {"midi": 64, "onset_beats": 4.0, "dur_beats": 2.0},
+    {"midi": 67, "onset_beats": 6.0, "dur_beats": 2.0}
+   ]
+  },
+  {
+   "part_id": "bass",
+   "program": 0,
+   "chan": 3,
+   "events": [
+    {"midi": 48, "onset_beats": 0.0, "dur_beats": 2.0},
+    {"midi": 53, "onset_beats": 2.0, "dur_beats": 2.0},
+    {"midi": 48, "onset_beats": 4.0, "dur_beats": 2.0},
+    {"midi": 43, "onset_beats": 6.0, "dur_beats": 2.0}
+   ]
+  }
+ ],
+ "note_count_note": "4 voices x 4 beats = 16 notes; each beat is a 4-note chord group (C-G-E-C / B-G-F-G / C-G-E-C / D-B-D-A pitch sets)"
+}

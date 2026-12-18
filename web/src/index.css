@@ -269,3 +269,29 @@
     letter-spacing: -0.01em;
   }
 }
+
+/* ============================================================
+ * Material Symbols 图标面守卫(R6, 配合 lib/webfonts.ts 静默加载器)
+ * Icon face guard — matches Google's own .material-symbols-outlined
+ * rules plus offline containment: if the icon font cannot load
+ * (offline/air-gapped host), raw ligature text is clipped inside a
+ * 1.35em box instead of blowing out buttons/layout. Zero console
+ * noise is produced either way; online rendering is unchanged.
+ * ============================================================ */
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  display: inline-block;
+  line-height: 1;
+  text-transform: none;
+  letter-spacing: normal;
+  word-wrap: normal;
+  white-space: nowrap;
+  direction: ltr;
+  overflow: hidden;
+  max-width: 1.35em;
+  vertical-align: middle;
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+}

@@ -180,7 +180,10 @@ export function Home() {
 
               {/* 双色衬线标题: 前半句 ink / 后半句 muted (Apple/ElevenLabs 手法) */}
               {/* Two-tone serif headline: leading clause ink, trailing clause muted */}
-              <h1 className="vs-editorial-title mt-5 text-4xl leading-[1.12] text-on-surface sm:text-5xl">
+              <h1
+                className="vs-editorial-title mt-5 text-4xl leading-[1.12] text-on-surface sm:text-5xl"
+                data-testid="landing-hero"
+              >
                 {lang === 'zh' ? (
                   <>
                     精密声学测量，
@@ -201,8 +204,8 @@ export function Home() {
               </p>
             </div>
 
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/practice" className="btn-primary">
+            <div className="mt-8 flex flex-wrap gap-3" data-testid="landing-hero-cta">
+              <Link to="/practice" className="btn-primary" data-testid="landing-cta-workstation">
                 <Icon name="graphic_eq" className="text-[18px]" />
                 <span>{lang === 'zh' ? '进入工作站' : 'Open Workstation'}</span>
               </Link>
@@ -368,6 +371,7 @@ export function Home() {
                     onClick={() => playTrack(tr)}
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-container text-on-primary-fixed transition-colors duration-150 hover:opacity-90"
                     title={lang === 'zh' ? '播放' : 'Play'}
+                    data-testid="landing-track-play"
                   >
                     <Icon name="play_arrow" fill className="text-[18px]" />
                   </button>

@@ -1,0 +1,92 @@
+{
+ "page": "motion",
+ "route": "/motion",
+ "pass": true,
+ "testids_checked": [
+  "motion-stage",
+  "motion-capability",
+  "motion-camera-start",
+  "motion-privacy",
+  "motion-experimental"
+ ],
+ "interactions": [
+  {
+   "name": "honest_capability_state",
+   "pass": true,
+   "detail": "blockBLOCKED: SIMD_UNSUPPORTED",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "blocked_not_ready_when_assets_missing",
+   "pass": true,
+   "detail": "blockBLOCKED: SIMD_UNSUPPORTED",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "camera_start_honest_error",
+   "pass": true,
+   "detail": "start disabled under BLOCKED (honest guard)",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "privacy_experimental_labels",
+   "pass": true,
+   "detail": "privacy=\"lockPrivacy: video frames and landmarks \" experimental=\"scienceExperimental: generic monocular l\"",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "themes_dark_light",
+   "pass": true,
+   "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}",
+   "consoleErrDelta": 0
+  }
+ ],
+ "tri_state": {
+  "loading": false,
+  "empty": false,
+  "error": false,
+  "note": "",
+  "evidence": [
+   "honest_capability_state",
+   "camera_start_honest_error"
+  ]
+ },
+ "console_errors": [],
+ "console_errors_error_injection": [],
+ "api_http_errors": [],
+ "theme": {
+  "switched": true,
+  "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}"
+ },
+ "responsive": {
+  "390": {
+   "clientWidth": 390,
+   "scrollWidth": 401,
+   "overflowPx": 11,
+   "ok": false,
+   "console_errors": 0
+  },
+  "1024": {
+   "clientWidth": 1024,
+   "scrollWidth": 1024,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 0
+  },
+  "1280": {
+   "clientWidth": 1280,
+   "scrollWidth": 1280,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 0
+  }
+ },
+ "screenshots": [
+  "motion_dark_1280.png",
+  "motion_1280.png",
+  "motion_1024.png",
+  "motion_390.png"
+ ],
+ "fail_count": 0,
+ "elapsed_ms": 5809
+}

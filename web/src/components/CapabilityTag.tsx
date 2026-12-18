@@ -13,7 +13,9 @@ const LABELS: Record<CapabilityBadge, { en: string; zh: string }> = {
   implemented: { en: 'Live in Browser', zh: '浏览器实机运行' },
   tested: { en: 'Verified Engine', zh: '已验证引擎' },
   backend_required: { en: 'Backend Required', zh: '需连接本地后端' },
-  gpu_planned: { en: 'GPU / SJTU Ready', zh: '需 GPU / SJTU 节点' },
+  // 诚实性契约(R6): 无 GPU 后端时能力标签不得写 Ready — 只能是 Planned/Unavailable。
+  // Honesty contract (R6): with no GPU backend the tag must never read "Ready".
+  gpu_planned: { en: 'GPU Unavailable (Planned)', zh: 'GPU 不可用(已规划)' },
   demo_sample: { en: 'Demo Sample', zh: '示例样本' },
 }
 

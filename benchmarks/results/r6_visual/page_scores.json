@@ -1,0 +1,131 @@
+{
+ "page": "scores",
+ "route": "/scores",
+ "pass": true,
+ "testids_checked": [
+  "audio-to-score-panel",
+  "audio-file-input",
+  "transcribe-submit",
+  "tx-status",
+  "ss-note-table",
+  "piano-roll",
+  "pr-cursor",
+  "ss-play-all",
+  "ss-undo"
+ ],
+ "interactions": [
+  {
+   "name": "initial_builtin_score_content",
+   "pass": true,
+   "detail": "builtin score piano roll rects=16 (empty state N/A: page always has content)",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "transcribe_submit_loading",
+   "pass": true,
+   "detail": "status: queued · cd0f2ee7…",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "transcribe_succeeded_real",
+   "pass": true,
+   "detail": "status: succeeded · cd0f2ee7…",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "note_table_rows",
+   "pass": true,
+   "detail": "rows=1",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "pianoroll_note_rects",
+   "pass": true,
+   "detail": "rects=1 real=1",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "staff_noteheads",
+   "pass": true,
+   "detail": "staff_notes=1",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "play_pause_stop_real",
+   "pass": true,
+   "detail": "cursor=1 stopBtn=true -> stopped, play button restored",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "edit_undo_real",
+   "pass": true,
+   "detail": "pitch 69 -> 67 -> undo -> 69",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "error_state_garbage_file",
+   "pass": true,
+   "detail": "honest failure surfaced: ",
+   "consoleErrDelta": 1
+  },
+  {
+   "name": "themes_dark_light",
+   "pass": true,
+   "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}",
+   "consoleErrDelta": 0
+  }
+ ],
+ "tri_state": {
+  "loading": true,
+  "empty": false,
+  "error": true,
+  "note": "",
+  "evidence": [
+   "transcribe_submit_loading",
+   "error_state_garbage_file"
+  ]
+ },
+ "console_errors": [],
+ "console_errors_error_injection": [
+  "console.error: Failed to load resource: the server responded with a status of 415 (Unsupported Media Type)"
+ ],
+ "api_http_errors": [
+  "415 /api/v1/transcribe"
+ ],
+ "theme": {
+  "switched": true,
+  "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}"
+ },
+ "responsive": {
+  "390": {
+   "clientWidth": 390,
+   "scrollWidth": 401,
+   "overflowPx": 11,
+   "ok": false,
+   "console_errors": 0
+  },
+  "1024": {
+   "clientWidth": 1024,
+   "scrollWidth": 1024,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 0
+  },
+  "1280": {
+   "clientWidth": 1280,
+   "scrollWidth": 1280,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 0
+  }
+ },
+ "screenshots": [
+  "scores_pianoroll_dark_1280.png",
+  "scores_light_1280.png",
+  "scores_1280.png",
+  "scores_1024.png",
+  "scores_390.png"
+ ],
+ "fail_count": 0,
+ "elapsed_ms": 42620
+}

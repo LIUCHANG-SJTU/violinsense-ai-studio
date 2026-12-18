@@ -1,0 +1,119 @@
+{
+ "page": "exam",
+ "route": "/exam",
+ "pass": true,
+ "testids_checked": [
+  "exam-academy",
+  "exam-total",
+  "exam-cap-check",
+  "exam-save",
+  "exam-history-empty",
+  "exam-clear-history",
+  "exam-scope-notice"
+ ],
+ "interactions": [
+  {
+   "name": "scope_notice_honest",
+   "pass": true,
+   "detail": "verified_userInternal training assessment only — NOT an official ABRSM result. This is a s",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "empty_history",
+   "pass": true,
+   "detail": "honest empty history",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "section_inputs_present",
+   "pass": true,
+   "detail": "6 section inputs by testid",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "marks_total_exact",
+   "pass": true,
+   "detail": "total=124 == 28+25+26+18+15+12=124",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "total_updates_live",
+   "pass": true,
+   "detail": "124 -> 129 live, restored to 124",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "cap_check_displayed",
+   "pass": true,
+   "detail": "Cap assertion: PASS (124 ≤ 150)",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "save_and_history",
+   "pass": true,
+   "detail": "history items=1",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "clear_history_back_to_empty",
+   "pass": true,
+   "detail": "cleared -> honest empty again",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "themes_dark_light",
+   "pass": true,
+   "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}",
+   "consoleErrDelta": 0
+  }
+ ],
+ "tri_state": {
+  "loading": false,
+  "empty": true,
+  "error": false,
+  "note": "",
+  "evidence": [
+   "scope_notice_honest",
+   "empty_history",
+   "clear_history_back_to_empty"
+  ]
+ },
+ "console_errors": [],
+ "console_errors_error_injection": [],
+ "api_http_errors": [],
+ "theme": {
+  "switched": true,
+  "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}"
+ },
+ "responsive": {
+  "390": {
+   "clientWidth": 390,
+   "scrollWidth": 401,
+   "overflowPx": 11,
+   "ok": false,
+   "console_errors": 0
+  },
+  "1024": {
+   "clientWidth": 1024,
+   "scrollWidth": 1024,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 0
+  },
+  "1280": {
+   "clientWidth": 1280,
+   "scrollWidth": 1280,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 0
+  }
+ },
+ "screenshots": [
+  "exam_dark_1280.png",
+  "exam_1280.png",
+  "exam_1024.png",
+  "exam_390.png"
+ ],
+ "fail_count": 0,
+ "elapsed_ms": 6665
+}
