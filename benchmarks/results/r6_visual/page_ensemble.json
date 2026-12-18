@@ -1,0 +1,93 @@
+{
+ "page": "ensemble",
+ "route": "/ensemble",
+ "pass": true,
+ "testids_checked": [
+  "adaptive-ensemble-panel",
+  "ae-start",
+  "ae-stop",
+  "ae-state",
+  "ae-ws-state",
+  "ae-engine-state",
+  "ae-voice"
+ ],
+ "interactions": [
+  {
+   "name": "panel_testids",
+   "pass": true,
+   "detail": "ae-* testids all present",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "start_real_session",
+   "pass": true,
+   "detail": "状态: IDLEcommitted: —实时 BPM: —不确定性: —调度器: —pending: —活跃声部: 0帧序号: — -> 状态: CONNECTINGcommitted: —实时 BPM: —不确定性: —调度器: —pending: —活跃声部: 0帧序号: —",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "stop_real",
+   "pass": true,
+   "detail": "state=状态: trackingcommitted: 0实时 BPM: —不确定性: 0.28调度器: FOLLOWpending: false活跃声部: 0帧序号: 1 startEnabled=true",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "mic_state_honest",
+   "pass": true,
+   "detail": "mic surface: idle",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "themes_dark_light",
+   "pass": true,
+   "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}",
+   "consoleErrDelta": 0
+  }
+ ],
+ "tri_state": {
+  "loading": true,
+  "empty": false,
+  "error": false,
+  "note": "",
+  "evidence": [
+   "mic_state_honest"
+  ]
+ },
+ "console_errors": [],
+ "console_errors_error_injection": [],
+ "api_http_errors": [],
+ "theme": {
+  "switched": true,
+  "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}"
+ },
+ "responsive": {
+  "390": {
+   "clientWidth": 390,
+   "scrollWidth": 401,
+   "overflowPx": 11,
+   "ok": false,
+   "console_errors": 0
+  },
+  "1024": {
+   "clientWidth": 1024,
+   "scrollWidth": 1024,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 0
+  },
+  "1280": {
+   "clientWidth": 1280,
+   "scrollWidth": 1280,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 0
+  }
+ },
+ "screenshots": [
+  "ensemble_dark_1280.png",
+  "ensemble_1280.png",
+  "ensemble_1024.png",
+  "ensemble_390.png"
+ ],
+ "fail_count": 0,
+ "elapsed_ms": 37501
+}

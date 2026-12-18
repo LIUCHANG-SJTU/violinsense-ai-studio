@@ -1,0 +1,102 @@
+{
+ "page": "maestro",
+ "route": "/maestro",
+ "pass": true,
+ "testids_checked": [
+  "maestro-studio",
+  "maestro-mode-banner",
+  "maestro-session-create",
+  "maestro-session-id",
+  "maestro-import-score",
+  "maestro-import-analysis",
+  "maestro-run-feedback",
+  "maestro-feedback-card",
+  "maestro-studio-error"
+ ],
+ "interactions": [
+  {
+   "name": "honest_mode_banner",
+   "pass": true,
+   "detail": "ruleRules-based feedback (GPU not connected) — deterministic tool orchestration, all numbe",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "session_create_real",
+   "pass": true,
+   "detail": "—",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "import_score_real",
+   "pass": true,
+   "detail": "Score notes: A Major Calibration Scale & Arpeggio (16)",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "error_state_import_empty_analysis",
+   "pass": true,
+   "detail": "no analyses on fresh profile -> import-analysis not rendered (honest)",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "run_feedback_real",
+   "pass": true,
+   "detail": "feedback cards with measured evidence (arrangement/rhythm, rules_engine); planItems=0 (honest: no acoustic take attached)",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "themes_dark_light",
+   "pass": true,
+   "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}",
+   "consoleErrDelta": 0
+  }
+ ],
+ "tri_state": {
+  "loading": true,
+  "empty": false,
+  "error": false,
+  "note": "",
+  "evidence": [
+   "honest_mode_banner",
+   "error_state_import_empty_analysis"
+  ]
+ },
+ "console_errors": [],
+ "console_errors_error_injection": [],
+ "api_http_errors": [],
+ "theme": {
+  "switched": true,
+  "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}"
+ },
+ "responsive": {
+  "390": {
+   "clientWidth": 390,
+   "scrollWidth": 401,
+   "overflowPx": 11,
+   "ok": false,
+   "console_errors": 0
+  },
+  "1024": {
+   "clientWidth": 1024,
+   "scrollWidth": 1024,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 0
+  },
+  "1280": {
+   "clientWidth": 1280,
+   "scrollWidth": 1280,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 0
+  }
+ },
+ "screenshots": [
+  "maestro_dark_1280.png",
+  "maestro_1280.png",
+  "maestro_1024.png",
+  "maestro_390.png"
+ ],
+ "fail_count": 0,
+ "elapsed_ms": 10929
+}

@@ -1,0 +1,97 @@
+{
+ "page": "research",
+ "route": "/research",
+ "pass": true,
+ "testids_checked": [
+  "research-page",
+  "research-run",
+  "research-export-csv",
+  "research-export-json",
+  "research-results"
+ ],
+ "interactions": [
+  {
+   "name": "exports_disabled_before_run",
+   "pass": true,
+   "detail": "CSV/JSON disabled with empty results (honest)",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "run_benchmark_real",
+   "pass": true,
+   "detail": "rows=4 after deterministic run",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "gpu_pending_label_honest",
+   "pass": true,
+   "detail": "GPU rows honestly labeled pending",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "export_csv_download",
+   "pass": true,
+   "detail": "download violinsense_bench_seed_42.csv 793B",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "export_json_download",
+   "pass": true,
+   "detail": "download violinsense_bench_seed_42.json 1270B",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "themes_dark_light",
+   "pass": true,
+   "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}",
+   "consoleErrDelta": 0
+  }
+ ],
+ "tri_state": {
+  "loading": true,
+  "empty": false,
+  "error": false,
+  "note": "",
+  "evidence": [
+   "gpu_pending_label_honest"
+  ]
+ },
+ "console_errors": [],
+ "console_errors_error_injection": [],
+ "api_http_errors": [],
+ "theme": {
+  "switched": true,
+  "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}"
+ },
+ "responsive": {
+  "390": {
+   "clientWidth": 390,
+   "scrollWidth": 401,
+   "overflowPx": 11,
+   "ok": false,
+   "console_errors": 0
+  },
+  "1024": {
+   "clientWidth": 1024,
+   "scrollWidth": 1024,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 0
+  },
+  "1280": {
+   "clientWidth": 1280,
+   "scrollWidth": 1280,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 0
+  }
+ },
+ "screenshots": [
+  "research_dark_1280.png",
+  "research_1280.png",
+  "research_1024.png",
+  "research_390.png"
+ ],
+ "fail_count": 0,
+ "elapsed_ms": 5897
+}

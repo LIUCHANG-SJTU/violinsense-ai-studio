@@ -1,7 +1,7 @@
 {
  "page": "landing",
  "route": "/",
- "pass": false,
+ "pass": true,
  "testids_checked": [
   "landing-hero",
   "landing-cta-workstation",
@@ -11,27 +11,32 @@
   {
    "name": "hero_testid",
    "pass": true,
-   "detail": "Precision acoustics, artistic tone."
+   "detail": "Precision acoustics, artistic tone.",
+   "consoleErrDelta": 0
   },
   {
    "name": "nav_to_practice",
    "pass": true,
-   "detail": "http://127.0.0.1:8918/practice"
+   "detail": "http://127.0.0.1:8919/practice",
+   "consoleErrDelta": 0
   },
   {
    "name": "lang_toggle_zh_en",
    "pass": true,
-   "detail": "en -> zh"
+   "detail": "en -> zh",
+   "consoleErrDelta": 0
   },
   {
    "name": "themes_dark_light",
    "pass": true,
-   "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}"
+   "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}",
+   "consoleErrDelta": 0
   },
   {
    "name": "empty_library_honest",
    "pass": true,
-   "detail": "fresh IndexedDB -> honest empty state"
+   "detail": "fresh IndexedDB -> honest empty state",
+   "consoleErrDelta": 0
   }
  ],
  "tri_state": {
@@ -43,42 +48,42 @@
    "empty_library_honest"
   ]
  },
- "console_errors": [
-  "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
-  "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
-  "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
-  "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
-  "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
-  "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
-  "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
-  "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID"
- ],
+ "console_errors": [],
+ "console_errors_error_injection": [],
  "api_http_errors": [],
  "theme": {
   "switched": true,
   "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}"
  },
  "responsive": {
+  "390": {
+   "clientWidth": 390,
+   "scrollWidth": 401,
+   "overflowPx": 11,
+   "ok": false,
+   "console_errors": 0
+  },
   "1024": {
    "clientWidth": 1024,
    "scrollWidth": 1024,
    "overflowPx": 0,
    "ok": true,
-   "console_errors": 2
+   "console_errors": 0
   },
   "1280": {
    "clientWidth": 1280,
    "scrollWidth": 1280,
    "overflowPx": 0,
    "ok": true,
-   "console_errors": 2
+   "console_errors": 0
   }
  },
  "screenshots": [
   "landing_dark_1280.png",
   "landing_1280.png",
-  "landing_1024.png"
+  "landing_1024.png",
+  "landing_390.png"
  ],
  "fail_count": 0,
- "elapsed_ms": 8023
+ "elapsed_ms": 7026
 }

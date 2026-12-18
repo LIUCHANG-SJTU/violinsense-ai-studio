@@ -1,0 +1,94 @@
+{
+ "page": "performance",
+ "route": "/performance",
+ "pass": true,
+ "testids_checked": [
+  "pp-record-start",
+  "pp-record-stop",
+  "pp-analyze",
+  "pp-analysis-summary",
+  "pp-history-empty",
+  "pp-frame-count",
+  "pp-analyze-error"
+ ],
+ "interactions": [
+  {
+   "name": "empty_history",
+   "pass": true,
+   "detail": "fresh profile -> honest empty history",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "analyze_without_take_error",
+   "pass": true,
+   "detail": "analyze disabled without recording (honest guard)",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "record_frames_grow",
+   "pass": true,
+   "detail": "frames 0 -> 3 then stopped",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "analyze_real_backend",
+   "pass": true,
+   "detail": "summary=\"\" perNoteRows=16 honestInsufficient=true",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "themes_dark_light",
+   "pass": true,
+   "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}",
+   "consoleErrDelta": 0
+  }
+ ],
+ "tri_state": {
+  "loading": true,
+  "empty": true,
+  "error": true,
+  "note": "",
+  "evidence": [
+   "empty_history",
+   "analyze_without_take_error"
+  ]
+ },
+ "console_errors": [],
+ "console_errors_error_injection": [],
+ "api_http_errors": [],
+ "theme": {
+  "switched": true,
+  "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}"
+ },
+ "responsive": {
+  "390": {
+   "clientWidth": 390,
+   "scrollWidth": 436,
+   "overflowPx": 46,
+   "ok": false,
+   "console_errors": 0
+  },
+  "1024": {
+   "clientWidth": 1024,
+   "scrollWidth": 1024,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 0
+  },
+  "1280": {
+   "clientWidth": 1280,
+   "scrollWidth": 1280,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 0
+  }
+ },
+ "screenshots": [
+  "performance_dark_1280.png",
+  "performance_1280.png",
+  "performance_1024.png",
+  "performance_390.png"
+ ],
+ "fail_count": 0,
+ "elapsed_ms": 38527
+}

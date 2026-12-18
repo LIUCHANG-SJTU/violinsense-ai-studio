@@ -1,0 +1,108 @@
+{
+ "page": "instrument-doctor",
+ "route": "/instrument-doctor",
+ "pass": true,
+ "testids_checked": [
+  "id-file-input",
+  "id-analyze",
+  "id-metrics",
+  "id-empty",
+  "id-error",
+  "id-waveform",
+  "id-tuning-meter",
+  "id-disclaimer"
+ ],
+ "interactions": [
+  {
+   "name": "empty_state",
+   "pass": true,
+   "detail": "honest empty state before upload",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "analyze_real_dsp",
+   "pass": true,
+   "detail": "Duration3.00 s22050 Hz · 66150 samplesRMS0.1414Peak0.2000Noise floor0.1413quietest 10% windowsSNR (linear)× 1.",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "waveform_real_pixels",
+   "pass": true,
+   "detail": "paintedPx=14464",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "tuning_verdict_440",
+   "pass": true,
+   "detail": "verdict=\"In tuneagainst 440 Hz reference (±5-cent tolerance; estimate\" meter=1",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "error_state_garbage",
+   "pass": true,
+   "detail": "Analysis failed (HTTP 415): cannot decode audio (Error opening <_io.BytesIO object at 0x14",
+   "consoleErrDelta": 2
+  },
+  {
+   "name": "themes_dark_light",
+   "pass": true,
+   "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}",
+   "consoleErrDelta": 0
+  }
+ ],
+ "tri_state": {
+  "loading": true,
+  "empty": true,
+  "error": true,
+  "note": "",
+  "evidence": [
+   "empty_state",
+   "error_state_garbage"
+  ]
+ },
+ "console_errors": [],
+ "console_errors_error_injection": [
+  "console.error: Failed to load resource: the server responded with a status of 415 (Unsupported Media Type)",
+  "console.error: Failed to load resource: the server responded with a status of 415 (Unsupported Media Type)"
+ ],
+ "api_http_errors": [
+  "415 /api/v1/audiotools/analyze",
+  "415 /api/v1/audiotools/analyze"
+ ],
+ "theme": {
+  "switched": true,
+  "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}"
+ },
+ "responsive": {
+  "390": {
+   "clientWidth": 390,
+   "scrollWidth": 401,
+   "overflowPx": 11,
+   "ok": false,
+   "console_errors": 0
+  },
+  "1024": {
+   "clientWidth": 1024,
+   "scrollWidth": 1024,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 0
+  },
+  "1280": {
+   "clientWidth": 1280,
+   "scrollWidth": 1280,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 0
+  }
+ },
+ "screenshots": [
+  "instrument-doctor_dark_1280.png",
+  "instrument-doctor_light_1280.png",
+  "instrument-doctor_1280.png",
+  "instrument-doctor_1024.png",
+  "instrument-doctor_390.png"
+ ],
+ "fail_count": 0,
+ "elapsed_ms": 6230
+}

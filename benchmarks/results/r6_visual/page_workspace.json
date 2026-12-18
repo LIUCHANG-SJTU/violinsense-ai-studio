@@ -1,0 +1,130 @@
+{
+ "page": "workspace",
+ "route": "/workspace",
+ "pass": true,
+ "testids_checked": [
+  "mw-list",
+  "mw-empty",
+  "mw-upload-input",
+  "mw-refresh",
+  "mw-search",
+  "mw-search-apply",
+  "mw-card",
+  "mw-download",
+  "mw-export-meta",
+  "mw-no-file-ref",
+  "mw-delete",
+  "mw-storage-mode"
+ ],
+ "interactions": [
+  {
+   "name": "storage_mode_shown",
+   "pass": true,
+   "detail": "Detecting storage tier…refreshRefresh / re-detectReserved in",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "empty_list",
+   "pass": true,
+   "detail": "fresh DB -> honest empty list",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "upload_real_pg_write",
+   "pass": true,
+   "detail": "cards=1 after analyze+save (server persistence)",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "search_filter_real",
+   "pass": true,
+   "detail": "filter->0 cards, clear->1 cards",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "refresh_real",
+   "pass": true,
+   "detail": "refresh keeps 1 cards",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "download_honest_no_fileref",
+   "pass": true,
+   "detail": "honest refusal shown (mw-no-file-ref visible=true)",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "export_meta_real_bytes",
+   "pass": true,
+   "detail": "workspace-asset-d50d03bf-5be6-4c38-b858-9398b6b643bd.json 1154B",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "save_version_real",
+   "pass": true,
+   "detail": "version saved; version-chain surfaces=1",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "delete_real",
+   "pass": true,
+   "detail": "2 -> 1 cards",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "themes_dark_light",
+   "pass": true,
+   "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}",
+   "consoleErrDelta": 0
+  }
+ ],
+ "tri_state": {
+  "loading": true,
+  "empty": true,
+  "error": false,
+  "note": "",
+  "evidence": [
+   "empty_list",
+   "download_honest_no_fileref"
+  ]
+ },
+ "console_errors": [],
+ "console_errors_error_injection": [],
+ "api_http_errors": [],
+ "theme": {
+  "switched": true,
+  "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}"
+ },
+ "responsive": {
+  "390": {
+   "clientWidth": 390,
+   "scrollWidth": 401,
+   "overflowPx": 11,
+   "ok": false,
+   "console_errors": 0
+  },
+  "1024": {
+   "clientWidth": 1024,
+   "scrollWidth": 1024,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 0
+  },
+  "1280": {
+   "clientWidth": 1280,
+   "scrollWidth": 1280,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 0
+  }
+ },
+ "screenshots": [
+  "workspace_dark_1280.png",
+  "workspace_light_1280.png",
+  "workspace_1280.png",
+  "workspace_1024.png",
+  "workspace_390.png"
+ ],
+ "fail_count": 0,
+ "elapsed_ms": 12626
+}

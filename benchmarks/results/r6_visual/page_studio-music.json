@@ -1,0 +1,101 @@
+{
+ "page": "studio-music",
+ "route": "/studio-music",
+ "pass": true,
+ "testids_checked": [
+  "ms-page",
+  "ms-prompt",
+  "ms-submit",
+  "ms-job-list",
+  "ms-job-empty",
+  "ms-refresh-jobs",
+  "ms-last-notice"
+ ],
+ "interactions": [
+  {
+   "name": "capability_probe_honest",
+   "pass": true,
+   "detail": "capability=available cuda=false (assertions branch on this real state)",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "empty_jobs",
+   "pass": true,
+   "detail": "honest empty job list",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "submit_honest_queue",
+   "pass": true,
+   "detail": "Queued, but ACE-Step is not configured on this host (capability=unavailable). The worker will honest-fail this job with ",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "job_lifecycle_per_real_state",
+   "pass": true,
+   "detail": "honest fail path: status=Failed with GPU-not-ready wording (CPU host, worker gate)",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "cancel_job_real",
+   "pass": true,
+   "detail": "cancel control not offered (recorded honestly)",
+   "consoleErrDelta": 0
+  },
+  {
+   "name": "themes_dark_light",
+   "pass": true,
+   "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}",
+   "consoleErrDelta": 0
+  }
+ ],
+ "tri_state": {
+  "loading": true,
+  "empty": true,
+  "error": true,
+  "note": "observed=available cuda=false",
+  "evidence": [
+   "capability_probe_honest",
+   "empty_jobs",
+   "submit_honest_queue"
+  ]
+ },
+ "console_errors": [],
+ "console_errors_error_injection": [],
+ "api_http_errors": [],
+ "theme": {
+  "switched": true,
+  "detail": "{\"dark_bg\":\"rgb(21, 22, 24)\",\"light_bg\":\"rgb(234, 229, 217)\",\"switched\":true}"
+ },
+ "responsive": {
+  "390": {
+   "clientWidth": 390,
+   "scrollWidth": 401,
+   "overflowPx": 11,
+   "ok": false,
+   "console_errors": 0
+  },
+  "1024": {
+   "clientWidth": 1024,
+   "scrollWidth": 1024,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 0
+  },
+  "1280": {
+   "clientWidth": 1280,
+   "scrollWidth": 1280,
+   "overflowPx": 0,
+   "ok": true,
+   "console_errors": 0
+  }
+ },
+ "screenshots": [
+  "studio-music_dark_1280.png",
+  "studio-music_1280.png",
+  "studio-music_1024.png",
+  "studio-music_390.png"
+ ],
+ "fail_count": 0,
+ "elapsed_ms": 38654
+}

@@ -1,0 +1,259 @@
+{
+ "generated_at": "2026-12-18T08:11:34.106Z",
+ "base": "http://127.0.0.1:8919",
+ "pages": 12,
+ "passed": 12,
+ "failed": 0,
+ "results": [
+  {
+   "page": "landing",
+   "route": "/",
+   "pass": true,
+   "fails": 0,
+   "console_errors": 0,
+   "tri_state": {
+    "loading": false,
+    "empty": true,
+    "error": false,
+    "note": "landing 为静态品牌页, loading/error 态以渲染完成与诚实空态代替; track-play 按钮在 /studio 曲库流验证",
+    "evidence": [
+     "empty_library_honest"
+    ]
+   },
+   "theme": true,
+   "responsive_1280_ok": true,
+   "responsive_1024_ok": true,
+   "responsive_390_ok": false
+  },
+  {
+   "page": "scores",
+   "route": "/scores",
+   "pass": true,
+   "fails": 0,
+   "console_errors": 0,
+   "tri_state": {
+    "loading": true,
+    "empty": false,
+    "error": true,
+    "note": "",
+    "evidence": [
+     "transcribe_submit_loading",
+     "error_state_garbage_file"
+    ]
+   },
+   "theme": true,
+   "responsive_1280_ok": true,
+   "responsive_1024_ok": true,
+   "responsive_390_ok": false
+  },
+  {
+   "page": "studio",
+   "route": "/studio",
+   "pass": true,
+   "fails": 0,
+   "console_errors": 0,
+   "tri_state": {
+    "loading": true,
+    "empty": false,
+    "error": true,
+    "note": "",
+    "evidence": [
+     "gpu_submit_honest_fail"
+    ]
+   },
+   "theme": true,
+   "responsive_1280_ok": true,
+   "responsive_1024_ok": true,
+   "responsive_390_ok": false
+  },
+  {
+   "page": "ensemble",
+   "route": "/ensemble",
+   "pass": true,
+   "fails": 0,
+   "console_errors": 0,
+   "tri_state": {
+    "loading": true,
+    "empty": false,
+    "error": false,
+    "note": "",
+    "evidence": [
+     "mic_state_honest"
+    ]
+   },
+   "theme": true,
+   "responsive_1280_ok": true,
+   "responsive_1024_ok": true,
+   "responsive_390_ok": false
+  },
+  {
+   "page": "performance",
+   "route": "/performance",
+   "pass": true,
+   "fails": 0,
+   "console_errors": 0,
+   "tri_state": {
+    "loading": true,
+    "empty": true,
+    "error": true,
+    "note": "",
+    "evidence": [
+     "empty_history",
+     "analyze_without_take_error"
+    ]
+   },
+   "theme": true,
+   "responsive_1280_ok": true,
+   "responsive_1024_ok": true,
+   "responsive_390_ok": false
+  },
+  {
+   "page": "studio-music",
+   "route": "/studio-music",
+   "pass": true,
+   "fails": 0,
+   "console_errors": 0,
+   "tri_state": {
+    "loading": true,
+    "empty": true,
+    "error": true,
+    "note": "observed=available cuda=false",
+    "evidence": [
+     "capability_probe_honest",
+     "empty_jobs",
+     "submit_honest_queue"
+    ]
+   },
+   "theme": true,
+   "responsive_1280_ok": true,
+   "responsive_1024_ok": true,
+   "responsive_390_ok": false
+  },
+  {
+   "page": "maestro",
+   "route": "/maestro",
+   "pass": true,
+   "fails": 0,
+   "console_errors": 0,
+   "tri_state": {
+    "loading": true,
+    "empty": false,
+    "error": false,
+    "note": "",
+    "evidence": [
+     "honest_mode_banner",
+     "error_state_import_empty_analysis"
+    ]
+   },
+   "theme": true,
+   "responsive_1280_ok": true,
+   "responsive_1024_ok": true,
+   "responsive_390_ok": false
+  },
+  {
+   "page": "exam",
+   "route": "/exam",
+   "pass": true,
+   "fails": 0,
+   "console_errors": 0,
+   "tri_state": {
+    "loading": false,
+    "empty": true,
+    "error": false,
+    "note": "",
+    "evidence": [
+     "scope_notice_honest",
+     "empty_history",
+     "clear_history_back_to_empty"
+    ]
+   },
+   "theme": true,
+   "responsive_1280_ok": true,
+   "responsive_1024_ok": true,
+   "responsive_390_ok": false
+  },
+  {
+   "page": "motion",
+   "route": "/motion",
+   "pass": true,
+   "fails": 0,
+   "console_errors": 0,
+   "tri_state": {
+    "loading": false,
+    "empty": false,
+    "error": false,
+    "note": "",
+    "evidence": [
+     "honest_capability_state",
+     "camera_start_honest_error"
+    ]
+   },
+   "theme": true,
+   "responsive_1280_ok": true,
+   "responsive_1024_ok": true,
+   "responsive_390_ok": false
+  },
+  {
+   "page": "instrument-doctor",
+   "route": "/instrument-doctor",
+   "pass": true,
+   "fails": 0,
+   "console_errors": 0,
+   "tri_state": {
+    "loading": true,
+    "empty": true,
+    "error": true,
+    "note": "",
+    "evidence": [
+     "empty_state",
+     "error_state_garbage"
+    ]
+   },
+   "theme": true,
+   "responsive_1280_ok": true,
+   "responsive_1024_ok": true,
+   "responsive_390_ok": false
+  },
+  {
+   "page": "research",
+   "route": "/research",
+   "pass": true,
+   "fails": 0,
+   "console_errors": 0,
+   "tri_state": {
+    "loading": true,
+    "empty": false,
+    "error": false,
+    "note": "",
+    "evidence": [
+     "gpu_pending_label_honest"
+    ]
+   },
+   "theme": true,
+   "responsive_1280_ok": true,
+   "responsive_1024_ok": true,
+   "responsive_390_ok": false
+  },
+  {
+   "page": "workspace",
+   "route": "/workspace",
+   "pass": true,
+   "fails": 0,
+   "console_errors": 0,
+   "tri_state": {
+    "loading": true,
+    "empty": true,
+    "error": false,
+    "note": "",
+    "evidence": [
+     "empty_list",
+     "download_honest_no_fileref"
+    ]
+   },
+   "theme": true,
+   "responsive_1280_ok": true,
+   "responsive_1024_ok": true,
+   "responsive_390_ok": false
+  }
+ ]
+}
