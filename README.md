@@ -15,7 +15,7 @@ studio boots in **Browser Local Mode** and every note you record stays on your m
 
 | Form | What it is | Where |
 | :--- | :--- | :--- |
-| **ViolinSense Web** (public experience) | Static SPA served from Cloudflare Pages. Full Browser Local Mode: tuner, vibrato, metronome, Web MIDI piano, guitar DP, Score Studio, exam self-checks, procedural synth, browser DSP, IndexedDB persistence. Server-only panels honestly show what they need instead of pretending. | <https://violinsense-ai-studio.pages.dev> — zero install |
+| **ViolinSense Web** (public experience) | Static SPA served from Cloudflare Pages. Full Browser Local Mode: tuner, vibrato, metronome, Web MIDI piano, guitar DP, Score Studio, exam self-checks, procedural synth, browser DSP, IndexedDB persistence. Server-only panels honestly show what they need instead of pretending. | <https://violinsense-ai-studio.pages.dev> — zero install (live deployment currently serves a pre-v1.0 build; redeploy per [`docs/DEPLOY.md`](./docs/DEPLOY.md) is pending with the site owner) |
 | **ViolinSense Studio** (self-hosted, complete) | The same SPA + your own **FastAPI + PostgreSQL** backend: persistent workspace asset library, async transcription job queue (Basic Pitch ONNX / Transkun), FluidSynth ensemble rendering, OMR (Audiveris CLI), multi-objective arrangement, Academy service. | This repo, [Quick Start](#quick-start) |
 | **ViolinSense Research** (科研线) | Reproducible algorithm line: score following (VS-Align V3), expression analysis, multi-objective arrangement, VAGI harmonic inference — with honest benchmark archives incl. negative results. | `engines/` + `benchmarks/` + `scripts/*.sbatch`, see [`docs/RESEARCH_ALGORITHMS.md`](./docs/RESEARCH_ALGORITHMS.md) |
 | **ViolinSense Academy** (教学线) | Evidence-gated practice academy: tasks exist only after real measurements; ABRSM self-checks are explicitly *not* official grades. | `/exam` + `/exams` routes, `backend/app/api/academy.py` |
@@ -147,7 +147,7 @@ Current status and the honest skip ledger (25 skips, each classified):
 
 Repository code: MIT (see `LICENSE`). Third-party components and their isolation
 boundaries (AGPL Audiveris as external CLI, LGPL FluidSynth as system library,
-Apache-2.0/ITS models) are inventoried in
+Apache-2.0/Qwen model families) are inventoried in
 [`THIRD_PARTY_LICENSES.md`](./THIRD_PARTY_LICENSES.md). Model weights and the
 GeneralUser GS soundfont are downloaded at deploy time, SHA256-locked, and never
 committed.

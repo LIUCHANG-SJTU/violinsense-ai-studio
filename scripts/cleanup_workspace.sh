@@ -85,13 +85,16 @@ for prefix in ut pg int txi bp pb smoke dl gpu omni ace omnichk probe vfy web ex
 done
 
 # --- 2. 缓存目录 --------------------------------------------------------------
+# 计数器纪律: while 循环若处于 find|while 管道中会进子 shell, delete() 里的
+# 计数自增全部丢失(2026-12-18 R6 实测: 26 项 WOULD-DEL 但 summary 报 0)。
+# 用 process substitution 保持循环在主 shell → 计数与删除一一对应。
 echo "== 2. caches (__pycache__ / .pytest_cache) =="
-find "$ROOT" -type d \( -name "__pycache__" -o -name ".pytest_cache" \) \
-  -not -path "*/node_modules/*" -print0 2>/dev/null | while IFS= read -r -d '' d; do
+while IFS= read -r -d '' d; do
   # 10 分钟内被写入 = 可能有作业正在使用 → 跳过(缓存清理不影响当前作业)
   [ -n "$(find "$d" -maxdepth 0 -mmin -10 2>/dev/null)" ] && { echo "  SKIP $d (touched <10min)"; continue; }
   delete "$d"
-done
+done < <(find "$ROOT" -type d \( -name "__pycache__" -o -name ".pytest_cache" \) \
+  -not -path "*/node_modules/*" -print0 2>/dev/null)
 
 # --- 3. 测试数据库实例: 仅清理"本仓库创建的 job 隔离实例"且无进程占用 ----------
 echo "== 3. job-scoped test DB instances (verify no live process) =="

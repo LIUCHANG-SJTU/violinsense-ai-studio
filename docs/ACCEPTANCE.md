@@ -191,9 +191,9 @@ sbatch scripts/preview_verify.sbatch                             # R6 发布双�
 | Provider | 路径 | 状态 | 证据 |
 | --- | --- | --- | --- |
 | ACE-Step 1.5 | GPU(A100) | **Functional** — RTF 0.35–0.43, 峰值 10.5 GiB | GPU smoke job **51499198** |
-| ACE-Step 1.5 | CPU | **Functional-async** — RTF 3.15–5.30 | CPU pilot job **51539503** |
-| Qwen2.5-Omni | CPU | **Functional** — 音频理解中文输出实证;Thinker 路径;Talker 暂禁 | R6.4 F 线 |
-| Qwen2.5-Omni | GPU(AWQ) | **Blocked** — AWQ 加载断言失败 | R6.4 |
+| ACE-Step 1.5 | CPU | **Functional-async** — RTF 3.15–5.30(六轮交叉验证) | CPU pilot job **51539503** |
+| Qwen2.5-Omni | CPU | **Functional** — 音频理解中文输出实证;Thinker 路径;Talker 暂禁(CPU 反量化绕开 AWQ 加载) | R6.4 F 线 |
+| Qwen2.5-Omni | GPU(AWQ) | **Blocked** — AWQ 加载断言失败(CPU 反量化为绕行路径, 非 GPU 修复) | R6.4 |
 
 - 全链接线: `415ce40`(musicgen worker 真实 ACE 推理;env 契约
   `VIOLINSENSE_ACE_REPO` + `ACE_STEP_MODEL_PATH` + `MUSICGEN_DEVICE`;

@@ -72,9 +72,9 @@ acceptance criteria, verified status. Update in place; no duplicate lists.
 | README 四形态重写(P5) | DONE | 三/四形态定位表(Web 公开体验版/Studio 自托管完整版/Research 科研线/Academy 教学线)+ 三档安装(浏览器即用/自托管 CPU/自托管 GPU)+ mermaid 架构图(零新依赖)+ 诚实降级契约说明 |
 | Release Notes v1.0.0-rc1(P5) | DONE | `docs/RELEASE_NOTES_v1.0.0-rc1.md`:能力按工作流如实列、科研正负并报(VAGI TEST 负结果、VS-Align Mozart 负结果保留)、已知限制 7 项(GPU 排队/docker/麦克风/MIDI 等)、证据索引、截图 6 张(来源 job 51482472 真实页面, `docs/screenshots/`) |
 | 25-skip 逐项台账(P5) | DONE | `docs/TESTING.md §6`:23× workspace PG(环境依赖, L2 真 PG 32/32 全覆盖)+ 2× OMR opt-in(专项作业覆盖);归类: 环境依赖 25 / 上层覆盖 23 / 硬件缺席 0;**0 项失败伪装**;独立复跑 job 51496843 stage E(rc=0, 471/25 @ `3213567`) |
-| 仓库卫生(AGENTS.md) | WIP | `scripts/cleanup_workspace.sh` dry-run 先行 → sacct 终态核对 → --apply;清单见 R6 报告 |
+| 仓库卫生(AGENTS.md) | DONE | `scripts/cleanup_workspace.sh` dry-run → review → sacct/squeue 核对(活跃作业 51535881/51541643/51536069/51540608 由脚本内置保护)→ --apply: **删除 26 项**(全部为本 worktree gitignored 的 `__pycache__`/`.pytest_cache`, ~104K;删除后复查 0 残留);logs/测试 DB 实例/临时口令三类零候选;发现并修复计数器缺陷(find\|while 管道子 shell 丢计数 → process substitution);GPFS 盘点(信息项): inodes≈11.4 万 / disk≈5.0 GB( violinsense 全域);跟踪文件禁入零命中(QA L8 同口径) |
 | TODO/ACCEPTANCE 定版(P5) | DONE | 本节 + ACCEPTANCE.md R6 发布验收段(SHA 绑定, GPU/P0/P2 结果留主代理后补) |
-| GPU 双模型线(R6.4 F/G) | WIP(ACE 全链就绪, 真实 E2E 等 GPU 排到) | ACE-Step GPU smoke job **51499198**: RTF 0.35–0.43 / 10.5 GiB(A100)→ **Functional**;CPU pilot job **51539503**: RTF 3.15–5.30 → Functional-async;**接线 `415ce40`** musicgen worker(AceStepHandler+LLMHandler+generate_music→attempt_dir/out.wav; env 契约 VIOLINSENSE_ACE_REPO+ACE_STEP_MODEL_PATH+MUSICGEN_DEVICE, 缺失即诚实 RuntimeError; 输出=有限值+非静音);Qwen2.5-Omni CPU **Functional**(音频理解中文输出实证, Thinker 路径; Talker 暂禁);Omni GPU **Blocked**(AWQ 断言) — 最终验收行由主代理绑定 |
+| GPU 双模型线(R6.4 F/G) | WIP(ACE 全链就绪, 真实 E2E 等 GPU 排到) | ACE-Step GPU smoke job **51499198**: RTF 0.35–0.43 / 10.5 GiB(A100)→ **Functional**;CPU pilot job **51539503**: RTF 3.15–5.30(六轮交叉验证)→ Functional-async;**接线 `415ce40`** musicgen worker(AceStepHandler+LLMHandler+generate_music→attempt_dir/out.wav; env 契约 VIOLINSENSE_ACE_REPO+ACE_STEP_MODEL_PATH+MUSICGEN_DEVICE, 缺失即诚实 RuntimeError; 输出=有限值+非静音);Qwen2.5-Omni CPU **Functional**(音频理解中文输出实证, Thinker 路径; Talker 暂禁; CPU 反量化绕开 AWQ 加载);Omni GPU **Blocked**(AWQ 断言) — 最终验收行由主代理绑定 |
 
 ## P2 — 自研训练
 

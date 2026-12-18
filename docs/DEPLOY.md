@@ -31,14 +31,14 @@ GitHub 仓库 `LIUCHANG-SJTU/violinsense-ai-studio`,分支 `main`(或集成分�
 | Build command | `cd web && npm ci --no-audit --no-fund && npm run build` |
 | Build output directory | `web/dist` |
 | Root directory | 仓库根(默认, 留空)/ repo root (default) |
-| NODE_VERSION(环境变量) | `20`(Vite 5 要求 Node ≥ 18; 显式 pin 防止构建镜像漂移) |
+| NODE_VERSION(环境变量) | `22`(集群实证版本 v22.23.2 — job 51496843 构建链;Vite 5 要求 ≥ 18, 显式 pin 防止构建镜像漂移) |
 | 必需环境变量 / Required env vars | **无 / none** — 零强制环境变量(AGENTS.md #1) |
 
 ### 环境变量语义 / Environment variable semantics
 
 | 变量 | 是否必填 | 语义 |
 | --- | --- | --- |
-| `NODE_VERSION` | 建议 / recommended | `20`;仅控制 Pages 构建镜像的 Node 版本 |
+| `NODE_VERSION` | 建议 / recommended | `22`(见 §1 配置表;仅控制 Pages 构建镜像的 Node 版本) |
 | `VITE_API_BASE_URL` | **公开版留空 / leave empty for the public build** | 编译期烘焙进 bundle 的后端地址。**公开体验版必须留空**:空值 = 前端从不探测后端,直接进 Browser Local Mode;用户日后可在 Model Hub(`/models`)用 localStorage 运行时覆盖指向自己的自托管后端。设置了它等于把你的后端地址写死进公开 bundle。 |
 
 `npm run build` = `tsc --noEmit && vite build` — 类型检查失败即构建失败,Pages 会
