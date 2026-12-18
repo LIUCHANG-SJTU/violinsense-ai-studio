@@ -20,6 +20,9 @@ Database URL 必须指向 postgres; 驱动缺失时 get_job_queue 显式抛错(�
 from __future__ import annotations
 
 print("WORKER_PROCESS_STARTED", flush=True)  # R6.5: 启动可见性(0字节日志排障)
+# R6.5 终极诊断: 每 60s 自动转储全部线程堆栈 — 挂死行必现(诊断后移除)
+import faulthandler
+faulthandler.dump_traceback_later(60, repeat=True, file=sys.stderr)
 import hashlib
 import json
 print("WSTEP 1: stdlib ok", flush=True)
