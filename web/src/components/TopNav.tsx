@@ -47,7 +47,10 @@ export function TopNav({ onToggleSidebar, sidebarCollapsed, onToggleCollapse }: 
 
   return (
     <header className="sticky top-0 z-40 h-14 border-b border-outline-variant/45 bg-graphite-deep">
-      <div className="flex h-full items-center justify-between px-4 lg:px-5">
+      {/* <sm 收紧水平内距: 390px 抽验实证 19px 残余溢出(R6.4 E 线) */}
+      {/* Tighter horizontal padding below sm: kills the residual 19px 390px
+          overflow found by the R6.4 mobile spot-check. */}
+      <div className="flex h-full items-center justify-between px-2 sm:px-4 lg:px-5">
         {/* Left: Brand + Sidebar Collapse */}
         <div className="flex items-center gap-2.5">
           <button
