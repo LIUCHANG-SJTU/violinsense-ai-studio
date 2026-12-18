@@ -104,12 +104,26 @@ async function probeAsset(url: string): Promise<boolean> {
 /** WebAssembly SIMD 特性检测(tasks-vision 1.4.0 运行时要求 SIMD)。 */
 /** WebAssembly SIMD feature check (the 1.4.0 runtime requires SIMD). */
 function hasWasmSimd(): boolean {
-  // 1107365 = (0x000B0365) 最小合法 SIMD 探测模块的二进制。
-  // 1107365 = binary of the minimal valid SIMD probe module.
+  // R7.0 修正: 旧探测阵的段长度声明各差一字节(code 段声明 22 实为 21),
+  // 在任何浏览器 validate() 都为 false → Motion Studio 被 SIMD_UNSUPPORTED
+  // 误判 BLOCKED(Chromium 156 实证, R7b 诊断作业 51556968/51557xxxx)。
+  // 现阵为按规范构造的最小 v128 模块: header + type(()->v128) + func +
+  // code(v128.const 16 字节立即数), Chromium 156 validate()=true 实证。
+  // R7.0 fix: the old probe's section length fields were each one byte short
+  // (code section declared 22, actual 21) so validate() returned false on
+  // EVERY browser → Motion Studio falsely BLOCKED as SIMD_UNSUPPORTED.
+  // The new array is a spec-constructed minimal v128 module (v128.const with
+  // its 16-byte immediate); verified validate()=true on Chromium 156.
   return WebAssembly.validate(
     new Uint8Array([
-      0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 22, 1, 20, 0, 65,
-      1, 253, 15, 65, 2, 253, 15, 65, 3, 253, 15, 65, 0, 253, 12, 11, 11,
+      0, 97, 115, 109, 1, 0, 0, 0, // wasm header
+      1, 5, 1, 96, 0, 1, 123, // type: () -> v128
+      3, 2, 1, 0, // func: type 0
+      10, 22, 1, 20, 0, // code: size 22 = 1 计数 + 1 entry 大小 + 20 字节函数体
+      253, 12, // v128.const(0xFD 0x0C)
+      0, 0, 0, 0, 0, 0, 0, 0, // 16 字节立即数(4×4)
+      0, 0, 0, 0, 0, 0, 0, 0, // ———
+      11, // end
     ]),
   )
 }

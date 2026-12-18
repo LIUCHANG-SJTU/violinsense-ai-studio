@@ -1,0 +1,324 @@
+{
+ "base": "http://127.0.0.1:8925",
+ "checks": [
+  "load_no_pageerror",
+  "nav_reachable",
+  "theme_toggle_no_crash",
+  "mobile_390_no_crash",
+  "interactive_elements"
+ ],
+ "pages": {
+  "home": {
+   "name": "Home",
+   "route": "/",
+   "checks": {
+    "load_no_pageerror": {
+     "pass": true,
+     "detail": "clean load"
+    },
+    "nav_reachable": {
+     "pass": true,
+     "detail": "primaryNav=true sidebar/home_link=true"
+    },
+    "theme_toggle_no_crash": {
+     "pass": true,
+     "detail": "root=\"light\" pref=\"Theme: system (click to cycle dark / lig\""
+    },
+    "interactive_elements": {
+     "pass": true,
+     "detail": "enabled_controls=3"
+    },
+    "mobile_390_no_crash": {
+     "pass": true,
+     "detail": "h_overflow=11px pageErrors=0"
+    }
+   }
+  },
+  "performance": {
+   "name": "Performance Practice",
+   "route": "/performance",
+   "checks": {
+    "load_no_pageerror": {
+     "pass": true,
+     "detail": "clean load"
+    },
+    "nav_reachable": {
+     "pass": false,
+     "detail": "primaryNav=true sidebar/home_link=false"
+    },
+    "theme_toggle_no_crash": {
+     "pass": true,
+     "detail": "root=\"light\" pref=\"Theme: light (click to cycle dark / ligh\""
+    },
+    "interactive_elements": {
+     "pass": true,
+     "detail": "enabled_controls=8"
+    },
+    "mobile_390_no_crash": {
+     "pass": false,
+     "detail": "h_overflow=46px pageErrors=0"
+    }
+   }
+  },
+  "score-studio": {
+   "name": "Smart Score Studio",
+   "route": "/scores",
+   "checks": {
+    "load_no_pageerror": {
+     "pass": true,
+     "detail": "clean load"
+    },
+    "nav_reachable": {
+     "pass": true,
+     "detail": "primaryNav=true sidebar/home_link=true"
+    },
+    "theme_toggle_no_crash": {
+     "pass": true,
+     "detail": "root=\"dark\" pref=\"Theme: dark (click to cycle dark / light\""
+    },
+    "interactive_elements": {
+     "pass": true,
+     "detail": "enabled_controls=35"
+    },
+    "mobile_390_no_crash": {
+     "pass": true,
+     "detail": "h_overflow=11px pageErrors=0"
+    }
+   }
+  },
+  "ensemble": {
+   "name": "Adaptive Ensemble",
+   "route": "/ensemble",
+   "checks": {
+    "load_no_pageerror": {
+     "pass": true,
+     "detail": "clean load"
+    },
+    "nav_reachable": {
+     "pass": true,
+     "detail": "primaryNav=true sidebar/home_link=true"
+    },
+    "theme_toggle_no_crash": {
+     "pass": true,
+     "detail": "root=\"light\" pref=\"Theme: system (click to cycle dark / lig\""
+    },
+    "interactive_elements": {
+     "pass": true,
+     "detail": "enabled_controls=18"
+    },
+    "mobile_390_no_crash": {
+     "pass": true,
+     "detail": "h_overflow=11px pageErrors=0"
+    }
+   }
+  },
+  "music-studio": {
+   "name": "AI Music Studio",
+   "route": "/studio-music",
+   "checks": {
+    "load_no_pageerror": {
+     "pass": true,
+     "detail": "clean load"
+    },
+    "nav_reachable": {
+     "pass": false,
+     "detail": "primaryNav=true sidebar/home_link=false"
+    },
+    "theme_toggle_no_crash": {
+     "pass": true,
+     "detail": "root=\"light\" pref=\"Theme: light (click to cycle dark / ligh\""
+    },
+    "interactive_elements": {
+     "pass": true,
+     "detail": "enabled_controls=10"
+    },
+    "mobile_390_no_crash": {
+     "pass": true,
+     "detail": "h_overflow=11px pageErrors=0"
+    }
+   }
+  },
+  "maestro": {
+   "name": "AI Maestro",
+   "route": "/maestro",
+   "checks": {
+    "load_no_pageerror": {
+     "pass": true,
+     "detail": "clean load"
+    },
+    "nav_reachable": {
+     "pass": true,
+     "detail": "primaryNav=true sidebar/home_link=true"
+    },
+    "theme_toggle_no_crash": {
+     "pass": true,
+     "detail": "root=\"dark\" pref=\"Theme: dark (click to cycle dark / light\""
+    },
+    "interactive_elements": {
+     "pass": true,
+     "detail": "enabled_controls=12"
+    },
+    "mobile_390_no_crash": {
+     "pass": true,
+     "detail": "h_overflow=11px pageErrors=0"
+    }
+   }
+  },
+  "motion": {
+   "name": "Motion Studio",
+   "route": "/motion",
+   "checks": {
+    "load_no_pageerror": {
+     "pass": true,
+     "detail": "clean load"
+    },
+    "nav_reachable": {
+     "pass": true,
+     "detail": "primaryNav=true sidebar/home_link=true"
+    },
+    "theme_toggle_no_crash": {
+     "pass": true,
+     "detail": "root=\"light\" pref=\"Theme: system (click to cycle dark / lig\""
+    },
+    "interactive_elements": {
+     "pass": true,
+     "detail": "enabled_controls=5"
+    },
+    "mobile_390_no_crash": {
+     "pass": true,
+     "detail": "h_overflow=11px pageErrors=0"
+    }
+   }
+  },
+  "exam": {
+   "name": "Exam Academy",
+   "route": "/exam",
+   "checks": {
+    "load_no_pageerror": {
+     "pass": true,
+     "detail": "clean load"
+    },
+    "nav_reachable": {
+     "pass": false,
+     "detail": "primaryNav=true sidebar/home_link=false"
+    },
+    "theme_toggle_no_crash": {
+     "pass": true,
+     "detail": "root=\"light\" pref=\"Theme: light (click to cycle dark / ligh\""
+    },
+    "interactive_elements": {
+     "pass": true,
+     "detail": "enabled_controls=12"
+    },
+    "mobile_390_no_crash": {
+     "pass": true,
+     "detail": "h_overflow=11px pageErrors=0"
+    }
+   }
+  },
+  "instrument-doctor": {
+   "name": "Instrument Doctor",
+   "route": "/instrument-doctor",
+   "checks": {
+    "load_no_pageerror": {
+     "pass": true,
+     "detail": "clean load"
+    },
+    "nav_reachable": {
+     "pass": false,
+     "detail": "primaryNav=true sidebar/home_link=false"
+    },
+    "theme_toggle_no_crash": {
+     "pass": true,
+     "detail": "root=\"dark\" pref=\"Theme: dark (click to cycle dark / light\""
+    },
+    "interactive_elements": {
+     "pass": true,
+     "detail": "enabled_controls=9"
+    },
+    "mobile_390_no_crash": {
+     "pass": true,
+     "detail": "h_overflow=11px pageErrors=0"
+    }
+   }
+  },
+  "audio-tools": {
+   "name": "Audio Tools (InstrumentDoctor panel)",
+   "route": "/instrument-doctor",
+   "checks": {
+    "load_no_pageerror": {
+     "pass": true,
+     "detail": "clean load"
+    },
+    "nav_reachable": {
+     "pass": false,
+     "detail": "primaryNav=true sidebar/home_link=false"
+    },
+    "theme_toggle_no_crash": {
+     "pass": true,
+     "detail": "root=\"light\" pref=\"Theme: system (click to cycle dark / lig\""
+    },
+    "interactive_elements": {
+     "pass": true,
+     "detail": "enabled_controls=9"
+    },
+    "mobile_390_no_crash": {
+     "pass": true,
+     "detail": "h_overflow=11px pageErrors=0"
+    }
+   }
+  },
+  "workspace": {
+   "name": "Music Workspace",
+   "route": "/workspace",
+   "checks": {
+    "load_no_pageerror": {
+     "pass": true,
+     "detail": "clean load"
+    },
+    "nav_reachable": {
+     "pass": false,
+     "detail": "primaryNav=true sidebar/home_link=false"
+    },
+    "theme_toggle_no_crash": {
+     "pass": true,
+     "detail": "root=\"light\" pref=\"Theme: light (click to cycle dark / ligh\""
+    },
+    "interactive_elements": {
+     "pass": true,
+     "detail": "enabled_controls=18"
+    },
+    "mobile_390_no_crash": {
+     "pass": true,
+     "detail": "h_overflow=11px pageErrors=0"
+    }
+   }
+  },
+  "research": {
+   "name": "Research Lab",
+   "route": "/research",
+   "checks": {
+    "load_no_pageerror": {
+     "pass": true,
+     "detail": "clean load"
+    },
+    "nav_reachable": {
+     "pass": true,
+     "detail": "primaryNav=true sidebar/home_link=true"
+    },
+    "theme_toggle_no_crash": {
+     "pass": true,
+     "detail": "root=\"dark\" pref=\"Theme: dark (click to cycle dark / light\""
+    },
+    "interactive_elements": {
+     "pass": true,
+     "detail": "enabled_controls=6"
+    },
+    "mobile_390_no_crash": {
+     "pass": true,
+     "detail": "h_overflow=11px pageErrors=0"
+    }
+   }
+  }
+ }
+}
