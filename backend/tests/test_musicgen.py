@@ -274,14 +274,18 @@ def test_worker_honest_fail_when_gpu_not_ready(worker_env, monkeypatch):
 
 
 def test_worker_unwired_inference_never_fabricates(worker_env, monkeypatch):
-    """能力 available 但推理未接线 → RuntimeError(诚实), 不落任何音频。"""
+    """R6.4 更新(接线已落地 415ce40): 能力 available 但推理环境缺失
+    (ACE 源码/权重目录不存在)→ RuntimeError(诚实), 不落任何音频。
+    "不伪造音频"契约不变 — 判据仍是产物文件为零。"""
     w, queue = worker_env
     monkeypatch.setattr(w, "detect_capability", lambda: _cap("available"))
+    monkeypatch.setenv("VIOLINSENSE_ACE_REPO", "/nonexistent_ace_repo_r64")
+    monkeypatch.setenv("ACE_STEP_MODEL_PATH", "/nonexistent_ace_weights_r64")
 
     job = queue.enqueue("musicgen", dict(_MG_PAYLOAD))
     claimed = queue.claim_next("unit-worker", job_types=["musicgen"])
     assert claimed is not None
-    with pytest.raises(RuntimeError, match="not wired"):
+    with pytest.raises(RuntimeError, match="missing"):
         w.run_job(claimed, claimed.lease_token)
     # attempt 目录允许存在(推理前创建供产物写入), 但绝不允许任何音频/元数据
     # 产物落盘 — "不伪造音频"的判据是产物文件, 不是目录。
