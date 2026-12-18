@@ -54,7 +54,10 @@ cleanup() {
 trap cleanup EXIT
 
 echo "== 1) frontend build(强制构建当前源码) =="
-export VIOLINSENSE_DIST_DIR="$SLURM_SUBMIT_DIR/dist_mg_$SLURM_JOB_ID"
+# dist 解析(与 main.py 一致): env 指向本作业 web/dist — 逐作业重建,
+# 禁复用旧 dist(PI R6.4 D10 纪律); 误指空目录会使 SPA 整体不挂载
+# (51545490 实证: /studio-music 返回 {"detail":"Not Found"})
+export VIOLINSENSE_DIST_DIR="$SLURM_SUBMIT_DIR/web/dist"
 cd web && "$NPM" run build > ../logs/mg_build_$SLURM_JOB_ID.log 2>&1
 BUILD_RC=$?
 cd "$SLURM_SUBMIT_DIR"
