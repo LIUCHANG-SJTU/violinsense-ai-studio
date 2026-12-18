@@ -62,37 +62,95 @@ def _fail_honest(job_id: str, reason: str, token: str) -> None:
 
 
 def _run_inference(payload: Dict[str, Any], attempt_dir: Path) -> Path:
-    """TODO(GPU-READY): ACE-Step 1.5 真实推理调用点(唯一接线位置)。
+    """R6.4 真实接线(原 TODO(GPU-READY) 位置, 唯一调用点)。
 
-    接线前提(全部满足才允许启用, 缺一不可):
-      1. scripts/preflight_vsace.py 全部 PASS(vsace 环境 + 官方 pipeline 导入
-         + DiT config/tokenizer 加载);
-      2. Slurm A100 作业(vs-ace)处于 RUNNING;
-      3. VIOLINSENSE_ACE_STEP_PATH 指向已校验权重(detect_capability==available
-         已在 run_job 闸门保证)。
-
-    实现草案(接线时替换 raise; 严禁用程序合成 WAV 冒充生成结果):
-      sys.path.insert(0, ACE_REPO)   # ~/violinsense/external/extracted/ACE-Step-1.5-main/...
-      from acestep.inference import GenerationConfig, GenerationParams, generate_music
-      params = GenerationParams(
-          prompt=payload["prompt"] (+ style 组合), lyrics=payload["lyrics"],
-          bpm=payload["bpm"], duration_sec=payload["duration_sec"],
-          vocal=..., instrumental=...,
-      )
-      audio_out = generate_music(config=GenerationConfig(...), params=params)
-      out_path = attempt_dir / "out.wav"
-      torchaudio.save(str(out_path), audio_out.audio, audio_out.sampling_rate)
-
-    TODO(GPU-READY): the ONLY wiring site for real ACE-Step 1.5 inference.
-    Preconditions (all mandatory): vsace preflight passes, the Slurm GPU job is
-    RUNNING, weights verified (the run_job gate already guarantees the
-    capability==available case). Until wired this raises RuntimeError → honest
-    job failure. Never fake output with programmatic synthesis.
+    使用 GPU 冒烟验证过的同一调用链(51499198: rtf 0.35-0.43, 10.5GiB,
+    4/4 真实 WAV; CPU pilot 51539503: rtf 3.15-5.30 亦可):
+      AceStepHandler.initialize_service + LLMHandler.initialize(pt)
+      + generate_music(dit, llm, params, config, save_dir)
+    环境要求(缺一 → 诚实 RuntimeError, 由 lease 失败处理):
+      VIOLINSENSE_ACE_REPO   ACE-Step 1.5 源码目录
+      ACE_STEP_MODEL_PATH    已校验权重目录(SHA256 基线在案)
+      MUSICGEN_DEVICE        cuda | cpu(默认 cuda)
+    输出: attempt_dir/out.wav(经 有限值/非静音 校验后返回)。
     """
-    raise RuntimeError(
-        "ACE-Step inference call site is not wired yet (TODO(GPU-READY) in "
-        "backend/workers/musicgen_worker.py); refusing to fabricate audio"
+    import os as _os
+    import shutil as _shutil
+    import sys as _sys
+    import time as _time
+
+    import soundfile as sf  # noqa: F401 — 输出校验依赖
+
+    ace_repo = _os.environ.get(
+        "VIOLINSENSE_ACE_REPO",
+        str(Path.home() / "violinsense/external/extracted/ACE-Step-1.5-main/ACE-Step-1.5-main"))
+    model_root = Path(_os.environ.get(
+        "ACE_STEP_MODEL_PATH",
+        str(Path.home() / "violinsense/incoming/Ace-Step1.5")))
+    if not Path(ace_repo).is_dir():
+        raise RuntimeError(f"VIOLINSENSE_ACE_REPO missing: {ace_repo}")
+    if not model_root.is_dir():
+        raise RuntimeError(f"ACE weights missing: {model_root}")
+
+    _sys.path.insert(0, ace_repo)
+    from acestep.handler import AceStepHandler
+    from acestep.llm_inference import LLMHandler
+    from acestep.inference import GenerationConfig, GenerationParams, generate_music
+
+    device = _os.environ.get("MUSICGEN_DEVICE", "cuda")
+    t0 = _time.time()
+    dit = AceStepHandler()
+    info, ok = dit.initialize_service(
+        project_root=str(ace_repo),
+        config_path=str(model_root / "acestep-v15-turbo"),
+        vae_checkpoint=str(model_root / "vae"),
+        device=device,
+        offload_to_cpu=(device == "cpu"),
     )
+    if not ok:
+        raise RuntimeError(f"ACE init ok=False: {str(info)[:300]}")
+    llm = LLMHandler()
+    llm.initialize(checkpoint_dir=str(model_root),
+                   lm_model_path="acestep-5Hz-lm-1.7B",
+                   backend="pt", device=device)
+
+    caption = payload["prompt"]
+    if payload.get("style"):
+        caption = f"{caption}, {payload['style']}"
+    lyrics = payload.get("lyrics", "")
+    gen_params = GenerationParams(
+        caption=caption[:512],
+        lyrics=lyrics[:4096],
+        instrumental=(not payload.get("with_vocals", bool(lyrics))) and not lyrics,
+        duration=int(payload.get("duration_sec", 30)),
+        **({"bpm": int(payload["bpm"])} if payload.get("bpm") else {}),
+    )
+    result = generate_music(
+        dit, llm,
+        params=gen_params,
+        config=GenerationConfig(batch_size=1, audio_format="wav"),
+        save_dir=str(attempt_dir / "gen"),
+    )
+    elapsed = round(_time.time() - t0, 1)
+    paths = [a["path"] for a in getattr(result, "audios", [])] \
+        if getattr(result, "success", False) else []
+    if not paths or not Path(paths[0]).is_file():
+        raise RuntimeError(f"generation produced no audio: {str(result)[:300]}")
+
+    import numpy as _np  # 输出验收: 有限值 + 非静音(R6.1 契约)
+    data, sr = sf.read(paths[0])
+    if not _np.isfinite(data.astype(float)).all():
+        raise RuntimeError("generated audio contains non-finite samples")
+    rms = float(_np.sqrt((data.astype(float) ** 2).mean()))
+    if rms < 1e-4:
+        raise RuntimeError(f"generated audio is silent (rms={rms})")
+
+    out_path = attempt_dir / "out.wav"
+    _shutil.copy2(paths[0], out_path)
+    print(f"[musicgen] generated {len(data)/sr:.1f}s in {elapsed}s "
+          f"(rtf={elapsed/(len(data)/sr):.2f}) rms={rms:.3f} device={device}",
+          flush=True)
+    return out_path
 
 
 def run_job(job, token: str) -> None:
