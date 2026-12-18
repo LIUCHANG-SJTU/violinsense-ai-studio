@@ -28,6 +28,9 @@
 | ③ 自托管 GPU / Self-hosted GPU | ② + NVIDIA 驱动 + nvidia-container-toolkit | PostgreSQL 16 | Qwen2.5-Omni / ACE-Step 1.5 | 本地音乐生成/辅导 |
 | ④ HPC Slurm(本集群) / HPC cluster | Slurm + venv(无 docker) | PostgreSQL 16 (`scripts/pg_verify.sbatch`) | a100 分区 sbatch 训练/推理 | 本项目研发 |
 
+> 如实注: ③ 的 Qwen2.5-Omni **GPU AWQ 加载受阻 = 已知限制**, 当前实证可用
+> 路径是 CPU 反量化副本(§5.2); ② 的 ACE-Step CPU 为异步队列(非实时)。
+
 ---
 
 ## 1. 浏览器本地模式 / Browser Local Mode
@@ -49,6 +52,12 @@ npm run dev --prefix web          # http://localhost:3000
 ---
 
 ## 2. 自托管 CPU / Self-hosted CPU (docker compose)
+
+> **UNVERIFIED / 未实机验证(如实标注, R7.0 复核)**: 开发集群无 docker,
+> 本节 compose 栈的验收止于"配置校验层"(YAML 结构 + `.env`↔代码读取面双向
+> AST 对照, `backend/tests/test_deploy_config.py`, L6 14/14)。
+> **docker 实机构建与实跑均未执行。** 首次实机构建可能遇到的一次性修正
+> 见 §2.1 末尾"已知待验项"。`deploy/smoke.sh` 是实机验收的标准入口。
 
 ### 2.1 安装 / Install
 
@@ -72,9 +81,39 @@ curl http://localhost:${BACKEND_PORT:-8000}/api/v1/health
   挂载 spotify basic-pitch 源码检出 + ICASSP ONNX 模型(布局见
   `backend/workers/transcribe_worker.py` 的 `BP_SRC` 约定), 且 `DATABASE_URL`
   必须指向 postgres(队列禁静默降级, P0-1.4)。
-- 已知待验项(如实): Dockerfile 的 apt 层(`libsndfile1`/`ffmpeg`/`fluidsynth`/
+- 已知待验项(**UNVERIFIED**, 如实): Dockerfile 的 apt 层(`libsndfile1`/`ffmpeg`/`fluidsynth`/
   `libfluidsynth3`)按 Debian bookworm 命名, 尚未在 docker 实机构建上复核 —
   首次实机构建失败时按报错调整包名, 属预期一次性成本。
+
+### 2.1.1 非 Docker 手动部署 / Manual (no Docker) — VERIFIED 路径
+
+集群验收走的就是这条形态(无 docker), 因此它是**验证层次最高**的自托管路径:
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r backend/requirements.txt
+export DATABASE_URL=postgresql://violinsense:<pw>@localhost:5432/violinsense
+# 留空 DATABASE_URL = 内存队列(功能可用, 如实标注非持久)
+uvicorn backend.app.main:app --host 0.0.0.0 --port 8000
+cd web && npm ci && npm run build   # 产物 web/dist 由后端直接挂载
+```
+
+数据库初始化/迁移/备份见 [`docs/POSTGRES.md`](./POSTGRES.md)。
+
+### 2.1.2 常驻 worker(CPU)/ Resident workers on CPU
+
+队列消费者均为独立进程, 与后端同 `DATABASE_URL`(必须指向 postgres, 队列
+禁静默降级):
+
+| Worker | 启动命令 | 关键变量 | CPU 语义(如实) |
+| --- | --- | --- | --- |
+| 转录(Basic Pitch) | `python -m backend.workers.transcribe_worker` | 需宿主机挂载 basic-pitch 源码检出 + ICASSP ONNX(源码 `BP_SRC` 约定) | ONNX CPU EP, 正常路径 |
+| 音乐生成(ACE-Step) | `python -m backend.workers.musicgen_worker` | `MUSICGEN_DEVICE=cpu`(默认 `cuda`, CPU 不设会误判) + `VIOLINSENSE_ACE_STEP_PATH` | **异步队列**, RTF ≈ 3–5, 非实时; 六轮交叉验证(job 51539503) |
+| Omni 音频理解 | `python -m backend.workers.omni_worker` | `VIOLINSENSE_OMNI_DEQUANT_DIR`(反量化 BF16 副本, §5.2) | Thinker-only, 常驻加载 ~3min, 单次音频 QA 分钟级; Talker 暂禁 |
+
+> 注意: `MUSICGEN_DEVICE` 不设或设 `cuda` 而主机无 GPU 时, 能力闸门会如实
+> 报告不可用/失败 — CPU 自托管必须显式 `MUSICGEN_DEVICE=cpu`
+> (R6.5 修正: CPU 异步路径不再被 cuda 硬闸误杀)。
 
 ### 2.2 升级 / Upgrade
 
@@ -116,6 +155,12 @@ docker compose -f deploy/docker-compose.yml --profile cpu down -v  # 连数据�
 
 ## 3. 自托管 GPU / Self-hosted GPU
 
+> **UNVERIFIED(compose 路径)/ 未实机验证**: GPU override 文件
+> (`deploy/docker-compose.gpu.yml`)同样只过到配置校验层。GPU 推理本身的
+> **功能层已实证**(venv + sbatch 直跑形态): ACE-Step 1.5 GPU RTF 0.35–0.43、
+> 峰值 10.5 GiB(A100, job 51499198)。未验证的是"经 compose 在你的 GPU 宿主机
+> 上拉起"这一步 — 两者请分开解读。
+
 前置条件(缺任一项时 GPU 声明会让 up 失败 — compose 会报
 `could not select device driver "nvidia"`):
 
@@ -148,21 +193,22 @@ docker compose -f deploy/docker-compose.yml \
 | Basic Pitch 转录 (ONNX CPU EP) | ✓ | ✓(更快) | GPU 需 CUDA EP, 无则如实回退 CPU |
 | Transkun 钢琴转录适配器 | ✓ | ✓ | MIT, 可选适配器 |
 | OMR (Audiveris 外部 CLI) | ✓ | ✓ | AGPL 隔离边界(§7), 不依赖 GPU |
-| Qwen2.5-Omni 多模态辅导 | ✗ | ✓ | `VIOLINSENSE_QWEN_OMNI_PATH` |
-| ACE-Step 1.5 音乐生成 | ✗ | ✓ | `VIOLINSENSE_ACE_STEP_PATH`; 生成结果标注 GPU 生成 |
+| Qwen2.5-Omni 多模态辅导 | ✓(CPU 反量化, Thinker-only) | ⚠ GPU AWQ 加载受阻(已知限制) | 实际可用路径 = `VIOLINSENSE_OMNI_DEQUANT_DIR` CPU worker(§2.1.2/§5.2); `VIOLINSENSE_QWEN_OMNI_PATH` 仅 preflight |
+| ACE-Step 1.5 音乐生成 | ✓(CPU 异步, RTF 3–5) | ✓(RTF 0.35–0.43, A100 实证) | `MUSICGEN_DEVICE=cpu\|cuda` + `VIOLINSENSE_ACE_STEP_PATH`; 生成结果按设备如实标注 |
 | 编配引擎 (`/api/v1/arrange/*`) | ✓ | ✓ | 三求解器, 纯 CPU |
 | Browser Procedural Synth | ✓(本地模式) | ✓ | 与 GPU 生成严格区分标注 |
 
 ---
 
-## 4. HPC Slurm 模式(本集群) / HPC Slurm mode
+## 4. Slurm/HPC 研发线 / Slurm/HPC research mode
 
-**如实声明: 本集群不提供 docker, §2/§3 的 compose 路径在集群上不可执行;
-集群验收一律走 venv + sbatch。**
+**如实声明: 研发集群不提供 docker, §2/§3 的 compose 路径在集群上不可执行;
+集群验收一律走 venv + sbatch。** 本节是研发线备忘, 开源用户自托管不需要
+本节; 项目研发集群的具体接入见 [`SJTU_INTEGRATION.md`](../SJTU_INTEGRATION.md)。
 
 ```bash
 # venv(一次性, 见 environments.lock/README.md 约束 — torch 只走 cu121 索引)
-python3.12 -m venv ~/venvs/vsai
+python3 -m venv ~/venvs/vsai
 ~/venvs/vsai/bin/pip install -r environments.lock/vsai.txt -c environments.lock/vsai.txt
 
 # 后端冒烟(计算节点起 uvicorn + curl /api/v1/health; 末尾 SMOKE_ALL_OK 才算过)
@@ -171,15 +217,15 @@ sbatch scripts/smoke_backend.sbatch
 # 全量回归(对齐/合奏/Score Studio/FluidSynth + benchmark V1.2/V2)
 sbatch scripts/align_regression.sbatch
 
-# 交互式后端(分配内启动, 登录节点不跑 python — 硬规则)
-salloc -p 64c512g -c 4 --mem=8G -t 01:00:00
+# 交互式后端(分配内启动; 提交分区按本站配置替换 <cpu-partition>)
+salloc -p <cpu-partition> -c 4 --mem=8G -t 01:00:00
 PYTHONPATH=$SLURM_SUBMIT_DIR ~/venvs/vsai/bin/uvicorn backend.app.main:app \
     --host 0.0.0.0 --port 8737
-# 本地访问: ssh -L 8737:<compute-node>:8737 <cluster>
+# 本地访问: ssh -L 8737:<compute-node>:8737 <cluster-login-host>
 curl http://127.0.0.1:8737/api/v1/health
 ```
 
-- GPU 训练/推理: a100 分区 + 独立 venv(`vsomni`/`vsace`, 隔离约束见
+- GPU 训练/推理: 走 GPU 分区 + 独立 venv(`vsomni`/`vsace`, 隔离约束见
   `environments.lock/README.md`); 集群 GPU 仅供研发, 生产=用户自托管。
 - 升级/备份/卸载: 代码 `git pull` + 按需重建 venv; 数据库备份同 §2.3 的
   `pg_dump`(在分配内跑); 无常驻服务, 无卸载残留。
@@ -214,9 +260,38 @@ python3 -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read
 ```
 
 校验通过后设 `VIOLINSENSE_SOUNDFONT_PATH`(+ 容器场景按
-`deploy/docker-compose.yml` 的注释行挂载)。模型权重目录
-(Qwen2.5-Omni-7B-AWQ / ACE-Step 1.5)下载后按同一 lock 模式补一条
-`sha256`/`size_bytes` 记录再挂载; 未锁定就挂载属于违反证据纪律。
+`deploy/docker-compose.yml` 的注释行挂载)。
+
+### 5.1 模型权重获取方式 / How to obtain model weights
+
+**写获取方式, 不内嵌权重直链** — 请一律从上游官方发布页下载, 下载后按
+§5 的 lock 模式补 `sha256`/`size_bytes` 记录再挂载; 未锁定就挂载属于违反
+证据纪律。参考脚本: `scripts/download_models.sbatch` /
+`scripts/verify_downloaded_models.sbatch`(校验逻辑可脱离集群复用)。
+
+| 模型 | 上游 / Upstream | 获取方式 | 挂载变量 | 版本注意(如实) |
+| --- | --- | --- | --- | --- |
+| ACE-Step 1.5 | `ACE-Music/ACE-Step-1.5`(MIT; 上游分发页在 HuggingFace/ModelScope) | 从上游发布页下载完整 checkpoint 目录 | `VIOLINSENSE_ACE_STEP_PATH` | 自托管单容器与 Omni 并载时以 `transformers==4.57.1` 公共区间为准(§3 隔离约束) |
+| Qwen2.5-Omni-7B | `QwenLM/Qwen2.5-Omni`(Apache-2.0/Qwen) | 下载 AWQ 量化版权重目录; 另按 §5.2 制作 CPU 反量化副本 | `VIOLINSENSE_QWEN_OMNI_PATH`(preflight)/ `VIOLINSENSE_OMNI_DEQUANT_DIR`(worker 实用) | **GPU AWQ 加载断言失败 = 已知限制(Blocked)**; 实际可用路径 = CPU 反量化 Thinker-only |
+| GeneralUser GS 声音字体 | `mrbumpy409/GeneralUser-GS` | 上游 repo raw 下载(32MB) | `VIOLINSENSE_SOUNDFONT_PATH` | lock 值见上表, royalty-free 可再分发 |
+| MediaPipe 视觉资产 | `google-ai-edge/mediapipe`(Apache-2.0) | **前端浏览器侧**, 非 GPU 主机: `cd web && npm run fetch:motion` | 无需环境变量(落 `web/` 本地资产) | 模型资产不进 Git, 由脚本拉取 |
+
+### 5.2 Qwen2.5-Omni CPU 反量化副本 / CPU dequantized copy
+
+如实背景: Qwen2.5-Omni-7B **AWQ 权重在 GPU 上加载断言失败**(R6.4 能力矩阵,
+Blocked, 待上游/驱动侧解决), 当前**唯一实证可用**路径是把 AWQ 权重手动
+反量化成 BF16 副本后在 CPU 上跑 Thinker(音频理解→文本):
+
+- 副本规格: ~21GB、六分片 safetensors; 产物 SHA256 索引在案(锁定纪律同 §5)。
+- worker 读取点: `backend/workers/omni_worker.py` → 环境变量
+  `VIOLINSENSE_OMNI_DEQUANT_DIR`(缺省 `~/violinsense/incoming/Qwen2.5-Omni-7B-AWQ-dequant-bf16`,
+  可覆盖)。
+- 诚实边界: Thinker 路径 only(Talker 音频输出暂禁); 常驻加载 ~3min,
+  单次音频问答分钟级 → 异步队列语义, 不承诺实时; `torch<2.6` 的
+  `torch.load` 有受控 shim(仅放行本地 SHA256 基线在案的信任文件, 仅限
+  worker 进程内)。
+- 反量化本身是一次性离线步骤: 在装有 `autoawq`/`transformers` 的环境里
+  load AWQ → save_pretrained BF16; 产出手动核对分片数与 SHA256 后登记。
 
 ---
 
@@ -235,7 +310,7 @@ python3 -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read
 
 ## 7. 第三方许可证清单与隔离边界 / Third-party licenses & isolation
 
-明细表见 `THIRD_PARTY_LICENSES.md`; 部署视角的关键边界:
+明细表见 [`docs/THIRD_PARTY.md`](./THIRD_PARTY.md); 部署视角的关键边界:
 
 | 组件 | 许可证 | 隔离边界 / Isolation boundary |
 | --- | --- | --- |
@@ -243,6 +318,7 @@ python3 -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read
 | Transkun | MIT | 可选适配器, 仓库内集成代码为本仓 MIT/同仓许可。 |
 | Basic Pitch (Spotify) | Apache-2.0 | pip 可装或挂载源码检出(worker 场景), 不进 Git。 |
 | FluidSynth | LGPL-2.1 | 系统动态库(apt 层), 经 ctypes dlopen, 未静态链接。 |
+| MediaPipe (tasks-vision) | Apache-2.0 | 浏览器侧姿态/手部关键点; 视觉模型资产经 `npm run fetch:motion` 本地拉取, 不进 Git、不进镜像。 |
 | GeneralUser GS 声音字体 | Royalty-free redistribution (S. Christian Collins) | 32MB 不进 Git; SHA256 锁定见 §5。 |
 | Qwen2.5-Omni / ACE-Step 1.5 | Apache-2.0/Qwen; MIT (ACEStep) | 权重自下载, 不随镜像再分发。 |
 
