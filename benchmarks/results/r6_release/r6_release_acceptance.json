@@ -10,7 +10,7 @@
  "source": "GPFS local bare mirror ~/violinsense/r6_b/mirror/violinsense.git (bundle from local clone, NOT a network clone)",
  "stages": {
   "JOB_ID": "51542090",
-  "NODE": "node065.pi.sjtu.edu.cn",
+  "NODE": "compute-node (redacted)",
   "INJOB_CLONE_RC": "0",
   "FRESH_SHA": "45cae30babb748dab551917fe36ab50a52a6051d",
   "BASELINE_SHA": "3213567eb3037d9c27d54fcc717bb30e7bac07c8",

@@ -14,7 +14,7 @@ Full notes: [`docs/RELEASE_NOTES_v1.0.md`](./docs/RELEASE_NOTES_v1.0.md)
 ### R6.4(真实生成接线)
 - musicgen worker 接**真实 ACE-Step 推理**:PG 队列 → GPU/CPU → WAV 全链接;
   生成验收 = 有限值 + 非静音;缺环境诚实 RuntimeError。
-- 双模型能力矩阵如实入档(ACE GPU RTF 0.35–0.43 / CPU async 3.15–5.30;
+- 双模型能力矩阵如实入档(ACE GPU 验收进行中(R7.0 起以排队作业终态为准)/ CPU async 3.15–5.30;
   Omni CPU Functional / GPU Blocked);alembic 0006(musicgen)。
 
 ### R6.5(队列稳定性 / E2E)

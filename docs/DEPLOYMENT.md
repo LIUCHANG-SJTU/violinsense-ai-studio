@@ -157,8 +157,10 @@ docker compose -f deploy/docker-compose.yml --profile cpu down -v  # 连数据�
 
 > **UNVERIFIED(compose 路径)/ 未实机验证**: GPU override 文件
 > (`deploy/docker-compose.gpu.yml`)同样只过到配置校验层。GPU 推理本身的
-> **功能层已实证**(venv + sbatch 直跑形态): ACE-Step 1.5 GPU RTF 0.35–0.43、
-> 峰值 10.5 GiB(A100, job 51499198)。未验证的是"经 compose 在你的 GPU 宿主机
+> **功能层验证状态**(venv + sbatch 直跑形态): GPU 验收以排队作业 
+> 51540608(E2E)/51536069(种子复现)终态为准 — 历史轮 job 51499198 
+> sacct 终态 FAILED/1:0, 其 RTF 数字无产物绑定, 本文不引用。
+> 未验证的是"经 compose 在你的 GPU 宿主机实跑"(docker UNVERIFIED)。
 > 上拉起"这一步 — 两者请分开解读。
 
 前置条件(缺任一项时 GPU 声明会让 up 失败 — compose 会报
@@ -194,7 +196,7 @@ docker compose -f deploy/docker-compose.yml \
 | Transkun 钢琴转录适配器 | ✓ | ✓ | MIT, 可选适配器 |
 | OMR (Audiveris 外部 CLI) | ✓ | ✓ | AGPL 隔离边界(§7), 不依赖 GPU |
 | Qwen2.5-Omni 多模态辅导 | ✓(CPU 反量化, Thinker-only) | ⚠ GPU AWQ 加载受阻(已知限制) | 实际可用路径 = `VIOLINSENSE_OMNI_DEQUANT_DIR` CPU worker(§2.1.2/§5.2); `VIOLINSENSE_QWEN_OMNI_PATH` 仅 preflight |
-| ACE-Step 1.5 音乐生成 | ✓(CPU 异步, RTF 3–5) | ✓(RTF 0.35–0.43, A100 实证) | `MUSICGEN_DEVICE=cpu\|cuda` + `VIOLINSENSE_ACE_STEP_PATH`; 生成结果按设备如实标注 |
+| ACE-Step 1.5 音乐生成 | ✓(CPU 异步, RTF 3–5) | ✓(GPU 验收作业 51540608 排队中, 终态为准) | `MUSICGEN_DEVICE=cpu\|cuda` + `VIOLINSENSE_ACE_STEP_PATH`; 生成结果按设备如实标注 |
 | 编配引擎 (`/api/v1/arrange/*`) | ✓ | ✓ | 三求解器, 纯 CPU |
 | Browser Procedural Synth | ✓(本地模式) | ✓ | 与 GPU 生成严格区分标注 |
 

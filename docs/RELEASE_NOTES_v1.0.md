@@ -45,8 +45,9 @@ overall_rc=0)+ R6 发布验收(job **51496843**)+ 视觉终验 76/76
   浏览器 → `POST /api/v1/generation` → PG 队列 → GPU/CPU worker → WAV →
   试听/下载/Workspace;缺环境即诚实 RuntimeError,验收 = 有限值 + 非静音。
 - 能力矩阵(R6.4 六轮实证,如实):
-  - ACE-Step GPU:**Functional**,RTF 0.35–0.43,峰值 10.5 GiB(A100,
-    job **51499198**)
+  - ACE-Step GPU:**验收进行中** — 排队作业 51540608(E2E)/ 51536069(种子
+    复现)终态为准; 历史轮 job 51499198 sacct 终态 FAILED/1:0, 其 RTF 数字
+    无产物绑定, 本文不引用
   - ACE-Step CPU:**Functional-async**,RTF 3.15–5.30(队列异步语义,非实时)
   - Omni CPU:**Functional**(Thinker,中文音频理解输出实证)
   - Omni GPU(AWQ):**Blocked** — CPU 反量化为绕行路径,非 GPU 修复
@@ -115,6 +116,6 @@ VS-Expression MTG TEST 揉弦 F1 0.909(P=1.0);VS-Arrange 429-run 可演奏性
 | job 51481710 | QA 矩阵八层 @ `d9eb296`(R5 终验):L1a 471/25 skip、L1b 24/24、L1c 93/93、L2 32/32、L4a 6/6 + L4b 9/9、L6 14/14、overall_rc=0 |
 | job 51496843 | R6 发布验收 @ `3213567`:前端构建 + dist 完整性 + vite preview 九路由 + loopback 503 契约 + skip 审计复跑 |
 | job 51482472 / 51542920 | 视觉终验 76/76 / R6.4 逐页验收 12/12 全绿(`docs/assets/` 来源) |
-| job 51499198 / 51539503 | ACE-Step GPU smoke(RTF 0.35–0.43)/ CPU pilot 六轮(RTF 3.15–5.30) |
+| job 51540608 / 51536069 | ACE-Step GPU 验收(排队中)/ 种子复现(排队中); CPU pilot 六轮见 benchmarks |
 | job 51542090 / 51542733 | 全新安装验收全绿 / 终局裁决 12/12(rc 记账缺陷修复实证) |
 | 25-skip 台账 | [`TESTING.md §6`](./TESTING.md) — 环境依赖 25 / 上层覆盖 23 / 硬件缺席 0;0 项失败伪装 |

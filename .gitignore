@@ -85,3 +85,4 @@ web/dist_ws_*/
 web/dist_pilot_*/
 web/dist_r6_*/
 node_modules
+.cache/

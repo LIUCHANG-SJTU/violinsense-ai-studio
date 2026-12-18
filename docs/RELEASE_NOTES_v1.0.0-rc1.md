@@ -68,7 +68,7 @@
 
 | Provider | 路径 | 状态 | 证据 |
 | --- | --- | --- | --- |
-| ACE-Step 1.5 | GPU(A100) | **Functional** — RTF 0.35–0.43, 峰值 10.5 GiB | GPU smoke job **51499198** |
+| ACE-Step 1.5 | GPU(A100) | **验收进行中** — 51540608/51536069 排队终态为准(历史轮 51499198 sacct FAILED, 不引用) | GPU 验收 job **51540608** |
 | ACE-Step 1.5 | CPU | **Functional-async** — RTF 3.15–5.30(六轮交叉验证;队列异步语义, 非实时) | CPU pilot job **51539503** |
 | Qwen2.5-Omni | CPU | **Functional** — 音频理解中文输出实证;Thinker 路径;**Talker 暂禁**(CPU 反量化绕开 AWQ 加载) | R6.4 F 线 |
 | Qwen2.5-Omni | GPU(AWQ) | **Blocked** — AWQ 加载断言失败(CPU 反量化为当前绕行路径, 非 GPU 修复) | R6.4(GPU 线待解) |
@@ -130,7 +130,7 @@ Synth 严格区分标注。
 3. **真实麦克风采集在环未验证** — E2E 用合成音频;getUserMedia→AudioWorklet
    真链路需用户实机验证。
 4. **GPU 线如实状态(R6.4)** — ACE-Step GPU 冒烟已过(job 51499198, RTF
-   0.35–0.43 / 10.5 GiB,A100),CPU 路径 Functional-async(RTF 3.15–5.30);
+   GPU 验收进行中(排队作业 51540608), 历史 FAILED 轮数字已撤),CPU 路径 Functional-async(RTF 3.15–5.30);
    Qwen2.5-Omni CPU 音频理解 Functional(Thinker 路径,中文输出实证),
    **Omni GPU(AWQ)加载断言失败 → Blocked**,Talker 暂禁;ACE 真实 E2E
    等待 GPU 作业排到后执行。GPU 不可达时产品侧如实 unavailable,不降级冒充。
