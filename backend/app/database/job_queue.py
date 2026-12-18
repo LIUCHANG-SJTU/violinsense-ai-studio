@@ -11,6 +11,7 @@ import json
 import os
 import threading
 import uuid
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
@@ -267,19 +268,33 @@ class PostgresJobQueue:
     def __init__(self, dsn: str) -> None:
         self.dsn = dsn
 
+    @contextmanager
     def _connect(self):
+        """R6.5 根因修复: psycopg3 的 `with conn` 只提交不关闭 — 每次 DB
+        操作泄漏一条连接(E2E 51550180 实证: 浏览器 2s 轮询 + worker 10s
+        轮询 → 数分钟耗尽 max_connections → 后续 connect 挂死)。改为
+        contextmanager: 提交/回滚 + 确定性关闭。statement_timeout 保留
+        (挂死语句 30s 转异常)。
+        EN: psycopg3 `with conn` commits but does NOT close — every DB op
+        leaked a connection until max_connections froze new connects.
+        Now a contextmanager: commit + deterministic close."""
         try:
             import psycopg  # type: ignore
 
-            # R6.5: statement_timeout 30s — 挂死的 claim 语句转为异常并
-            # 由轮询重试穿透(E2E 实证 claim 第 4 次起静默挂死, 根因
-            # 待节点内诊断; 此设置对长推理无影响 — 推理不持有 DB 连接)
-            return psycopg.connect(
+            conn = psycopg.connect(
                 self.dsn, options="-c statement_timeout=30000")
         except ImportError:
             import psycopg2  # type: ignore
 
-            return psycopg2.connect(self.dsn)
+            conn = psycopg2.connect(self.dsn)
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
 
     def enqueue(
         self,
