@@ -22,6 +22,7 @@ from __future__ import annotations
 print("WORKER_PROCESS_STARTED", flush=True)  # R6.5: 启动可见性(0字节日志排障)
 import hashlib
 import json
+print("WSTEP 1: stdlib ok", flush=True)
 import os
 import sys
 import threading
@@ -32,7 +33,10 @@ from typing import Any, Dict
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
 
-from backend.app.database.job_queue import get_job_queue  # noqa: E402
+print("WSTEP 2: before job_queue import", flush=True)
+from backend.app.database.job_queue import get_job_queue
+print("WSTEP 3: job_queue imported", flush=True)  # noqa: E402
+print("WSTEP 4: before ace_capability import", flush=True)
 from backend.app.services.ace_capability import detect_capability  # noqa: E402
 
 HEARTBEAT_SEC = int(os.environ.get("VSAI_MG_HEARTBEAT_SEC", "30"))
@@ -49,7 +53,9 @@ ATTEMPTS_DIR = DATA_DIR / "musicgen" / "attempts"
 # Single-sourced honest-fail prefix; referenced by tests and API notices.
 HONEST_GPU_NOT_READY_PREFIX = "ACE-Step GPU 未就绪"
 
+print("WSTEP 5: before get_job_queue()", flush=True)
 queue = get_job_queue()
+print("WSTEP 6: queue constructed", flush=True)
 worker_id = f"musicgen-worker-{os.environ.get('SLURM_JOB_ID', 'local')}"
 
 
@@ -277,7 +283,11 @@ def main() -> int:
     retry/dead-letter handling.
     """
     processed = 0
+    print("WSTEP 7: entering poll loop", flush=True)
+    poll_n = 0
     while True:
+        poll_n += 1
+        print(f"WSTEP 8: poll#{poll_n}", flush=True)
         job = queue.claim_next(worker_id, job_types=["musicgen"],
                                lease_seconds=LEASE_SEC)
         if job is None:
