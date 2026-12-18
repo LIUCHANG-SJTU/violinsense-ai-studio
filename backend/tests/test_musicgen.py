@@ -256,7 +256,7 @@ def test_worker_honest_fail_when_gpu_not_ready(worker_env, monkeypatch):
     """GPU 未就绪 → failed + "ACE-Step GPU 未就绪", 零产物落盘。"""
     w, queue = worker_env
     monkeypatch.setattr(w, "detect_capability",
-                        lambda: _cap("pending", missing=["cuda", "weights"]))
+                        lambda device=None: _cap("pending", missing=["cuda", "weights"]))
 
     job = queue.enqueue("musicgen", dict(_MG_PAYLOAD))
     claimed = queue.claim_next("unit-worker", job_types=["musicgen"])
@@ -278,7 +278,7 @@ def test_worker_unwired_inference_never_fabricates(worker_env, monkeypatch):
     (ACE 源码/权重目录不存在)→ RuntimeError(诚实), 不落任何音频。
     "不伪造音频"契约不变 — 判据仍是产物文件为零。"""
     w, queue = worker_env
-    monkeypatch.setattr(w, "detect_capability", lambda: _cap("available"))
+    monkeypatch.setattr(w, "detect_capability", lambda device=None: _cap("available"))
     monkeypatch.setenv("VIOLINSENSE_ACE_REPO", "/nonexistent_ace_repo_r64")
     monkeypatch.setenv("ACE_STEP_MODEL_PATH", "/nonexistent_ace_weights_r64")
 
@@ -307,7 +307,7 @@ def _write_real_wav(path: Path, dur: float = 0.3) -> float:
 def test_worker_completes_with_real_inference_stub(worker_env, monkeypatch):
     """接线后成功路径(注入真实 WAV 的替身推理): 产物隔离 + 恰好一次 complete。"""
     w, queue = worker_env
-    monkeypatch.setattr(w, "detect_capability", lambda: _cap("available"))
+    monkeypatch.setattr(w, "detect_capability", lambda device=None: _cap("available"))
 
     def fake_inference(payload, attempt_dir: Path) -> Path:
         out = attempt_dir / "out.wav"
@@ -339,7 +339,7 @@ def test_worker_completes_with_real_inference_stub(worker_env, monkeypatch):
 def test_worker_run_job_stops_heartbeat_on_exception(worker_env, monkeypatch):
     """推理抛错时心跳线程必须被 finally 停止(join 完成), 不残留自旋线程。"""
     w, queue = worker_env
-    monkeypatch.setattr(w, "detect_capability", lambda: _cap("available"))
+    monkeypatch.setattr(w, "detect_capability", lambda device=None: _cap("available"))
 
     def boom(payload, attempt_dir: Path) -> Path:
         raise RuntimeError("inference exploded")

@@ -19,6 +19,7 @@ cd "$SLURM_SUBMIT_DIR"
 mkdir -p logs
 
 NPM="$HOME/.local/node/bin/npm"
+PY=/dssg/home/acct-lyannan/cyrus.liu/venvs/vsai/bin/python
 CHROME=$(ls -d ~/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome 2>/dev/null | head -1)
 PORT=8909
 BASE="http://127.0.0.1:${PORT}"
@@ -77,7 +78,6 @@ echo "== 4) uvicorn(loopback) =="
 "$PY" -m uvicorn backend.app.main:app --host 127.0.0.1 --port $PORT --log-level warning \
   > logs/omni_uvicorn_$SLURM_JOB_ID.log 2>&1 &
 UVPID=$!
-PY=/dssg/home/acct-lyannan/cyrus.liu/venvs/vsai/bin/python
 for i in $(seq 1 30); do curl -s "$BASE/api/v1/health" >/dev/null 2>&1 && break; sleep 2; done
 curl -s "$BASE/api/v1/health" >/dev/null || { echo "UVICORN_FAIL"; exit 1; }
 curl -s "$BASE/api/v1/omni/capability" | grep -q '"available"' || { echo "OMNI_CAPABILITY_UNAVAILABLE"; exit 1; }
